@@ -8,7 +8,8 @@ app = Flask(__name__)
 CORS(app)
 
 def parse_ulog_output(ulog_file):
-    output = ulog_file.get_default_parameters(0)
+    # this is how u access the ulog params
+    output = ulog_file.initial_parameters
     output = "\n".join([str(msg) for msg in output])
     return output
 
