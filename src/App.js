@@ -1,16 +1,13 @@
+// App.js
 import React, { useState } from 'react';
 import Collapsible from './Collapsible';
-import './App.css';
 
 function App() {
-  const [file, setFile] = useState(null);
-  const [output, setOutput] = useState('');
+  const [output1, setOutput1] = useState('');
+  const [output2, setOutput2] = useState('');
 
-  const handleFileChange = (e) => {
-    setFile(e.target.files[0]);
-  };
-
-  const handleSubmit = async () => {
+  const handleFileUpload = async (event) => {
+    const file = event.target.files[0];
     const formData = new FormData();
     formData.append('file', file);
 
@@ -19,17 +16,16 @@ function App() {
       body: formData,
     });
 
-    const data = await response.text();
-    setOutput(data);
+    const data = await response.json();
+    setOutput1(data.output1);
+    setOutput2(data.output2);
   };
 
   return (
     <div className="App">
-      <input type="file" onChange={handleFileChange} />
-      <button onClick={handleSubmit}>Upload</button>
-      <Collapsible title="Output">
-        <pre>{output}</pre>
-      </Collapsible>
+      <input type="file" onChange={handleFileUpload} />
+      {output1 && <Collapsible title="Output 1" content={output1} />}
+      {output2 && <Collapsible title="Output 2" content={output2} />}
     </div>
   );
 }

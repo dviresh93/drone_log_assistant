@@ -1,26 +1,29 @@
-.Collapsible {
-  margin-bottom: 1rem;
-}
-
-.Collapsible__toggle {
-  background-color: #f1f1f1;
-  color: #444;
+/* Collapsible.css */
+.collapsible button {
   cursor: pointer;
-  padding: 1rem;
   width: 100%;
   text-align: left;
-  border: none;
   outline: none;
+  border: none;
+  background-color: #f1f1f1;
+  padding: 10px;
+  font-size: 16px;
   transition: 0.4s;
 }
 
-.Collapsible__content {
-  padding: 0 1rem;
+.collapsible button:hover {
+  background-color: #ddd;
+}
+
+.collapsible-content {
   max-height: 0;
   overflow: hidden;
   transition: max-height 0.2s ease-out;
+  background-color: #f1f1f1;
+  padding: 0 10px;
 }
 
-.Collapsible__content.open {
-  max-height: 1000px;
+/* Collapsible.css */
+.collapsible-content.open {
+  max-height: 500px; /* Adjust this value according to your content size */
 }

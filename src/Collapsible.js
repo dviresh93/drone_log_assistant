@@ -1,21 +1,14 @@
-import React, { useState } from 'react';
+// Collapsible.js
+import React from 'react';
 import './Collapsible.css';
 
-const Collapsible = ({ title, children }) => {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const toggleCollapsible = () => {
-    setIsOpen(!isOpen);
-  };
+const Collapsible = ({ title, content }) => {
+  const [isOpen, setIsOpen] = React.useState(false);
 
   return (
-    <div className="Collapsible">
-      <button className="Collapsible__toggle" onClick={toggleCollapsible}>
-        {title}
-      </button>
-      <div className={`Collapsible__content${isOpen ? ' open' : ''}`}>
-        {children}
-      </div>
+    <div className="collapsible">
+      <button onClick={() => setIsOpen(!isOpen)}>{title}</button>
+      <div className={`collapsible-content ${isOpen ? 'open' : ''}`}>{content}</div>
     </div>
   );
 };
