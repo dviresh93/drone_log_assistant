@@ -7,4 +7,4 @@ In other terminal, enter:
 python ulog_handler.py
 
 project definition doc (WIP):
-https://docs.google.com/document/d/1IYxES9g0VB1NX1bi-0t0H-6QEdgekE2cH4HJvNswiFE/edit?usp=sharing
+https://docs.google.com/document/d/1pTCY0YA-20DkAHzHnJZbEh7n0wO2gGdwymcTZyWWrAE/edit?usp=sharing
