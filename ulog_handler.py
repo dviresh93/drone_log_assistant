@@ -10,6 +10,7 @@ CORS(app)
 def parse_ulog_output(ulog_file):
     # this is how u access the ulog params
     output = ulog_file.initial_parameters
+    print(output)
     output = "\n".join([str(msg) for msg in output])
     return output
 
