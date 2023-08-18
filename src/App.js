@@ -5,11 +5,17 @@ import Collapsible from './Collapsible';
 function App() {
   const [output1, setOutput1] = useState('');
   const [output2, setOutput2] = useState('');
+  const [customerLog, setCustomerLog] = useState(null);
+  const [defaultLog, setDefaultLog] = useState(null);
 
-  const handleFileUpload = async (event) => {
-    const file = event.target.files[0];
+  const handleFileUpload = (event, setFile) => {
+    setFile(event.target.files[0]);
+  };
+
+  const handleSubmit = async () => {
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('customerLog', customerLog);
+    formData.append('defaultLog', defaultLog);
 
     const response = await fetch('http://localhost:5000/upload', {
       method: 'POST',
@@ -21,24 +27,40 @@ function App() {
     setOutput2(data.output2);
   };
 
-  const handleOtherFileUpload = async (event) => {
-    const file = event.target.files[0];
-    const formData = new FormData();
-    formData.append('file', file);
-
-    // You can modify the URL and method as needed for the backend handling
-    await fetch('http://localhost:5000/other_upload', {
-      method: 'POST',
-      body: formData,
-    });
-  };
+  function Collapsible({ title, content }) {
+    const [isOpen, setIsOpen] = useState(false);
+  
+    return (
+      <div>
+        <div 
+          style={{ 
+            cursor: 'pointer', 
+            padding: '10px', 
+            backgroundColor: isOpen ? '#ddd' : '#eee', 
+            border: '1px solid #ccc' 
+          }}
+          onClick={() => setIsOpen(!isOpen)}
+        >
+          {title}
+        </div>
+  
+        {isOpen && <div dangerouslySetInnerHTML={{ __html: content }} />}
+      </div>
+    );
+  }
 
   return (
     <div className="App">
-      <input type="file" onChange={handleFileUpload} />
-      <input type="file" onChange={handleOtherFileUpload} />
-      {output1 && <Collapsible title="Output 1" content={output1} />}
-      {output2 && <Collapsible title="Output 2" content={output2} />}
+      <label htmlFor="customerLog">Customer Log File:</label><br/>
+      <input type="file" id="customerLog" onChange={(event) => handleFileUpload(event, setCustomerLog)} /><br/>
+
+      <label htmlFor="defaultLog">Default Log File:</label><br/>
+      <input type="file" id="defaultLog" onChange={(event) => handleFileUpload(event, setDefaultLog)} />
+
+      <button onClick={handleSubmit}>Submit</button>
+      
+      {output1 && <Collapsible title="Params Diff" content={output1} />}
+      {output2 && <Collapsible title="Logged messages" content={output2} />}
     </div>
   );
 }
