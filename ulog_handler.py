@@ -71,6 +71,7 @@ def create_dict_from_ulg(ulg_file):
     return ulg_file
 
 def battery_status_to_html(battery_check_output):
+    # TODO: put them inside a utility class
     output = ["<table><tr><th>Battery</th><th>Status</th></tr>"]
     for battery, status in battery_check_output.items():
         output.append(f'<tr><td>{battery}</td><td>{status}</td></tr>')
@@ -78,6 +79,7 @@ def battery_status_to_html(battery_check_output):
     return ''.join(output)
 
 def gps_status_to_html(gps_status_dict):
+    # TODO: put them inside a utility class
     output = ["<table><tr><th>GPS Check</th><th>Status</th></tr>"]
     for check, status in gps_status_dict.items():
         output.append(f'<tr><td>{check}</td><td>{status}</td></tr>')
@@ -85,6 +87,7 @@ def gps_status_to_html(gps_status_dict):
     return ''.join(output)
 
 def acc_status_to_html(accel_status_dict):
+    # TODO: put them inside a utility class
     output = ["<table><tr><th>Accelerometer Check</th><th>Status</th></tr>"]
     for check, status in accel_status_dict.items():
         output.append(f'<tr><td>{check}</td><td>{status}</td></tr>')
@@ -97,15 +100,15 @@ def main_function():
     customer_ulg_file = None
     customer_log_file = None
     customer_log_file = request.files['customerLog']
-    # default_log_file = request.files['defaultLog']
+    ulg_dict = {}
 
     customer_ulg_file = ULog(customer_log_file.stream)
 
     # get all the contents from ulg file in form of dict
     # and preprocess the data
-    ulg_dict = {}
     ulg_dict = create_dict_from_ulg(customer_ulg_file)
     
+    #TODO: see if this makes sense for it to be here
     accel_status_instance = AccelStatus(data = data_dict['sensor_combined'])
     gyro_status_instance = GyroStatus(data = data_dict['sensor_combined'])
     battery_status_instance = BatteryStatus(bat0_data = data_dict['battery_status_0'], bat1_data = data_dict['battery_status_1'])
@@ -115,6 +118,8 @@ def main_function():
     parse_logged_messages_instance = LoggedMessages()
     gps_status_instance = GpsStatus(data = data_dict['vehicle_gps_position'])
 
+
+    # check gps 
     gps_check_output= gps_status_instance.gps_ok() 
     # check if battery data is present 
     battery_status_dict = battery_status_instance.batteries_ok()
@@ -125,7 +130,12 @@ def main_function():
 
     accel_status_dict = accel_status_instance.accel_ok()
     output4 = acc_status_to_html(accel_status_dict)
+
+
     
+
+
+
     # gyro_status_dict = gyro_status_instance.gyro_ok()
     # output1 = gps_status_to_html(gps_status_dict)
     # actuator_check_output = accel_status_instance.actuator_outputs_ok()
