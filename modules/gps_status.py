@@ -1,0 +1,37 @@
+class GpsStatus:
+    def __init__(self, *args, **kwargs):
+        self.ards = args
+        self.gps_data_dict = kwargs.get('data')
+        self.gps_status_dict = {}
+
+    def check_satcount(self, satcount_arr): 
+        # sat count must be > 20 all the time 
+        for count in satcount_arr: 
+            if count < 20:
+                return False
+            else:
+                return True
+
+    def check_hor_acc(self, hdop_arr):
+        # gps horizontal accuracy < 0.5 m
+        for hdop in hdop_arr:
+            if hdop > 0.5:
+                return False
+            else: 
+                return True
+    
+    def check_jamming(self, jamming_arr):
+        # gps jamming should be less than 20 and no spikes above 80
+        #TODO: determine spikes in this 
+        for jamming_val in jamming_arr:
+            if jamming_val < 20: 
+                return True 
+            else:
+                return False
+
+    def gps_ok(self): 
+        self.gps_status_dict["sat count OK"] = self.check_satcount(self.gps_data_dict["satellites_used"])
+        self.gps_status_dict["horizontal accuracy OK"] = self.check_hor_acc(self.gps_data_dict["hdop"])
+        self.gps_status_dict["GPS jamming OK"] = self.check_jamming(self.gps_data_dict["jamming_indicator"])
+        return self.gps_status_dict
+            
