@@ -131,7 +131,11 @@ def main_function():
     accel_status_dict = accel_status_instance.accel_ok()
     output4 = acc_status_to_html(accel_status_dict)
 
-
+    results = {
+        "battery_status_dict": battery_status_instance.batteries_ok(),
+        "gps_status_dict": gps_status_instance.gps_ok(),
+        "accel_status_dict": accel_status_instance.accel_ok(),
+    }
     
 
 
@@ -158,7 +162,13 @@ def main_function():
     # output4: crash time
     # return jsonify({"output1": output1, "output2": output2, "output3": output3, "output4": output4})
     # return jsonify({"output2": output2, "output3": output3, "output4": output4})
-    return jsonify({"output2": output2, "output3": output3, "output4": output4})
+    # return jsonify({"ouetput2": output2, "output3": output3, "output4": output4})
+    # return jsonify(results)
+    return jsonify({
+        "battery_status_dict": battery_status_dict,
+        "gps_status_dict": gps_status_dict,
+        "accel_status_dict": accel_status_dict
+    })
 
 if __name__ == '__main__':
     app.run()

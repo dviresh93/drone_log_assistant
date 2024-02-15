@@ -1,9 +1,75 @@
 .App {
-  text-align: center;
-  padding: 2rem;
+  display: flex;
+  flex-direction: row;
+  height: 100vh;
+  padding-top: 60px;
 }
 
-pre {
-  white-space: pre-wrap;
-  word-wrap: break-word;
+.top-section {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  background-color: #343a40;
+  padding: 20px 0;
+  text-align: center;
+  color: white;
+}
+
+.top-section input[type="file"] {
+  margin-right: 20px;
+}
+
+.top-section button {
+  background-color: #495057;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  cursor: pointer;
+}
+
+.sidebar {
+  flex: 1;
+  overflow-y: auto;
+  background-color: #6c757d;
+  padding-top: 80px;
+  border-right: 2px solid #343a40;
+  height: calc(100vh - 60px);
+  padding-top: 20px;
+}
+
+.sidebar button {
+  background-color: #495057;
+  color: white;
+  border: 1px solid #343a40;
+  padding: 10px;
+  margin: 5px;
+  cursor: pointer;
+  width: calc(100% - 12px);
+  text-align: left;
+}
+
+.content {
+  flex: 3;
+  padding: 20px;
+  overflow-y: auto;
+  background-color: #6c757d;
+  height: calc(100vh - 60px);
+  padding-top: 20px;
+}
+
+.content pre {
+  background-color: #f8f9fa;
+  color: #343a40;
+  border: 1px solid #495057;
+  padding: 20px;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #343a40;
+  color: white;
+}
+
+button:hover {
+  opacity: 0.8;
 }
