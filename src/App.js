@@ -10,24 +10,30 @@ function App() {
     accel_status_dict: null,
   });
   const [customerLog, setCustomerLog] = useState(null);
+  const [fileName, setFileName] = useState(''); // New state variable to store the filename
 
   const handleFileUpload = async (event) => {
-    const file = event.target.files[0];
-    const formData = new FormData();
-    formData.append('customerLog', file);
+    if (event.target.files && event.target.files.length > 0) { // Check if any file is selected
+      const file = event.target.files[0];
+      setFileName(file.name); // Update the state with the file name
+      const formData = new FormData();
+      formData.append('customerLog', file);
 
-    try {
-      const response = await fetch('http://localhost:5000/upload', {
-        method: 'POST',
-        body: formData,
-      });
+      try {
+        const response = await fetch('http://localhost:5000/upload', {
+          method: 'POST',
+          body: formData,
+        });
 
-      if (!response.ok) throw new Error('Network response was not ok.');
+        if (!response.ok) throw new Error('Network response was not ok.');
 
-      const data = await response.json();
-      setResults(data);
-    } catch (error) {
-      console.error('Error during fetch:', error);
+        const data = await response.json();
+        setResults(data);
+      } catch (error) {
+        console.error('Error during fetch:', error);
+      }
+    } else {
+      // Handle the case where no file is selected
     }
   };
 
@@ -48,15 +54,20 @@ function App() {
   return (
     <div className="App">
       <div className="top-section">
-        <input type="file" onChange={handleFileUpload} />
-        <button onClick={handleFileUpload}>Upload and Process ULog File</button>
+        <button onClick={() => document.getElementById('fileInput').click()}>Upload and Process ULog File</button>
+        <input type="file" id="fileInput" onChange={handleFileUpload} style={{display: 'none'}} />
+        {fileName && ( // This line checks if fileName is not empty
+          <span className="filename-display">Uploaded File: {fileName}</span>
+        )}
       </div>
       <div className="sidebar">
         {tabs}
       </div>
-      <div className="content">
-        <pre>{displayContent}</pre>
-      </div>
+      {selectedContent && ( // This line checks if selectedContent is not empty
+        <div className="content">
+          <pre>{displayContent}</pre>
+        </div>
+      )}
     </div>
   );
 }
