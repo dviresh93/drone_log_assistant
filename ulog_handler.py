@@ -70,30 +70,6 @@ def create_dict_from_ulg(ulg_file):
 
     return ulg_file
 
-def battery_status_to_html(battery_check_output):
-    # TODO: put them inside a utility class
-    output = ["<table><tr><th>Battery</th><th>Status</th></tr>"]
-    for battery, status in battery_check_output.items():
-        output.append(f'<tr><td>{battery}</td><td>{status}</td></tr>')
-    output.append("</table>")
-    return ''.join(output)
-
-def gps_status_to_html(gps_status_dict):
-    # TODO: put them inside a utility class
-    output = ["<table><tr><th>GPS Check</th><th>Status</th></tr>"]
-    for check, status in gps_status_dict.items():
-        output.append(f'<tr><td>{check}</td><td>{status}</td></tr>')
-    output.append("</table>")
-    return ''.join(output)
-
-def acc_status_to_html(accel_status_dict):
-    # TODO: put them inside a utility class
-    output = ["<table><tr><th>Accelerometer Check</th><th>Status</th></tr>"]
-    for check, status in accel_status_dict.items():
-        output.append(f'<tr><td>{check}</td><td>{status}</td></tr>')
-    output.append("</table>")
-    return ''.join(output)
-
 @app.route('/upload', methods=['POST'])
 def main_function():
 
@@ -123,13 +99,13 @@ def main_function():
     gps_check_output= gps_status_instance.gps_ok() 
     # check if battery data is present 
     battery_status_dict = battery_status_instance.batteries_ok()
-    output2 = battery_status_to_html(battery_status_dict)
+    
 
     gps_status_dict = gps_status_instance.gps_ok()
-    output3 = gps_status_to_html(gps_status_dict)
+    
 
     accel_status_dict = accel_status_instance.accel_ok()
-    output4 = acc_status_to_html(accel_status_dict)
+    
 
     results = {
         "battery_status_dict": battery_status_instance.batteries_ok(),
