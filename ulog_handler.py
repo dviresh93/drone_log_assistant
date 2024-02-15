@@ -4,52 +4,31 @@ from flask_cors import CORS
 from flask import Response
 from pyulog import ULog
 
+
+from modules.accel_status import AccelStatus
+from modules.gyro_status import GyroStatus  # Assuming you meant GyroStatus instead of gyroStatus for consistency
+from modules.battery_status import BatteryStatus
+from modules.manual_control_setpoints import ManualControlSetpoint
+from modules.check_firmware_status import FirmwareInfo  # Assuming the file name was a typo and should be check_firmware_status.py
+from modules.actuator_status import ActuatorStatus
+from modules.parse_logged_messages import LoggedMessages
+from modules.gps_status import GpsStatus
+
+
 app = Flask(__name__)
 CORS(app)
 
-def diff_params(customer_ulg_file, default_ulg_file):
-    # this is how u access the ulog params
-    customer_params = customer_ulg_file.initial_parameters 
-    default_params = default_ulg_file.initial_parameters
-    
-    return compare_params(customer_params, default_params)
+# thresholds -obsolte still keeping them 
+ACCEL_READING_MAX = 25
+ACCEL_READING_MIN = -25
 
-def compare_params(customerParamDict, defaultParamDict):
-    keys1 = set(customerParamDict.keys())
-    keys2 = set(defaultParamDict.keys())
+BAT_VOLTAGE_MAX_V = 4.2 # per cell 
+BAT_VOLTAGE_MIN_V = 2.5 # per cell 
 
-    shared_keys = keys1 & keys2
-    # unique_to_customerParamDict = keys1 - keys2
-    # unique_to_defaultParamDict = keys2 - keys1
+log_inspect_dict = {}
+data_dict = {}
 
-    output = ["<table><tr><th>Key</th><th>Customer Params</th><th>Default Params</th></tr>"]
-
-    for key in shared_keys:
-        if customerParamDict[key] != defaultParamDict[key]:
-            output.append(f'<tr><td>{key}</td><td>{customerParamDict[key]}</td><td>{defaultParamDict[key]}</td></tr>')
-
-    # for key in unique_to_customerParamDict:
-    #     output.append(f'<tr><td>{key}</td><td>{customerParamDict[key]}</td><td>N/A</td></tr>')
-
-    # for key in unique_to_defaultParamDict:
-    #     output.append(f'<tr><td>{key}</td><td>N/A</td><td>{defaultParamDict[key]}</td></tr>')
-
-    output.append("</table>")
-    return ''.join(output)
-
-def compare_fw(customerParamDict, defaultParamDict):
-    output = ["<table><tr><th>Key</th><th>Customer FW</th><th>Default FW</th></tr>"]
-    
-    for key in customerParamDict.keys():
-        
-        if key not in customerParamDict.keys():
-            output.append(f'<tr><td>{key}</td><td>N/A</td><td>{defaultParamDict[key]}</td></tr>')
-        elif key not in defaultParamDict.keys():
-            output.append(f'<tr><td>{key}</td><td>{customerParamDict[key]}</td><td>N/A</td></tr>')
-        else: 
-            output.append(f'<tr><td>{key}</td><td>{customerParamDict[key]}</td><td>{defaultParamDict[key]}</td></tr>')
-    output.append("</table>")
-    return ''.join(output)
+time_of_crash = None
 
 def display_results_to_webpage(output):
     return Response(output, content_type='text/plain')
@@ -62,52 +41,114 @@ def ulog_messages_parser(ulog_file):
         return "{:d}:{:02d}:{:02d} {:}: {:}".format(
             h1, m1, s1, m.log_level_str(), m.message)
 
-def fw_check(customer_ulg_file, default_ulg_file):
-    customer_param_dict = customer_ulg_file.msg_info_dict
-    default_param_dict = default_ulg_file.msg_info_dict
-    
-    return compare_fw(customer_param_dict, default_param_dict)
+def create_dict_from_ulg(ulg_file):
+    bat_count=0
+    for data in ulg_file.data_list:
+        if "battery_status" in data.name: 
+            # having to handle this battery by battery basis because in data.name - both the 
+            # battery are tagged as 'battery_status', so i am creating a counter variable that 
+            # seperates out batteries 
+            if bat_count == 0: 
+                data_dict["battery_status_0"] = data.data
+                bat_count+=1
+            elif bat_count == 1: 
+                data_dict["battery_status_1"] = data.data
+                bat_count+=1
+        if "actuator_outputs" in data.name: 
+            if data.data['noutputs'][0] == 8: 
+                data_dict['actuator_outputs_0'] = data.data
+            elif data.data['noutputs'][1] == 4: 
+                data_dict['actuator_outputs_1'] = data.data
+        else: 
+            data_dict[data.name] = data.data
 
-def process_data(customer_ulg_file):
-    # Create empty lists to store the timestamps and accelerometer data
-    timestamps_to_plot = []
-    output = ["<table><tr><th>Timestamp</th><th>accel_0</th><th>accel_1</th><th>accel_2</th></tr>"]
+    if bat_count != 2: 
+        print("2 BATTERIES NOT PRESENT!!") 
+        return False
+    else: 
+        bat_count = 0
 
-    # Iterate over the data_list
-    for data in customer_ulg_file.data_list:
-        if data.name == 'sensor_combined':
-            # Get the timestamps and accelerometer data
-            timestamps = data.data['timestamp']
-            accel_0_data = data.data['accelerometer_m_s2[0]']
-            accel_1_data = data.data['accelerometer_m_s2[1]']
-            accel_2_data = data.data['accelerometer_m_s2[2]']
-            
-            # Iterate over the accelerometer data
-            for i in range(len(timestamps)):
-                # Check if any 'accelerometer_m_s2' field is greater than 25
-                if accel_0_data[i] > 25 or accel_1_data[i] > 25 or accel_2_data[i] > 25:
-                    timestamps_to_plot.append(timestamps[i])
-                    output.append(f'<tr><td>{timestamps[i]}</td><td>{accel_0_data[i]}</td><td>{accel_1_data[i]}</td><td>{accel_2_data[i]}</td></tr>')
+    return ulg_file
 
+def battery_status_to_html(battery_check_output):
+    output = ["<table><tr><th>Battery</th><th>Status</th></tr>"]
+    for battery, status in battery_check_output.items():
+        output.append(f'<tr><td>{battery}</td><td>{status}</td></tr>')
+    output.append("</table>")
+    return ''.join(output)
 
-    # Combine the table and the plot
+def gps_status_to_html(gps_status_dict):
+    output = ["<table><tr><th>GPS Check</th><th>Status</th></tr>"]
+    for check, status in gps_status_dict.items():
+        output.append(f'<tr><td>{check}</td><td>{status}</td></tr>')
+    output.append("</table>")
+    return ''.join(output)
+
+def acc_status_to_html(accel_status_dict):
+    output = ["<table><tr><th>Accelerometer Check</th><th>Status</th></tr>"]
+    for check, status in accel_status_dict.items():
+        output.append(f'<tr><td>{check}</td><td>{status}</td></tr>')
+    output.append("</table>")
     return ''.join(output)
 
 @app.route('/upload', methods=['POST'])
 def main_function():
+
+    customer_ulg_file = None
+    customer_log_file = None
     customer_log_file = request.files['customerLog']
-    default_log_file = request.files['defaultLog']
+    # default_log_file = request.files['defaultLog']
 
     customer_ulg_file = ULog(customer_log_file.stream)
-    default_ulg_file = ULog(default_log_file.stream)
 
-    output1 = diff_params(customer_ulg_file, default_ulg_file)
-    output2 = ulog_messages_parser(customer_ulg_file)
-    output3 = fw_check(customer_ulg_file, default_ulg_file)
-    output4 = process_data(customer_ulg_file)
+    # get all the contents from ulg file in form of dict
+    # and preprocess the data
+    ulg_dict = {}
+    ulg_dict = create_dict_from_ulg(customer_ulg_file)
+    
+    accel_status_instance = AccelStatus(data = data_dict['sensor_combined'])
+    gyro_status_instance = GyroStatus(data = data_dict['sensor_combined'])
+    battery_status_instance = BatteryStatus(bat0_data = data_dict['battery_status_0'], bat1_data = data_dict['battery_status_1'])
+    manual_control_setpoints_instance = ManualControlSetpoint(data = data_dict['manual_control_setpoint'])
+    check_firmware_status_instance = FirmwareInfo()
+    actuator_status_instance = ActuatorStatus(data = data_dict['actuator_outputs_0'])
+    parse_logged_messages_instance = LoggedMessages()
+    gps_status_instance = GpsStatus(data = data_dict['vehicle_gps_position'])
 
-    print(output4)
-    return jsonify({"output1": output1, "output2": output2, "output3": output3, "output4": output4})
+    gps_check_output= gps_status_instance.gps_ok() 
+    # check if battery data is present 
+    battery_status_dict = battery_status_instance.batteries_ok()
+    output2 = battery_status_to_html(battery_status_dict)
+
+    gps_status_dict = gps_status_instance.gps_ok()
+    output3 = gps_status_to_html(gps_status_dict)
+
+    accel_status_dict = accel_status_instance.accel_ok()
+    output4 = acc_status_to_html(accel_status_dict)
+    
+    # gyro_status_dict = gyro_status_instance.gyro_ok()
+    # output1 = gps_status_to_html(gps_status_dict)
+    # actuator_check_output = accel_status_instance.actuator_outputs_ok()
+    # accel_noise_output = accel_status_instance.accels_ok()
+    # gyro_noise_output = gyro_status_instance.gyro_ok()
+
+    # get portions of log where it is hovering 
+    # check actuator outputs
+    # check mag data
+    # check ram usage 
+    # check estimator
+    # check battery data
+    # check and track manual control 
+    # check and track local position data values 
+    # check accel and gyro noise 
+
+    # output1: param_diff
+    # output2: logged msgs
+    # output3: fw diff
+    # output4: crash time
+    # return jsonify({"output1": output1, "output2": output2, "output3": output3, "output4": output4})
+    # return jsonify({"output2": output2, "output3": output3, "output4": output4})
+    return jsonify({"output2": output2, "output3": output3, "output4": output4})
 
 if __name__ == '__main__':
     app.run()

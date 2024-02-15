@@ -30,7 +30,7 @@ function App() {
   const [output3, setOutput3] = useState('');
   const [output4, setOutput4] = useState('');
   const [customerLog, setCustomerLog] = useState(null);
-  const [defaultLog, setDefaultLog] = useState(null);
+  // const [defaultLog, setDefaultLog] = useState(null);
   
   const handleFileUpload = (event, setFile) => {
     setFile(event.target.files[0]);
@@ -39,7 +39,7 @@ function App() {
   const handleSubmit = async () => {
     const formData = new FormData();
     formData.append('customerLog', customerLog);
-    formData.append('defaultLog', defaultLog);
+    // formData.append('defaultLog', defaultLog);
 
     const response = await fetch('http://localhost:5000/upload', {
       method: 'POST',
@@ -58,8 +58,8 @@ function App() {
       <label htmlFor="customerLog">Customer Log File:</label><br/>
       <input type="file" id="customerLog" onChange={(event) => handleFileUpload(event, setCustomerLog)} /><br/>
 
-      <label htmlFor="defaultLog">Default Log File:</label><br/>
-      <input type="file" id="defaultLog" onChange={(event) => handleFileUpload(event, setDefaultLog)} />
+      {/* <label htmlFor="defaultLog">Default Log File:</label><br/>
+      <input type="file" id="defaultLog" onChange={(event) => handleFileUpload(event, setDefaultLog)} /> */}
 
       <button onClick={handleSubmit}>Submit</button>
       
