@@ -85,7 +85,7 @@ def main_function():
     ulg_dict = create_dict_from_ulg(customer_ulg_file)
     
     #TODO: see if this makes sense for it to be here
-    accel_status_instance = AccelStatus(data = data_dict['sensor_combined'])
+    accel_status_instance = AccelStatus(sensor_data = data_dict['sensor_combined'], vehicle_local_position = data_dict['vehicle_local_position'])
     gyro_status_instance = GyroStatus(data = data_dict['sensor_combined'])
     battery_status_instance = BatteryStatus(bat0_data = data_dict['battery_status_0'], bat1_data = data_dict['battery_status_1'])
     manual_control_setpoints_instance = ManualControlSetpoint(data = data_dict['manual_control_setpoint'])
@@ -93,6 +93,7 @@ def main_function():
     actuator_status_instance = ActuatorStatus(data = data_dict['actuator_outputs_0'])
     parse_logged_messages_instance = LoggedMessages()
     gps_status_instance = GpsStatus(data = data_dict['vehicle_gps_position'])
+
 
 
     # check gps 
@@ -110,7 +111,7 @@ def main_function():
     results = {
         "battery_status_dict": battery_status_instance.batteries_ok(),
         "gps_status_dict": gps_status_instance.gps_ok(),
-        "accel_status_dict": accel_status_instance.accel_ok(),
+        "accel_status_dict": accel_status_dict,
     }
     
 

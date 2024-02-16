@@ -13,6 +13,11 @@
   background-color: #343a40;
   padding: 20px 0;
   text-align: center;
+  height: 60px; /* Ensure this is set to the actual height of your top section */
+}
+
+.sidebar, .content {
+  margin-top: 60px; /* Adjust this value to match the height of your .top-section */
 }
 
 .top-section input[type="file"] {
@@ -80,4 +85,14 @@ button:hover {
   color: #fff;
   background-color: #495057;
   margin-left: 10px;
+}
+@media (max-width: 768px) {
+  .sidebar, .content {
+    margin-top: 0;
+    flex: 1 0 100%;
+  }
+  .top-section {
+    position: static;
+    height: auto;
+  }
 }
