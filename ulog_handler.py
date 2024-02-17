@@ -85,7 +85,7 @@ def main_function():
     ulg_dict = create_dict_from_ulg(customer_ulg_file)
     
     #TODO: see if this makes sense for it to be here
-    accel_status_instance = AccelStatus(sensor_data = data_dict['sensor_combined'], vehicle_local_position = data_dict['vehicle_local_position'])
+    accel_status_instance = AccelStatus(sensor_data = data_dict['sensor_combined'], vehicle_local_position = data_dict['vehicle_local_position'], vehicle_land_detected = data_dict["vehicle_land_detected"])
     gyro_status_instance = GyroStatus(data = data_dict['sensor_combined'])
     battery_status_instance = BatteryStatus(bat0_data = data_dict['battery_status_0'], bat1_data = data_dict['battery_status_1'])
     manual_control_setpoints_instance = ManualControlSetpoint(data = data_dict['manual_control_setpoint'])
