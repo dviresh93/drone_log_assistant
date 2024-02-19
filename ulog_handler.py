@@ -4,6 +4,9 @@ from flask_cors import CORS
 from flask import Response
 from pyulog import ULog
 
+from utils.get_hover_ts import GetHoverTs
+
+# from utils.get_hover_ts  import GetHoverTsStatus
 
 from modules.accel_status import AccelStatus
 from modules.gyro_status import GyroStatus  # Assuming you meant GyroStatus instead of gyroStatus for consistency
@@ -13,6 +16,7 @@ from modules.check_firmware_status import FirmwareInfo  # Assuming the file name
 from modules.actuator_status import ActuatorStatus
 from modules.parse_logged_messages import LoggedMessages
 from modules.gps_status import GpsStatus
+
 
 
 app = Flask(__name__)
@@ -85,7 +89,9 @@ def main_function():
     ulg_dict = create_dict_from_ulg(customer_ulg_file)
     
     #TODO: see if this makes sense for it to be here
-    accel_status_instance = AccelStatus(sensor_data = data_dict['sensor_combined'], vehicle_local_position = data_dict['vehicle_local_position'], vehicle_land_detected = data_dict["vehicle_land_detected"])
+    hover_section_ts = GetHoverTs(vehicle_local_position = data_dict['vehicle_local_position'], vehicle_land_detected = data_dict["vehicle_land_detected"])
+    
+    accel_status_instance = AccelStatus(sensor_data = data_dict['sensor_combined'], hover_ts = hover_section_ts.get_hover_ts())
     gyro_status_instance = GyroStatus(data = data_dict['sensor_combined'])
     battery_status_instance = BatteryStatus(bat0_data = data_dict['battery_status_0'], bat1_data = data_dict['battery_status_1'])
     manual_control_setpoints_instance = ManualControlSetpoint(data = data_dict['manual_control_setpoint'])
