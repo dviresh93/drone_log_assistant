@@ -8,7 +8,7 @@ from utils.get_hover_ts import GetHoverTs
 
 # from utils.get_hover_ts  import GetHoverTsStatus
 
-from modules.accel_status import AccelStatus
+from modules.sensor_status import SensorStatus
 from modules.gyro_status import GyroStatus  # Assuming you meant GyroStatus instead of gyroStatus for consistency
 from modules.battery_status import BatteryStatus
 from modules.manual_control_setpoints import ManualControlSetpoint
@@ -91,8 +91,8 @@ def main_function():
     #TODO: see if this makes sense for it to be here
     hover_section_ts = GetHoverTs(vehicle_local_position = data_dict['vehicle_local_position'], vehicle_land_detected = data_dict["vehicle_land_detected"])
     
-    accel_status_instance = AccelStatus(sensor_data = data_dict['sensor_combined'], hover_ts = hover_section_ts.get_hover_ts())
-    gyro_status_instance = GyroStatus(data = data_dict['sensor_combined'])
+    sensor_status_instance = SensorStatus(sensor_data = data_dict['sensor_combined'], hover_ts = hover_section_ts.get_hover_ts())
+
     battery_status_instance = BatteryStatus(bat0_data = data_dict['battery_status_0'], bat1_data = data_dict['battery_status_1'])
     manual_control_setpoints_instance = ManualControlSetpoint(data = data_dict['manual_control_setpoint'])
     check_firmware_status_instance = FirmwareInfo()
@@ -111,24 +111,15 @@ def main_function():
     gps_status_dict = gps_status_instance.gps_ok()
     
 
-    accel_status_dict = accel_status_instance.accel_ok()
+    accel_gyro_noise_dict = sensor_status_instance.check_noise_acc_gyro()
     
 
     results = {
         "battery_status_dict": battery_status_instance.batteries_ok(),
         "gps_status_dict": gps_status_instance.gps_ok(),
-        "accel_status_dict": accel_status_dict,
+        "accel_gyro_noise": accel_gyro_noise_dict,
     }
     
-
-
-
-    # gyro_status_dict = gyro_status_instance.gyro_ok()
-    # output1 = gps_status_to_html(gps_status_dict)
-    # actuator_check_output = accel_status_instance.actuator_outputs_ok()
-    # accel_noise_output = accel_status_instance.accels_ok()
-    # gyro_noise_output = gyro_status_instance.gyro_ok()
-
     # get portions of log where it is hovering 
     # check actuator outputs
     # check mag data
@@ -139,19 +130,7 @@ def main_function():
     # check and track local position data values 
     # check accel and gyro noise 
 
-    # output1: param_diff
-    # output2: logged msgs
-    # output3: fw diff
-    # output4: crash time
-    # return jsonify({"output1": output1, "output2": output2, "output3": output3, "output4": output4})
-    # return jsonify({"output2": output2, "output3": output3, "output4": output4})
-    # return jsonify({"ouetput2": output2, "output3": output3, "output4": output4})
-    # return jsonify(results)
-    return jsonify({
-        "battery_status_dict": battery_status_dict,
-        "gps_status_dict": gps_status_dict,
-        "accel_status_dict": accel_status_dict
-    })
+    return jsonify(results)
 
 if __name__ == '__main__':
     app.run()
