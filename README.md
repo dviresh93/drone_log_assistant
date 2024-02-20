@@ -14,3 +14,4 @@ trying to automate tests in: https://docs.google.com/spreadsheets/d/1WgXU_PrZwft
 next steps: 
 - validate fastforward flight timestamps logic 
 - implement: actuator control, battery, gps 
+- have the code read threshold and topic names in ulog form a file, and store the read values into a "Configuration Dictionary"
