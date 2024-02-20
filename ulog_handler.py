@@ -4,7 +4,7 @@ from flask_cors import CORS
 from flask import Response
 from pyulog import ULog
 
-from utils.get_hover_ts import GetHoverTs
+from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
 
 # from utils.get_hover_ts  import GetHoverTsStatus
 
@@ -30,9 +30,14 @@ BAT_VOLTAGE_MAX_V = 4.2 # per cell
 BAT_VOLTAGE_MIN_V = 2.5 # per cell 
 
 log_inspect_dict = {}
-data_dict = {}
 
 time_of_crash = None
+
+ACCEL_NOISE_HOVER_THR = 20
+ACCEL_NOISE_FASTFORWARD_THR = 150
+GYRO_NOISE_HOVER_THR = 50
+
+FASTFWD_FLIGHT_THR  = 10 # m/sec
 
 def display_results_to_webpage(output):
     return Response(output, content_type='text/plain')
@@ -46,6 +51,7 @@ def ulog_messages_parser(ulog_file):
             h1, m1, s1, m.log_level_str(), m.message)
 
 def create_dict_from_ulg(ulg_file):
+    data_dict = {}
     bat_count=0
     for data in ulg_file.data_list:
         if "battery_status" in data.name: 
@@ -72,7 +78,7 @@ def create_dict_from_ulg(ulg_file):
     else: 
         bat_count = 0
 
-    return ulg_file
+    return data_dict
 
 @app.route('/upload', methods=['POST'])
 def main_function():
@@ -86,38 +92,44 @@ def main_function():
 
     # get all the contents from ulg file in form of dict
     # and preprocess the data
-    ulg_dict = create_dict_from_ulg(customer_ulg_file)
+    ulg_data_dict = create_dict_from_ulg(customer_ulg_file)
     
     #TODO: see if this makes sense for it to be here
-    hover_section_ts = GetHoverTs(vehicle_local_position = data_dict['vehicle_local_position'], vehicle_land_detected = data_dict["vehicle_land_detected"])
+    vehicle_motion_state_ts = GetVehicleMotionStateTS(
+        vehicle_local_position = ulg_data_dict['vehicle_local_position'],
+        vehicle_land_detected = ulg_data_dict["vehicle_land_detected"], 
+        manual_control_setpoint = ulg_data_dict['manual_control_setpoint'],
+        fastforward_flight_threshold = FASTFWD_FLIGHT_THR
+    )
     
-    sensor_status_instance = SensorStatus(sensor_data = data_dict['sensor_combined'], hover_ts = hover_section_ts.get_hover_ts())
+    sensor_status_instance = SensorStatus(
+        sensor_data=ulg_data_dict['sensor_combined'],
+        hover_ts=vehicle_motion_state_ts.get_hover_ts(),
+        accel_noise_hover_threshold=ACCEL_NOISE_HOVER_THR,
+        accel_noise_fastforward_threshold=ACCEL_NOISE_FASTFORWARD_THR,
+        gyro_noise_hover_threshold=GYRO_NOISE_HOVER_THR,
+    )
 
-    battery_status_instance = BatteryStatus(bat0_data = data_dict['battery_status_0'], bat1_data = data_dict['battery_status_1'])
-    manual_control_setpoints_instance = ManualControlSetpoint(data = data_dict['manual_control_setpoint'])
+    battery_status_instance = BatteryStatus(
+        bat0_data = ulg_data_dict['battery_status_0'], 
+        bat1_data = ulg_data_dict['battery_status_1']
+    )
+
+    manual_control_setpoints_instance = ManualControlSetpoint(
+        data = ulg_data_dict['manual_control_setpoint']
+    )
+    
     check_firmware_status_instance = FirmwareInfo()
-    actuator_status_instance = ActuatorStatus(data = data_dict['actuator_outputs_0'])
+    actuator_status_instance = ActuatorStatus(data = ulg_data_dict['actuator_outputs_0'])
     parse_logged_messages_instance = LoggedMessages()
-    gps_status_instance = GpsStatus(data = data_dict['vehicle_gps_position'])
-
-
-
-    # check gps 
-    gps_check_output= gps_status_instance.gps_ok() 
-    # check if battery data is present 
-    battery_status_dict = battery_status_instance.batteries_ok()
-    
-
-    gps_status_dict = gps_status_instance.gps_ok()
-    
-
-    accel_gyro_noise_dict = sensor_status_instance.check_noise_acc_gyro()
+    gps_status_instance = GpsStatus(data = ulg_data_dict['vehicle_gps_position'])
     
 
     results = {
         "battery_status_dict": battery_status_instance.batteries_ok(),
         "gps_status_dict": gps_status_instance.gps_ok(),
-        "accel_gyro_noise": accel_gyro_noise_dict,
+        "accel_gyro_noise_hover": sensor_status_instance.check_accel_gyro_noise_hover()
+        # "accel_noise_fastforward": sensor_status_instance.check_accel_noise_fastforward()
     }
     
     # get portions of log where it is hovering 

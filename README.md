@@ -8,3 +8,9 @@ python ulog_handler.py
 
 project definition doc (WIP):
 https://docs.google.com/document/d/1pTCY0YA-20DkAHzHnJZbEh7n0wO2gGdwymcTZyWWrAE/edit?usp=sharing
+
+trying to automate tests in: https://docs.google.com/spreadsheets/d/1WgXU_PrZwft7PrXGb5A6-wC0A0WEi-KLgqL1SpU1dvw/edit#gid=218938510
+
+next steps: 
+- validate fastforward flight timestamps logic 
+- implement: actuator control, battery, gps 
