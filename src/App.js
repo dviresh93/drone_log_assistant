@@ -41,9 +41,19 @@ function App() {
     setSelectedContent(contentKey);
   };
 
+  const determineTabColor = (key) => {
+    const statusValues = Object.values(results[key]);
+    const allGood = statusValues.every(value => value === true);
+    const allBad = statusValues.every(value => value === false);
+    if (allGood) return "green";
+    if (allBad) return "red";
+    if (statusValues.includes(false)) return "orange";
+    return "grey"; // Default color if none of the above conditions are met
+  };
+
   // Dynamically generate buttons based on results keys
   const tabs = Object.keys(results).filter(key => results[key] !== null).map((key) => (
-    <button key={key} onClick={() => handleButtonClick(key)}>
+    <button key={key} onClick={() => handleButtonClick(key)} style={{ backgroundColor: determineTabColor(key) }}>
       {key.replace('_', ' ')}
     </button>
   ));

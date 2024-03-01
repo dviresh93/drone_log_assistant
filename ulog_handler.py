@@ -113,7 +113,8 @@ def main_function():
 
     battery_status_instance = BatteryStatus(
         bat0_data = ulg_data_dict['battery_status_0'], 
-        bat1_data = ulg_data_dict['battery_status_1']
+        bat1_data = ulg_data_dict['battery_status_1'], 
+        hover_ts=vehicle_motion_state_ts.get_hover_ts()
     )
 
     manual_control_setpoints_instance = ManualControlSetpoint(

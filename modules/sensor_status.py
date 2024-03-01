@@ -72,53 +72,53 @@ class SensorStatus:
     def check_accel_noisedata(self, accel_noisedata_count, motion_state):
         if motion_state == "hover": 
             if accel_noisedata_count[0] > 0:
-                self.accelgyro_noise_status["accel_x_noise_hover"] = "BAD"
+                self.accelgyro_noise_status["accel_x_noise_hover_OK"] = False
             else:
-                self.accelgyro_noise_status["accel_x_noise_hover"] = "good" 
+                self.accelgyro_noise_status["accel_x_noise_hover_OK"] = True 
             
             if accel_noisedata_count[1] > 0:
-                self.accelgyro_noise_status["accel_y_noise_hover"] = "BAD"
+                self.accelgyro_noise_status["accel_y_noise_hover_OK"] = False
             else:
-                self.accelgyro_noise_status["accel_y_noise_hover"] = "good"
+                self.accelgyro_noise_status["accel_y_noise_hover_OK"] = True
 
             if accel_noisedata_count[2] > 0:
-                self.accelgyro_noise_status["accel_z_noise_hover"] = "BAD"
+                self.accelgyro_noise_status["accel_z_noise_hover_OK"] = False
             else:
-                self.accelgyro_noise_status["accel_z_noise_hover"] = "good"
+                self.accelgyro_noise_status["accel_z_noise_hover_OK"] = True
 
         elif motion_state == "FastForward":
             if accel_noisedata_count[0] > 0:
-                self.accelgyro_noise_status["accel_x_noise_fastforward"] = "BAD"
+                self.accelgyro_noise_status["accel_x_noise_fastforward_OK"] = False
             else:
-                self.accelgyro_noise_status["accel_x_noise_fastforward"] = "good" 
+                self.accelgyro_noise_status["accel_x_noise_fastforward_OK"] = True 
             
             if accel_noisedata_count[1] > 0:
-                self.accelgyro_noise_status["accel_y_noise_fastforward"] = "BAD"
+                self.accelgyro_noise_status["accel_y_noise_fastforward_OK"] = False
             else:
-                self.accelgyro_noise_status["accel_y_noise_fastforward"] = "good"
+                self.accelgyro_noise_status["accel_y_noise_fastforward_OK"] = True
 
             if accel_noisedata_count[2] > 0:
-                self.accelgyro_noise_status["accel_z_noise_fastforward"] = "BAD"
+                self.accelgyro_noise_status["accel_z_noise_fastforward_OK"] = False
             else:
-                self.accelgyro_noise_status["accel_z_noise_fastforward"] = "good"
+                self.accelgyro_noise_status["accel_z_noise_fastforward_OK"] = True
 
 
     def check_gyro_noisedata(self, gyro_noisedata_count, motion_state): 
         if motion_state == "hover": 
             if gyro_noisedata_count[0] > 0:
-                self.accelgyro_noise_status["gyro_x_noise_hover"] = "BAD"
+                self.accelgyro_noise_status["gyro_x_noise_hover_OK"] = False
             else:
-                self.accelgyro_noise_status["gyro_x_noise_hover"] = "good" 
+                self.accelgyro_noise_status["gyro_x_noise_hover_OK"] = True 
             
             if gyro_noisedata_count[1] > 0:
-                self.accelgyro_noise_status["gyro_y_noise_hover"] = "BAD"
+                self.accelgyro_noise_status["gyro_y_noise_hover_OK"] = False
             else:
-                self.accelgyro_noise_status["gyro_y_noise_hover"] = "good"
+                self.accelgyro_noise_status["gyro_y_noise_hover_OK"] = True
 
             if gyro_noisedata_count[2] > 0:
-                self.accelgyro_noise_status["gyro_z_noise_hover"] = "BAD"
+                self.accelgyro_noise_status["gyro_z_noise_hover_OK"] = False
             else:
-                self.accelgyro_noise_status["gyro_z_noise_hover"] = "good"
+                self.accelgyro_noise_status["gyro_z_noise_hover_OK"] = True
 
     def check_accel_gyro_noise_hover(self):          
         accel_noisedata_hover_count, gyro_noisedata_hover_count = self.check_raw_accel_gyro_data_hover()
