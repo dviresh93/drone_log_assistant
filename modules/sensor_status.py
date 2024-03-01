@@ -132,4 +132,6 @@ class SensorStatus:
     def check_accel_noise_fastforward(self):
         accel_noisedata_fastforward_count= self.check_raw_accel_data_fastforward()
 
-        self.check_accel_noisedata(accel_noisedata_hover_count, "fastforward")
+        self.check_accel_noisedata(accel_noisedata_fastforward_count, "fastforward")
+
+        return self.accelgyro_noise_status

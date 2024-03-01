@@ -3,7 +3,7 @@ class GetVehicleMotionStateTS:
         self.vehicle_local_position = kwargs.get('vehicle_local_position')
         self.vehicle_land_detected = kwargs.get('vehicle_land_detected')
         self.manual_control_setpoint = kwargs.get('manual_control_setpoint')
-        self.fastforward_flight_threshold = kwargs.get('fast_forward_flight_threshold')
+        self.fastforward_flight_threshold = kwargs.get('fastforward_flight_threshold')
 
     def get_hover_ts(self): 
         #TODO: see if you can come up with a better solution
@@ -36,13 +36,13 @@ class GetVehicleMotionStateTS:
     
     def get_fast_forward_flight_ts(self):
         fastforward_ts_arr = [0]
-        fastforward_vel_ts = []
-        notlanded_ts = []
         # filtering the sections with 0 velocities 
         for index in range(len(self.vehicle_local_position['vx'])):
-            if ( self.vehicle_local_position['vx'][index] > self.fastforward_flight_threshold): 
-                ts_in_sec = self.vehicle_local_position['timestamp'][index]/1_000_000.0
-                rounded_ts =  round(ts_in_sec, 1)
-                fastforward_vel_ts_arr.append(rounded_ts)
+            if (self.vehicle_local_position['vx'][index] is not None):
+                if ( ((self.vehicle_local_position['vx'][index] > 10.0) or (self.vehicle_local_position['vx'][index] < -10.0)) or
+                (self.vehicle_local_position['vy'][index] > 10.0) or (self.vehicle_local_position['vx'][index] < -10.0)): 
+                    ts_in_sec = self.vehicle_local_position['timestamp'][index]/1_000_000.0
+                    rounded_ts =  round(ts_in_sec, 1)
+                    fastforward_ts_arr.append(rounded_ts)
 
         return fastforward_ts_arr

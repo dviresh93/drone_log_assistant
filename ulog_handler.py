@@ -37,7 +37,7 @@ ACCEL_NOISE_HOVER_THR = 20
 ACCEL_NOISE_FASTFORWARD_THR = 150
 GYRO_NOISE_HOVER_THR = 50
 
-FASTFWD_FLIGHT_THR  = 10 # m/sec
+FASTFWD_FLIGHT_THR  = 10.0 # m/sec
 
 def display_results_to_webpage(output):
     return Response(output, content_type='text/plain')
@@ -105,6 +105,7 @@ def main_function():
     sensor_status_instance = SensorStatus(
         sensor_data=ulg_data_dict['sensor_combined'],
         hover_ts=vehicle_motion_state_ts.get_hover_ts(),
+        fastforward_ts = vehicle_motion_state_ts.get_fast_forward_flight_ts(), 
         accel_noise_hover_threshold=ACCEL_NOISE_HOVER_THR,
         accel_noise_fastforward_threshold=ACCEL_NOISE_FASTFORWARD_THR,
         gyro_noise_hover_threshold=GYRO_NOISE_HOVER_THR,
@@ -124,12 +125,16 @@ def main_function():
     parse_logged_messages_instance = LoggedMessages()
     gps_status_instance = GpsStatus(data = ulg_data_dict['vehicle_gps_position'])
     
+    fast_forward_ts = vehicle_motion_state_ts.get_fast_forward_flight_ts()
+    with open("ff_flight_ts.txt", "w") as f: 
+        for data in fast_forward_ts: 
+            f.write(str(data) + "\n")
 
     results = {
         "battery_status_dict": battery_status_instance.batteries_ok(),
         "gps_status_dict": gps_status_instance.gps_ok(),
-        "accel_gyro_noise_hover": sensor_status_instance.check_accel_gyro_noise_hover()
-        # "accel_noise_fastforward": sensor_status_instance.check_accel_noise_fastforward()
+        "accel_gyro_noise_hover": sensor_status_instance.check_accel_gyro_noise_hover(),
+        "accel_noise_fastforward": sensor_status_instance.check_accel_noise_fastforward()
     }
     
     # get portions of log where it is hovering 
