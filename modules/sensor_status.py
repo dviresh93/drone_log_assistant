@@ -119,18 +119,13 @@ class SensorStatus:
                 self.accelgyro_noise_status["gyro_z_noise_hover_OK"] = False
             else:
                 self.accelgyro_noise_status["gyro_z_noise_hover_OK"] = True
-
-    def check_accel_gyro_noise_hover(self):          
+    
+    def accel_gyro_check(self): 
         accel_noisedata_hover_count, gyro_noisedata_hover_count = self.check_raw_accel_gyro_data_hover()
-        
+        accel_noisedata_fastforward_count= self.check_raw_accel_data_fastforward()
         
         self.check_accel_noisedata(accel_noisedata_hover_count, "hover")
         self.check_gyro_noisedata(gyro_noisedata_hover_count, "hover")
-
-        return self.accelgyro_noise_status
-    
-    def check_accel_noise_fastforward(self):
-        accel_noisedata_fastforward_count= self.check_raw_accel_data_fastforward()
 
         self.check_accel_noisedata(accel_noisedata_fastforward_count, "fastforward")
 

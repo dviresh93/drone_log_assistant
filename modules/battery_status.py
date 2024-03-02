@@ -96,8 +96,6 @@ class BatteryStatus:
         # check 5v data > 4.65
         # current at hover 30 - 50 A
 
-        for keys in self.bat0_dict.keys(): 
-            print(keys)
         self.bat_status_dict["both_battery_voltages_present"] = self.check_voltage(self.bat0_dict,self.bat1_dict)
         self.bat_status_dict["both_battery_current_present"] = self.check_current(self.bat0_dict,self.bat1_dict)
         self.bat_status_dict["both_battery_soc_present"] = self.check_soc(self.bat0_dict,self.bat1_dict)
