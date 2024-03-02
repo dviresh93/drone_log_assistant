@@ -122,14 +122,21 @@ def main_function():
     )
     
     check_firmware_status_instance = FirmwareInfo()
-    actuator_status_instance = ActuatorStatus(data = ulg_data_dict['actuator_outputs_0'])
+    
+    actuator_status_instance = ActuatorStatus(
+        actuator0_output_dict = ulg_data_dict['actuator_outputs_0'],
+        actuator1_output_dict = ulg_data_dict['actuator_outputs_1'],
+        hover_ts=vehicle_motion_state_ts.get_hover_ts()
+    )
+
     parse_logged_messages_instance = LoggedMessages()
     gps_status_instance = GpsStatus(data = ulg_data_dict['vehicle_gps_position'])
 
     results = {
         "battery_status_dict": battery_status_instance.batteries_ok(),
         "gps_status_dict": gps_status_instance.gps_ok(),
-        "accel_gyro_check_passed": sensor_status_instance.accel_gyro_check()
+        "accel_gyro_check_passed": sensor_status_instance.accel_gyro_check(),
+        "actuator_output_checks_passed": actuator_status_instance.check_actuator_outputs()
     }
     
     # get portions of log where it is hovering 

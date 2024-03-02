@@ -71,10 +71,10 @@ class BatteryStatus:
             if current > 30 and current < 50: 
                 bat1_fault_count += 1
     
-        if bat0_fault_count == 0 or  bat1_fault_count == 0:
-            return True
-        else: 
+        if bat0_fault_count > 0 or  bat1_fault_count > 0:
             return False
+        else: 
+            return True
 
     def check_5v(self, bat0_dict, bat1_dict): 
         # TODO: still need to implement this, need to check how is this done in auterion suite
