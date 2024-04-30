@@ -38,18 +38,25 @@ function App() {
   };
 
   const handleButtonClick = (contentKey) => {
-    setSelectedContent(contentKey);
+    // Access the 'value' key within the results[contentKey] object
+    const contentValue = results[contentKey]['value'];
+    // Update the state with the content of the 'value' key
+    setSelectedContent(contentValue);
   };
 
   const determineTabColor = (key) => {
-    const statusValues = Object.values(results[key]);
-    const allGood = statusValues.every(value => value === true);
-    const allBad = statusValues.every(value => value === false);
-    if (allGood) return "green";
-    if (allBad) return "red";
-    if (statusValues.includes(false)) return "orange";
-    return "grey"; // Default color if none of the above conditions are met
+    // Access the 'status' key within the results[key] object
+    const status = results[key]['status'];
+    // Determine the color based on the value of the 'status' key
+    if (status === true) {
+      return "green";
+    } else if (status === false) {
+      return "red";
+    } else {
+      return "grey"; // Default color if status is undefined or not a boolean
+    }
   };
+
 
   // Dynamically generate buttons based on results keys
   const tabs = Object.keys(results).filter(key => results[key] !== null).map((key) => (
@@ -59,7 +66,7 @@ function App() {
   ));
 
   // Display the selected content
-  const displayContent = selectedContent ? JSON.stringify(results[selectedContent], null, 2) : '';
+  const displayContent = selectedContent ? Object.entries(selectedContent).map(([key, value]) => `${key}: ${value}`).join('\n') : '';
 
   return (
     <div className="App">

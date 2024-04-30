@@ -121,7 +121,8 @@ def main_function():
         data = ulg_data_dict['manual_control_setpoint']
     )
     
-    check_firmware_status_instance = FirmwareInfo()
+    check_firmware_status_instance = FirmwareInfo(ulog_file_object = customer_ulg_file)
+    # result, fw_ver = check_firmware_status_instance.check_fw(customer_ulg_file)
     
     actuator_status_instance = ActuatorStatus(
         actuator0_output_dict = ulg_data_dict['actuator_outputs_0'],
@@ -136,7 +137,8 @@ def main_function():
         "battery_status_dict": battery_status_instance.batteries_ok(),
         "gps_status_dict": gps_status_instance.gps_ok(),
         "accel_gyro_check_passed": sensor_status_instance.accel_gyro_check(),
-        "actuator_output_checks_passed": actuator_status_instance.check_actuator_outputs()
+        "actuator_output_checks_passed": actuator_status_instance.check_actuator_outputs(),
+        "firmware_version": check_firmware_status_instance.fw_ok()
     }
     
     # get portions of log where it is hovering 
