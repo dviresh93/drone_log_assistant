@@ -30,8 +30,19 @@ class GpsStatus:
                 return False
 
     def gps_ok(self): 
-        self.gps_status_dict["sat count OK"] = self.check_satcount(self.gps_data_dict["satellites_used"])
-        self.gps_status_dict["horizontal accuracy OK"] = self.check_hor_acc(self.gps_data_dict["hdop"])
-        self.gps_status_dict["GPS jamming OK"] = self.check_jamming(self.gps_data_dict["jamming_indicator"])
-        return self.gps_status_dict
+        gps_status_dict = {}
+
+        if (self.check_satcount(self.gps_data_dict["satellites_used"]) and self.check_hor_acc(self.gps_data_dict["hdop"]) and
+            self.check_jamming(self.gps_data_dict["jamming_indicator"])):
+            gps_status_dict["status"] = True
+        else:
+            gps_status_dict["status"] = False
+        
+        gps_status_dict["value"] = {
+            "sat count OK" : self.check_satcount(self.gps_data_dict["satellites_used"]),
+            "horizontal accuracy OK": self.check_hor_acc(self.gps_data_dict["hdop"]),
+            "GPS jamming OK": self.check_jamming(self.gps_data_dict["jamming_indicator"])
+        }
+
+        return gps_status_dict
             
