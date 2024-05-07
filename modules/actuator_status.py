@@ -27,7 +27,10 @@ class ActuatorStatus:
     def check_actuator_outputs(self):
         actuator_outputs_status = {}
 
-        actuator_outputs_status["actuator_thrust_0.5_at_hover"] = self.actuator_thrust_hover_check()
+        actuator_outputs_status["status"] = self.actuator_thrust_hover_check()
+        actuator_outputs_status["value"] = {
+            "actuator_thrust_0.5_at_hover" : self.actuator_thrust_hover_check()
+        }
         # actuator_outputs_status["actuator_aux_main_start_value_correct"] = self.check_aux_main_start_value()
         #TODO: Actuator outputs MAIN and AUX:no value should be greater than 1800 for X9, 1920 for DJI Alta X.
         #TODO: Motor currents: no full -30 to +60 stuttering except in the manual portion of flight where pitch/roll/yaw are being railed by pilot.
