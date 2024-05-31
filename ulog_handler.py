@@ -16,7 +16,7 @@ from modules.check_firmware_status import FirmwareInfo  # Assuming the file name
 from modules.actuator_status import ActuatorStatus
 from modules.parse_logged_messages import LoggedMessages
 from modules.gps_status import GpsStatus
-
+from modules.roll_pitch_yaw_tracking import RollPitchYawTracking
 
 
 app = Flask(__name__)
@@ -133,12 +133,20 @@ def main_function():
     parse_logged_messages_instance = LoggedMessages()
     gps_status_instance = GpsStatus(data = ulg_data_dict['vehicle_gps_position'])
 
+    roll_pitch_yaw_tracking_instance = RollPitchYawTracking(
+        vehicle_attitude = ulg_data_dict["vehicle_attitude"],
+        vehicle_attitude_setpoint = ulg_data_dict["vehicle_attitude_setpoint"],
+        vehicle_status = ulg_data_dict["vehicle_status"],
+        vehicle_land_detected = ulg_data_dict["vehicle_land_detected"]
+    )
+
     results = {
         "battery_status_dict": battery_status_instance.batteries_ok(),
         "gps_status_dict": gps_status_instance.gps_ok(),
         "accel_gyro_check_passed": sensor_status_instance.accel_gyro_check(),
         "actuator_output_checks_passed": actuator_status_instance.check_actuator_outputs(),
-        "firmware_version": check_firmware_status_instance.fw_ok()
+        "firmware_version": check_firmware_status_instance.fw_ok(),
+        "roll_pitch_yaw_tracking": roll_pitch_yaw_tracking_instance.tracking_ok()  
     }
     
     # get portions of log where it is hovering 
