@@ -108,42 +108,42 @@ class RollPitchYawTracking:
         vehicle_attitude_setpoint_auto_list = vehicle_attitude_setpoint_auto_list[::-1]
         return vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list
     
-    def check_tracking(self, vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list, key): 
+    def check_tracking(self, raw_data_from_drone_list, setpoint_data_list, key): 
         index = 1
-        diff = None
         tracking_ok = True
-        tracking_threshold = 0.0872665 # rad, 2 degrees
+        tracking_threshold = 0.0872665 # rad, 5 degrees
         with open("testrun.csv", 'a') as file: 
-            for value in vehicle_attitude_setpoint_auto_list:
-                while (int(value["timestamp"]) - int(vehicle_attitude_auto_list[index]["timestamp"]))/ 1000000 <= 0.1: 
-                    tracking_ok = abs((value[key] - vehicle_attitude_auto_list[index][key]))<tracking_threshold
+            for value in setpoint_data_list:
+                while (int(value["timestamp"]) - int(raw_data_from_drone_list[index]["timestamp"]))/ 1000000 <= 0.1: 
+                    tracking_ok = abs((value[key] - raw_data_from_drone_list[index][key]))<tracking_threshold
                     index+=1
-                    file.write(str(value[key] - vehicle_attitude_auto_list[index][key])+"\n")
+                    file.write(str(value[key] - raw_data_from_drone_list[index][key])+"\n")
                     if not tracking_ok: 
-                        print("not tracking", (value[key] - vehicle_attitude_auto_list[index][key]))
+                        print("not tracking", (value[key] - raw_data_from_drone_list[index][key]))
                         print(index)
-                        return tracking_ok
-        return tracking_ok
+                        return tracking_ok, (value[key] - raw_data_from_drone_list[index][key])
+        return tracking_ok, None
 
     def rollpitchyaw_tracking_check(self): 
         ts_in_auto = self.get_ts_auto_flt_modes()
         window_gates = self.extract_ts_window_gates(ts_in_auto)
         vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list = self.extract_orientations_in_auto_fltmode(window_gates)
         
-        roll_ok = self.check_tracking(vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list, "roll")
-        pitch_ok = self.check_tracking(vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list, "pitch")
-        yaw_ok = self.check_tracking(vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list, "yaw")
+        roll_ok, err_roll_value = self.check_tracking(vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list, "roll")
+        pitch_ok, err_pitch_value = self.check_tracking(vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list, "pitch")
+        yaw_ok err_yaw_val = self.check_tracking(vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list, "yaw")
         
-        return roll_ok, pitch_ok, yaw_ok
+        return roll_ok, pitch_ok, yaw_ok, err_roll_value, err_pitch_value, err_yaw_value
     def tracking_ok(self): 
         roll_pitch_yaw_tracking = {}
         roll_ok, pitch_ok, yaw_ok = self.rollpitchyaw_tracking_check()
         
         roll_pitch_yaw_tracking["status"] = bool(roll_ok and pitch_ok and yaw_ok)      
 
-        # roll_pitch_yaw_tracking["value"] = {
-        #     "roll_tracking_OK" : 0, 
-        #     "pitch_tracking_OK" : 0,
-        #     "yaw_tracking_OK" : 0
-        # }
+        if roll_pitch_yaw_tracking["status"] == False: 
+            roll_pitch_yaw_tracking["value"] = {
+                "roll_tracking_OK" : 0, 
+                "pitch_tracking_OK" : 0,
+                "yaw_tracking_OK" : 0
+            }
         return roll_pitch_yaw_tracking
