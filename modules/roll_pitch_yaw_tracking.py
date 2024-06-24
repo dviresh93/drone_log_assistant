@@ -131,19 +131,21 @@ class RollPitchYawTracking:
         
         roll_ok, err_roll_value = self.check_tracking(vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list, "roll")
         pitch_ok, err_pitch_value = self.check_tracking(vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list, "pitch")
-        yaw_ok err_yaw_val = self.check_tracking(vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list, "yaw")
+        yaw_ok, err_yaw_value = self.check_tracking(vehicle_attitude_auto_list, vehicle_attitude_setpoint_auto_list, "yaw")
         
         return roll_ok, pitch_ok, yaw_ok, err_roll_value, err_pitch_value, err_yaw_value
+        
     def tracking_ok(self): 
         roll_pitch_yaw_tracking = {}
-        roll_ok, pitch_ok, yaw_ok = self.rollpitchyaw_tracking_check()
+        roll_ok, pitch_ok, yaw_ok, err_roll_value, err_pitch_value, err_yaw_value = self.rollpitchyaw_tracking_check()
         
         roll_pitch_yaw_tracking["status"] = bool(roll_ok and pitch_ok and yaw_ok)      
 
+        # only display error values, when there is incorrect data
         if roll_pitch_yaw_tracking["status"] == False: 
             roll_pitch_yaw_tracking["value"] = {
-                "roll_tracking_OK" : 0, 
-                "pitch_tracking_OK" : 0,
-                "yaw_tracking_OK" : 0
+                "roll_err_val" : err_roll_value, 
+                "pitch_pitch" : err_pitch_value,
+                "yaw_tracking_OK" : err_yaw_value
             }
         return roll_pitch_yaw_tracking
