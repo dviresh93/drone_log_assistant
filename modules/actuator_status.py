@@ -5,13 +5,14 @@ class ActuatorStatus:
         self.actuator_output_main_dict = kwargs.get('actuator0_output_dict')
         self.actuator_output_aux_dict = kwargs.get('actuator1_output_dict')
         self.hover_ts = kwargs.get("hover_ts")
+        self.log_thresholds = kwargs.get("log_thresholds")
     
     def actuator_thrust_hover_check(self): 
         actuator_thrust_hover = [self.actuator_output_main_dict["output[3]"][i] for i, ts in enumerate(self.hover_ts) if ts in self.hover_ts]    
 
         fault_count = 0
         for thrust in actuator_thrust_hover: 
-            if thrust < 0.3 or thrust > 0.6:
+            if thrust < self.log_thresholds.actuator_thrust_hover[0] or thrust > self.log_thresholds.actuator_thrust_hover[1]:
                 fault_count += 1
 
         if fault_count > 0:

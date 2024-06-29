@@ -5,12 +5,7 @@ class SensorStatus:
         self.sensors_combined_dict = kwargs.get('sensor_data')
         self.hover_ts_arr = kwargs.get('hover_ts')
         self.fastforward_ts_arr = kwargs.get('fastforward_ts')
-        
-        # TODO: get these thresholds from a json or some other txt file 
-        self.accel_noise_hover_threshold = kwargs.get("accel_noise_hover_threshold")
-        self.gyro_noise_hover_threshold = kwargs.get("gyro_noise_hover_threshold")
-        self.accel_noise_fastforward_threshold = kwargs.get("accel_noise_fastforward_threshold")
-        self.gyro_noise_fastforward_threshold = kwargs.get("gyro_noise_fastforward_threshold")
+        self.log_thresholds = kwargs.get('log_thresholds')
         
         self.accelgyro_noise_status = {}
     
@@ -22,13 +17,13 @@ class SensorStatus:
         accel_z_noise_fastforward = [self.sensors_combined_dict["accelerometer_m_s2[2]"][i] for i, ts in enumerate(self.fastforward_ts_arr) if ts in self.fastforward_ts_arr]
                 
         for data in accel_x_noise_fastforward: 
-            if data > self.accel_noise_fastforward_threshold: 
+            if data < self.log_thresholds.accel_noise_fastforward[0] and data > self.log_thresholds.accel_noise_fastforward[1]: 
                 accel_noisedata_count[0] +=1 
         for data in accel_y_noise_fastforward:
-            if data > self.accel_noise_fastforward_threshold:
+            if data < self.log_thresholds.accel_noise_fastforward[0] and data > self.log_thresholds.accel_noise_fastforward[1]:
                 accel_noisedata_count[1] += 1
         for data in accel_z_noise_fastforward: 
-            if data > self.accel_noise_fastforward_threshold:
+            if data < self.log_thresholds.accel_noise_fastforward[0] and data > self.log_thresholds.accel_noise_fastforward[1]:
                 accel_noisedata_count[2] += 1
 
         return accel_noisedata_count
@@ -46,23 +41,23 @@ class SensorStatus:
         gyro_z_hover = [self.sensors_combined_dict["gyro_rad[2]"][i] for i, ts in enumerate(self.hover_ts_arr) if ts in self.hover_ts_arr]
                 
         for data in accel_x_hover: 
-            if data > self.accel_noise_hover_threshold: 
+            if data < self.log_thresholds.accel_noise_hover[0] and data > self.log_thresholds.accel_noise_hover[1]: 
                 accel_noisedata_count[0] +=1 
         for data in accel_y_hover:
-            if data > self.accel_noise_hover_threshold:
+            if data < self.log_thresholds.accel_noise_hover[0] and data > self.log_thresholds.accel_noise_hover[1]:
                 accel_noisedata_count[1] += 1
         for data in accel_z_hover: 
-            if data > self.accel_noise_hover_threshold:
+            if data < self.log_thresholds.accel_noise_hover[0] and data > self.log_thresholds.accel_noise_hover[1]:
                 accel_noisedata_count[2] += 1
 
         for data in gyro_x_hover: 
-            if data > self.gyro_noise_hover_threshold: 
+            if data < self.log_thresholds.gyro_noise_hover[0] and data > self.log_thresholds.gyro_noise_hover[1]: 
                 gyro_noisedata_count[0] +=1 
         for data in gyro_y_hover:
-            if data > self.gyro_noise_hover_threshold:
+            if data < self.log_thresholds.gyro_noise_hover[0] and data > self.log_thresholds.gyro_noise_hover[1]:
                 gyro_noisedata_count[1] += 1
         for data in gyro_z_hover: 
-            if data > self.gyro_noise_hover_threshold:
+            if data < self.log_thresholds.gyro_noise_hover[0] and data > self.log_thresholds.gyro_noise_hover[1]:
                 gyro_noisedata_count[2] += 1
 
         return accel_noisedata_count, gyro_noisedata_count

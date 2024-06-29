@@ -5,8 +5,7 @@ from flask import Response
 from pyulog import ULog
 
 from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
-
-# from utils.get_hover_ts  import GetHoverTsStatus
+from utils.loadThresholds import ThreshHoldValuesLog
 
 from modules.sensor_status import SensorStatus
 from modules.gyro_status import GyroStatus  # Assuming you meant GyroStatus instead of gyroStatus for consistency
@@ -16,8 +15,6 @@ from modules.check_firmware_status import FirmwareInfo  # Assuming the file name
 from modules.actuator_status import ActuatorStatus
 from modules.parse_logged_messages import LoggedMessages
 from modules.gps_status import GpsStatus
-
-
 
 app = Flask(__name__)
 CORS(app)
@@ -94,44 +91,55 @@ def main_function():
     # and preprocess the data
     ulg_data_dict = create_dict_from_ulg(customer_ulg_file)
     
+    # get the corresponding thresholds and param values 
+    version = customer_ulg_file.get_version_info_str()
+    print("fetching thresholds..")
+    log_thresholds = ThreshHoldValuesLog(fw_version=version)
+
+    check_firmware_status_instance = FirmwareInfo(ulog_file_object = customer_ulg_file, log_thresholds = log_thresholds)
+
+    parse_logged_messages_instance = LoggedMessages()
+
     #TODO: see if this makes sense for it to be here
     vehicle_motion_state_ts = GetVehicleMotionStateTS(
         vehicle_local_position = ulg_data_dict['vehicle_local_position'],
         vehicle_land_detected = ulg_data_dict["vehicle_land_detected"], 
         manual_control_setpoint = ulg_data_dict['manual_control_setpoint'],
-        fastforward_flight_threshold = FASTFWD_FLIGHT_THR
+        log_thresholds = log_thresholds
     )
     
     sensor_status_instance = SensorStatus(
         sensor_data=ulg_data_dict['sensor_combined'],
         hover_ts=vehicle_motion_state_ts.get_hover_ts(),
         fastforward_ts = vehicle_motion_state_ts.get_fast_forward_flight_ts(), 
-        accel_noise_hover_threshold=ACCEL_NOISE_HOVER_THR,
-        accel_noise_fastforward_threshold=ACCEL_NOISE_FASTFORWARD_THR,
-        gyro_noise_hover_threshold=GYRO_NOISE_HOVER_THR,
+        log_thresholds = log_thresholds
     )
 
     battery_status_instance = BatteryStatus(
         bat0_data = ulg_data_dict['battery_status_0'], 
         bat1_data = ulg_data_dict['battery_status_1'], 
-        hover_ts=vehicle_motion_state_ts.get_hover_ts()
+        hover_ts=vehicle_motion_state_ts.get_hover_ts(), 
+        log_thresholds = log_thresholds
     )
 
     manual_control_setpoints_instance = ManualControlSetpoint(
         data = ulg_data_dict['manual_control_setpoint']
     )
     
-    check_firmware_status_instance = FirmwareInfo(ulog_file_object = customer_ulg_file)
-    # result, fw_ver = check_firmware_status_instance.check_fw(customer_ulg_file)
-    
+    gps_status_instance = GpsStatus(
+        data = ulg_data_dict['vehicle_gps_position'], 
+        log_thresholds = log_thresholds
+    )
+
+    # print("fetching parameterers..")
+    # default_parameters = ThresholdHoldValuesLog(customer_ulg_file)
+
     actuator_status_instance = ActuatorStatus(
         actuator0_output_dict = ulg_data_dict['actuator_outputs_0'],
         actuator1_output_dict = ulg_data_dict['actuator_outputs_1'],
-        hover_ts=vehicle_motion_state_ts.get_hover_ts()
+        hover_ts=vehicle_motion_state_ts.get_hover_ts(), 
+        log_thresholds = log_thresholds
     )
-
-    parse_logged_messages_instance = LoggedMessages()
-    gps_status_instance = GpsStatus(data = ulg_data_dict['vehicle_gps_position'])
 
     results = {
         "battery_status_dict": battery_status_instance.batteries_ok(),

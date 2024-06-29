@@ -5,6 +5,7 @@ class BatteryStatus:
         self.bat0_dict = kwargs.get('bat0_data')
         self.bat1_dict = kwargs.get('bat1_data')
         self.hover_ts_arr = kwargs.get('hover_ts')
+        self.log_thresholds = kwargs.get('log_thresholds')
         self.bat_status_dict = {}
     
     def check_voltage(self, bat0_dict, bat1_dict): 
@@ -101,10 +102,10 @@ class BatteryStatus:
         bat1_current_hover = [self.bat1_dict["current_a"][i] for i, ts in enumerate(self.hover_ts_arr) if ts in self.hover_ts_arr]
         
         for current in bat0_current_hover: 
-            if current > 30 and current < 50: 
+            if current > self.log_thresholds.battery_current_hover[0] and current < self.log_thresholds.battery_current_hover[1]: 
                 bat0_fault_count += 1
         for current in bat1_current_hover: 
-            if current > 30 and current < 50: 
+            if current > self.log_thresholds.battery_current_hover[0] and current < self.log_thresholds.battery_current_hover[1]: 
                 bat1_fault_count += 1
     
         if bat0_fault_count == 0: 
