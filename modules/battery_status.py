@@ -102,10 +102,10 @@ class BatteryStatus:
         bat1_current_hover = [self.bat1_dict["current_a"][i] for i, ts in enumerate(self.hover_ts_arr) if ts in self.hover_ts_arr]
         
         for current in bat0_current_hover: 
-            if current > self.log_thresholds.battery_current_hover[0] and current < self.log_thresholds.battery_current_hover[1]: 
+            if current > self.log_thresholds.get_threshold("battery_current_hover")[0] and current < self.log_thresholds.get_threshold("battery_current_hover")[1]: 
                 bat0_fault_count += 1
         for current in bat1_current_hover: 
-            if current > self.log_thresholds.battery_current_hover[0] and current < self.log_thresholds.battery_current_hover[1]: 
+            if current > self.log_thresholds.get_threshold("battery_current_hover")[0] and current < self.log_thresholds.get_threshold("battery_current_hover")[1]: 
                 bat1_fault_count += 1
     
         if bat0_fault_count == 0: 

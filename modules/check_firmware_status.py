@@ -5,12 +5,12 @@ class FirmwareInfo:
         self.ards = args
         self.kwargs = kwargs 
         self.ulog_file_object = kwargs.get('ulog_file_object')
-        self.thresholds = kwargs.get('log_thresholds')
+        self.log_thresholds = kwargs.get('log_thresholds')
         self.fw_dict = {}
     def check_fw(self):
         version = self.ulog_file_object.get_version_info_str()
         
-        if version in self.thresholds.fw_version: 
+        if version in self.log_thresholds.get_threshold("fw_version"): 
             return True, version
         else: 
             return False, version

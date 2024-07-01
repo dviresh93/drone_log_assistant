@@ -12,7 +12,7 @@ class ActuatorStatus:
 
         fault_count = 0
         for thrust in actuator_thrust_hover: 
-            if thrust < self.log_thresholds.actuator_thrust_hover[0] or thrust > self.log_thresholds.actuator_thrust_hover[1]:
+            if thrust < self.log_thresholds.get_threshold("actuator_thrust_hover")[0] or thrust > self.log_thresholds.get_threshold("actuator_thrust_hover")[1]:
                 fault_count += 1
 
         if fault_count > 0:

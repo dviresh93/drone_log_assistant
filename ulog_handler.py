@@ -8,10 +8,10 @@ from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
 from utils.loadThresholds import ThreshHoldValuesLog
 
 from modules.sensor_status import SensorStatus
-from modules.gyro_status import GyroStatus  # Assuming you meant GyroStatus instead of gyroStatus for consistency
+from modules.gyro_status import GyroStatus
 from modules.battery_status import BatteryStatus
 from modules.manual_control_setpoints import ManualControlSetpoint
-from modules.check_firmware_status import FirmwareInfo  # Assuming the file name was a typo and should be check_firmware_status.py
+from modules.check_firmware_status import FirmwareInfo
 from modules.actuator_status import ActuatorStatus
 from modules.parse_logged_messages import LoggedMessages
 from modules.gps_status import GpsStatus
@@ -79,66 +79,49 @@ def create_dict_from_ulg(ulg_file):
 
 @app.route('/upload', methods=['POST'])
 def main_function():
-
-    customer_ulg_file = None
-    customer_log_file = None
     customer_log_file = request.files['customerLog']
-    ulg_dict = {}
-
     customer_ulg_file = ULog(customer_log_file.stream)
 
-    # get all the contents from ulg file in form of dict
-    # and preprocess the data
     ulg_data_dict = create_dict_from_ulg(customer_ulg_file)
-    
-    # get the corresponding thresholds and param values 
     version = customer_ulg_file.get_version_info_str()
-    print("fetching thresholds..")
     log_thresholds = ThreshHoldValuesLog(fw_version=version)
 
-    check_firmware_status_instance = FirmwareInfo(ulog_file_object = customer_ulg_file, log_thresholds = log_thresholds)
-
-    parse_logged_messages_instance = LoggedMessages()
-
-    #TODO: see if this makes sense for it to be here
+    check_firmware_status_instance = FirmwareInfo(ulog_file_object=customer_ulg_file, log_thresholds=log_thresholds)
     vehicle_motion_state_ts = GetVehicleMotionStateTS(
-        vehicle_local_position = ulg_data_dict['vehicle_local_position'],
-        vehicle_land_detected = ulg_data_dict["vehicle_land_detected"], 
-        manual_control_setpoint = ulg_data_dict['manual_control_setpoint'],
-        log_thresholds = log_thresholds
-    )
-    
-    sensor_status_instance = SensorStatus(
-        sensor_data=ulg_data_dict['sensor_combined'],
-        hover_ts=vehicle_motion_state_ts.get_hover_ts(),
-        fastforward_ts = vehicle_motion_state_ts.get_fast_forward_flight_ts(), 
-        log_thresholds = log_thresholds
+        vehicle_local_position=ulg_data_dict['vehicle_local_position'],
+        vehicle_land_detected=ulg_data_dict["vehicle_land_detected"],
+        manual_control_setpoint=ulg_data_dict['manual_control_setpoint'],
+        log_thresholds=log_thresholds
     )
 
     battery_status_instance = BatteryStatus(
-        bat0_data = ulg_data_dict['battery_status_0'], 
-        bat1_data = ulg_data_dict['battery_status_1'], 
-        hover_ts=vehicle_motion_state_ts.get_hover_ts(), 
-        log_thresholds = log_thresholds
+        bat0_data=ulg_data_dict['battery_status_0'],
+        bat1_data=ulg_data_dict['battery_status_1'],
+        hover_ts=vehicle_motion_state_ts.get_hover_ts(),
+        log_thresholds=log_thresholds
     )
 
     manual_control_setpoints_instance = ManualControlSetpoint(
-        data = ulg_data_dict['manual_control_setpoint']
-    )
-    
-    gps_status_instance = GpsStatus(
-        data = ulg_data_dict['vehicle_gps_position'], 
-        log_thresholds = log_thresholds
+        data=ulg_data_dict['manual_control_setpoint']
     )
 
-    # print("fetching parameterers..")
-    # default_parameters = ThresholdHoldValuesLog(customer_ulg_file)
+    gps_status_instance = GpsStatus(
+        data=ulg_data_dict['vehicle_gps_position'],
+        log_thresholds=log_thresholds
+    )
 
     actuator_status_instance = ActuatorStatus(
-        actuator0_output_dict = ulg_data_dict['actuator_outputs_0'],
-        actuator1_output_dict = ulg_data_dict['actuator_outputs_1'],
-        hover_ts=vehicle_motion_state_ts.get_hover_ts(), 
-        log_thresholds = log_thresholds
+        actuator0_output_dict=ulg_data_dict['actuator_outputs_0'],
+        actuator1_output_dict=ulg_data_dict['actuator_outputs_1'],
+        hover_ts=vehicle_motion_state_ts.get_hover_ts(),
+        log_thresholds=log_thresholds
+    )
+
+    sensor_status_instance = SensorStatus(
+        sensor_data=ulg_data_dict['sensor_combined'],
+        hover_ts=vehicle_motion_state_ts.get_hover_ts(),
+        fastforward_ts=vehicle_motion_state_ts.get_fast_forward_flight_ts(),
+        log_thresholds=log_thresholds
     )
 
     results = {
@@ -149,16 +132,6 @@ def main_function():
         "firmware_version": check_firmware_status_instance.fw_ok()
     }
     
-    # get portions of log where it is hovering 
-    # check actuator outputs
-    # check mag data
-    # check ram usage 
-    # check estimator
-    # check battery data
-    # check and track manual control 
-    # check and track local position data values 
-    # check accel and gyro noise 
-
     return jsonify(results)
 
 if __name__ == '__main__':
