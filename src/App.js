@@ -1,21 +1,19 @@
 // App.js
 import React, { useState } from 'react';
 import './App.css';
+import KeyValueTable from './components/KeyValueTable';
 
 function App() {
-  const [selectedContent, setSelectedContent] = useState('');
-  const [results, setResults] = useState({
-    battery_status_dict: null,
-    gps_status_dict: null,
-    accel_status_dict: null,
-  });
-  const [customerLog, setCustomerLog] = useState(null);
-  const [fileName, setFileName] = useState(''); // New state variable to store the filename
+  const [results, setResults] = useState({});
+  const [selectedContentKey, setSelectedContentKey] = useState(null);
+  const [fileName, setFileName] = useState('');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isFileUploaded, setIsFileUploaded] = useState(false);
 
   const handleFileUpload = async (event) => {
-    if (event.target.files && event.target.files.length > 0) { // Check if any file is selected
+    if (event.target.files && event.target.files.length > 0) {
       const file = event.target.files[0];
-      setFileName(file.name); // Update the state with the file name
+      setFileName(file.name);
       const formData = new FormData();
       formData.append('customerLog', file);
 
@@ -29,62 +27,56 @@ function App() {
 
         const data = await response.json();
         setResults(data);
+        setIsFileUploaded(true); // Set file uploaded state to true
       } catch (error) {
         console.error('Error during fetch:', error);
       }
-    } else {
-      // Handle the case where no file is selected
     }
   };
 
   const handleButtonClick = (contentKey) => {
-    // Access the 'value' key within the results[contentKey] object
-    const contentValue = results[contentKey]['value'];
-    // Update the state with the content of the 'value' key
-    setSelectedContent(contentValue);
+    setSelectedContentKey(contentKey);
   };
 
-  const determineTabColor = (key) => {
-    // Access the 'status' key within the results[key] object
-    const status = results[key]['status'];
-    // Determine the color based on the value of the 'status' key
-    if (status === true) {
-      return "green";
-    } else if (status === false) {
-      return "red";
-    } else {
-      return "grey"; // Default color if status is undefined or not a boolean
-    }
+  const getStatusColor = (status) => {
+    return status ? '#006400' : '#8b0000'; // Darker green and red
   };
 
-
-  // Dynamically generate buttons based on results keys
-  const tabs = Object.keys(results).filter(key => results[key] !== null).map((key) => (
-    <button key={key} onClick={() => handleButtonClick(key)} style={{ backgroundColor: determineTabColor(key) }}>
-      {key.replace('_', ' ')}
-    </button>
-  ));
-
-  // Display the selected content
-  const displayContent = selectedContent ? Object.entries(selectedContent).map(([key, value]) => `${key}: ${value}`).join('\n') : '';
+  const toggleSidebar = () => {
+    setIsSidebarOpen(!isSidebarOpen);
+  };
 
   return (
     <div className="App">
       <div className="top-section">
         <button onClick={() => document.getElementById('fileInput').click()}>Upload and Process ULog File</button>
-        <input type="file" id="fileInput" onChange={handleFileUpload} style={{display: 'none'}} />
-        {fileName && ( // This line checks if fileName is not empty
-          <span className="filename-display">Uploaded File: {fileName}</span>
+        <input type="file" id="fileInput" onChange={handleFileUpload} />
+        {fileName && <span className="filename-display">Uploaded File: {fileName}</span>}
+      </div>
+      <div className="main-content">
+        {isFileUploaded && (
+          <div className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
+            <button className="toggle-button" onClick={toggleSidebar}>
+              <span className="hamburger-icon"></span>
+              <span className="hamburger-icon"></span>
+              <span className="hamburger-icon"></span>
+            </button>
+            {isSidebarOpen && Object.keys(results).map((key) => (
+              <button
+                key={key}
+                onClick={() => handleButtonClick(key)}
+                style={{ backgroundColor: getStatusColor(results[key].status) }}
+                className={selectedContentKey === key ? 'active' : ''}
+              >
+                {key.replace(/_/g, ' ')}
+              </button>
+            ))}
+          </div>
         )}
-      </div>
-      <div className="sidebar">
-        {tabs}
-      </div>
-      {selectedContent && ( // This line checks if selectedContent is not empty
         <div className="content">
-          <pre>{displayContent}</pre>
+          {selectedContentKey && <KeyValueTable data={results[selectedContentKey]} />}
         </div>
-      )}
+      </div>
     </div>
   );
 }

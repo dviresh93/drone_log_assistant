@@ -19,23 +19,6 @@ from modules.gps_status import GpsStatus
 app = Flask(__name__)
 CORS(app)
 
-# thresholds -obsolte still keeping them 
-ACCEL_READING_MAX = 25
-ACCEL_READING_MIN = -25
-
-BAT_VOLTAGE_MAX_V = 4.2 # per cell 
-BAT_VOLTAGE_MIN_V = 2.5 # per cell 
-
-log_inspect_dict = {}
-
-time_of_crash = None
-
-ACCEL_NOISE_HOVER_THR = 20
-ACCEL_NOISE_FASTFORWARD_THR = 150
-GYRO_NOISE_HOVER_THR = 50
-
-FASTFWD_FLIGHT_THR  = 10.0 # m/sec
-
 def display_results_to_webpage(output):
     return Response(output, content_type='text/plain')
 
