@@ -6,6 +6,7 @@ from pyulog import ULog
 
 from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
 from utils.loadThresholds import ThreshHoldValuesLog
+from utils.paramsFromLog import ParamsFromLog
 
 from modules.sensor_status import SensorStatus
 from modules.gyro_status import GyroStatus
@@ -63,13 +64,15 @@ def create_dict_from_ulg(ulg_file):
 @app.route('/upload', methods=['POST'])
 def main_function():
     customer_log_file = request.files['customerLog']
-    customer_ulg_file = ULog(customer_log_file.stream)
+    customer_ulg = ULog(customer_log_file.stream)
 
-    ulg_data_dict = create_dict_from_ulg(customer_ulg_file)
-    version = customer_ulg_file.get_version_info_str()
+    ulg_data_dict = create_dict_from_ulg(customer_ulg)
+    version = customer_ulg.get_version_info_str()
     log_thresholds = ThreshHoldValuesLog(fw_version=version)
+    params_from_log = ParamsFromLog(customer_ulg=customer_ulg)
 
-    check_firmware_status_instance = FirmwareInfo(ulog_file_object=customer_ulg_file, log_thresholds=log_thresholds)
+
+    check_firmware_status_instance = FirmwareInfo(ulog_file_object=customer_ulg, log_thresholds=log_thresholds)
     vehicle_motion_state_ts = GetVehicleMotionStateTS(
         vehicle_local_position=ulg_data_dict['vehicle_local_position'],
         vehicle_land_detected=ulg_data_dict["vehicle_land_detected"],
@@ -96,8 +99,10 @@ def main_function():
     actuator_status_instance = ActuatorStatus(
         actuator0_output_dict=ulg_data_dict['actuator_outputs_0'],
         actuator1_output_dict=ulg_data_dict['actuator_outputs_1'],
+        vehicle_status=ulg_data_dict['vehicle_status'],
         hover_ts=vehicle_motion_state_ts.get_hover_ts(),
-        log_thresholds=log_thresholds
+        log_thresholds=log_thresholds, 
+        params_from_log=params_from_log
     )
 
     sensor_status_instance = SensorStatus(
