@@ -1,3 +1,5 @@
+import bisect
+
 class GetVehicleMotionStateTS: 
     def __init__(self,*args, **kwargs):
         self.vehicle_local_position = kwargs.get('vehicle_local_position')
@@ -47,3 +49,36 @@ class GetVehicleMotionStateTS:
                     fastforward_ts_arr.append(rounded_ts)
 
         return fastforward_ts_arr
+
+
+
+    def find_closest_timestamps_indexes(self, reference_timestamps, target_timestamps):
+        """
+        Finds the indexes of the closest timestamps in 'reference_timestamps' for each timestamp in 'target_timestamps'.
+
+        Args:
+            reference_timestamps (list): List of timestamps to search within (in seconds).
+            target_timestamps (list): List of target timestamps to find the closest matches for (in seconds).
+
+        Returns:
+            list: List of indexes of the closest timestamps in 'reference_timestamps' for each timestamp in 'target_timestamps'.
+        """
+        reference_timestamps_in_sec = [ts / 1000000 for ts in reference_timestamps]
+        closest_timestamps_index = []
+        
+        for target in target_timestamps:
+            pos = bisect.bisect_left(reference_timestamps_in_sec, target)
+            
+            if pos == 0:
+                closest_timestamps_index.append(0)
+            elif pos == len(reference_timestamps_in_sec):
+                closest_timestamps_index.append(len(reference_timestamps_in_sec) - 1)
+            else:
+                before = reference_timestamps_in_sec[pos - 1]
+                after = reference_timestamps_in_sec[pos]
+                if after - target < target - before:
+                    closest_timestamps_index.append(pos)
+                else:
+                    closest_timestamps_index.append(pos - 1)
+        
+        return closest_timestamps_index

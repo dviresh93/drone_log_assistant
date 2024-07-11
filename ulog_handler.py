@@ -99,6 +99,8 @@ def main_function():
     actuator_status_instance = ActuatorStatus(
         actuator0_output_dict=ulg_data_dict['actuator_outputs_0'],
         actuator1_output_dict=ulg_data_dict['actuator_outputs_1'],
+        actuator_controls0_dict=ulg_data_dict['actuator_controls_0'],
+        vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
         vehicle_status=ulg_data_dict['vehicle_status'],
         hover_ts=vehicle_motion_state_ts.get_hover_ts(),
         log_thresholds=log_thresholds, 
