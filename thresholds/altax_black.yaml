@@ -2,6 +2,13 @@ fw_version: ["v1.3.6", "v1.4.60"]
 fastfwd_flight_vel : [-10, 10]
 hover_flight_vel: [-0.2, 0.2]
 
+# manual control setpoints threshold
+manual_control_stick_center_x : [0.1, 0.2]
+manual_control_stick_center_y : [0.1, 0.2]
+manual_control_stick_center_z : [0.45, 0.55]
+manual_control_timeinverval_diff : 0.5 # in seconds 
+
+
 # Gyro noise thresholds
 gyro_noise_hover: [-50, 50]
 

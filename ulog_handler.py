@@ -88,7 +88,11 @@ def main_function():
     )
 
     manual_control_setpoints_instance = ManualControlSetpoint(
-        data=ulg_data_dict['manual_control_setpoint']
+        manual_control_setpoint=ulg_data_dict['manual_control_setpoint'],
+        vehicle_local_position=ulg_data_dict['vehicle_local_position'], 
+        vehicle_status = ulg_data_dict['vehicle_status'], 
+        vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
+        log_thresholds=log_thresholds
     )
 
     gps_status_instance = GpsStatus(
@@ -119,7 +123,8 @@ def main_function():
         "gps_status_dict": gps_status_instance.gps_ok(),
         "accel_gyro_check_passed": sensor_status_instance.accel_gyro_check(),
         "actuator_output_checks_passed": actuator_status_instance.check_actuator_outputs(),
-        "firmware_version": check_firmware_status_instance.fw_ok()
+        "firmware_version": check_firmware_status_instance.fw_ok(),
+        "manual_control_setpoint": manual_control_setpoints_instance.check_manual_control()
     }
     
     return jsonify(results)
