@@ -126,6 +126,10 @@ def main_function():
         log_thresholds=log_thresholds
     )
 
+    logged_messages = LoggedMessages(
+        ulog_object = customer_ulg
+    )
+
     results = {
         "battery_status_dict": battery_status_instance.batteries_ok(),
         "gps_status_dict": gps_status_instance.gps_ok(),
@@ -133,7 +137,8 @@ def main_function():
         "actuator_output_checks_passed": actuator_status_instance.check_actuator_outputs(),
         "firmware_version": check_firmware_status_instance.fw_ok(),
         "manual_control_setpoint": manual_control_setpoints_instance.check_manual_control(), 
-        "cpu load status": cpu_load_instance.cpuload_OK()
+        "cpu load status": cpu_load_instance.cpuload_OK(),
+        "check logged messages": logged_messages.check_logged_messages()
     }
     
     return jsonify(results)
