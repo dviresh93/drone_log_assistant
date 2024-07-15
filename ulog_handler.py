@@ -16,6 +16,7 @@ from modules.check_firmware_status import FirmwareInfo
 from modules.actuator_status import ActuatorStatus
 from modules.parse_logged_messages import LoggedMessages
 from modules.gps_status import GpsStatus
+from modules.cpuload_status import cpuLoadStatus
 
 app = Flask(__name__)
 CORS(app)
@@ -117,6 +118,13 @@ def main_function():
         fastforward_ts=vehicle_motion_state_ts.get_fast_forward_flight_ts(),
         log_thresholds=log_thresholds
     )
+    cpu_load_instance = cpuLoadStatus(
+        sensor_data=ulg_data_dict['cpuload'],
+        vehicle_status=ulg_data_dict['vehicle_status'],
+        vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
+        vehicle_local_position=ulg_data_dict['vehicle_local_position'], 
+        log_thresholds=log_thresholds
+    )
 
     results = {
         "battery_status_dict": battery_status_instance.batteries_ok(),
@@ -124,7 +132,8 @@ def main_function():
         "accel_gyro_check_passed": sensor_status_instance.accel_gyro_check(),
         "actuator_output_checks_passed": actuator_status_instance.check_actuator_outputs(),
         "firmware_version": check_firmware_status_instance.fw_ok(),
-        "manual_control_setpoint": manual_control_setpoints_instance.check_manual_control()
+        "manual_control_setpoint": manual_control_setpoints_instance.check_manual_control(), 
+        "cpu load status": cpu_load_instance.cpuload_OK()
     }
     
     return jsonify(results)
