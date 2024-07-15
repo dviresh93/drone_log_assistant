@@ -21,23 +21,24 @@ class ActuatorStatus:
 
         for index, value in enumerate(self.vehicle_land_detected_dict['timestamp']): 
             if self.vehicle_land_detected_dict['landed'][index] == 0: 
-                vehicle_not_landed_ts.append(value / 1000000)
+                vehicle_not_landed_ts.append(value)
         
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
-        vehicle_not_landed_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], vehicle_not_landed_ts)
-        actuator_controls_vehicle_not_landed_ts = [self.actuator_controls0_dict['timestamp'][i] for i in vehicle_not_landed_ts_indexes]
-        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(actuator_controls_vehicle_not_landed_ts, self.hover_ts)
+        vehicle_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(vehicle_not_landed_ts, self.hover_ts)
+        actuator_controls_vehicle_not_landed_ts = [self.actuator_controls0_dict['timestamp'][i] for i in vehicle_not_landed_and_hovering_ts_indexes] 
+        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], actuator_controls_vehicle_not_landed_ts)
         
         actuator_thrust_hover = [self.actuator_controls0_dict["control[3]"][i] for i in closest_timestamps_to_hover_index if self.actuator_controls0_dict["control[3]"][i] != 0]    
+        actuator_thrust_hover_ts = [self.actuator_controls0_dict["timestamp"][i] for i in closest_timestamps_to_hover_index if self.actuator_controls0_dict["control[3]"][i] != 0]    
         fault_count = 0
         # ignore first 50 samples
         # sometimes during takeoff, acutuator controls take time settle down 
         # a quick fix i have for now is to ignore the first few samples, after it reaches 0 velocity 
         #@TODO still does not work, find a better solution - leaving this a bug for now 
         ignore_samples = 0
-        for thrust in actuator_thrust_hover: 
-            if thrust < self.log_thresholds.get_threshold("actuator_thrust_hover")[0] or thrust > self.log_thresholds.get_threshold("actuator_thrust_hover")[1] \
-                and ignore_samples > 50:
+        
+        for index, thrust in enumerate(actuator_thrust_hover): 
+            if thrust < self.log_thresholds.get_threshold("actuator_thrust_hover")[0] or thrust > self.log_thresholds.get_threshold("actuator_thrust_hover")[1]:
                 fault_count += 1
             else: 
                 ignore_samples += 1
