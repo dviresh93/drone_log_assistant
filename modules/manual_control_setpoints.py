@@ -10,8 +10,6 @@ class ManualControlSetpoint:
         self.log_thresholds = kwargs.get("log_thresholds")
     
     def manual_control_present(self):
-        
-        
         diff = 0
         prev = 0
         manual_control_setpoint_interval_fault = 0
