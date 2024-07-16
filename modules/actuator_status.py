@@ -24,8 +24,7 @@ class ActuatorStatus:
         for index, thrust in enumerate(actuator_thrust_hover): 
             if thrust < self.log_thresholds.get_threshold("actuator_thrust_hover")[0] or thrust > self.log_thresholds.get_threshold("actuator_thrust_hover")[1]:
                 fault_count += 1
-            else: 
-                ignore_samples += 1
+            
         if fault_count > 0:
             return False
         
