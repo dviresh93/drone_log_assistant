@@ -24,9 +24,9 @@ class ManualControlSetpoint:
 
         for index, value in enumerate(self.manual_control_setpoint_dict["timestamp"]): 
             # stick centered
-            if  (self.log_thresholds.get_threshold("manual_control_stick_center_x")[0] < self.manual_control_setpoint_dict["x"][index] > self.log_thresholds.get_threshold("manual_control_stick_center_x")[1] and 
-                self.log_thresholds.get_threshold("manual_control_stick_center_y")[0] < self.manual_control_setpoint_dict["y"][index] > self.log_thresholds.get_threshold("manual_control_stick_center_y")[1] and
-                self.log_thresholds.get_threshold("manual_control_stick_center_z")[0] < self.manual_control_setpoint_dict["z"][index] > self.log_thresholds.get_threshold("manual_control_stick_center_z")[1]): 
+            if  (self.log_thresholds.get_threshold("manual_control_stick_center_x")[0] > self.manual_control_setpoint_dict["x"][index] > self.log_thresholds.get_threshold("manual_control_stick_center_x")[1] and 
+                self.log_thresholds.get_threshold("manual_control_stick_center_y")[0] > self.manual_control_setpoint_dict["y"][index] > self.log_thresholds.get_threshold("manual_control_stick_center_y")[1] and
+                self.log_thresholds.get_threshold("manual_control_stick_center_z")[0] > self.manual_control_setpoint_dict["z"][index] > self.log_thresholds.get_threshold("manual_control_stick_center_z")[1]): 
                     sticks_centered_ts.append(value/100000)
             else: 
                 sticks_not_centered_ts.append(value/1000000)

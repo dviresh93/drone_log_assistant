@@ -16,18 +16,17 @@ class ActuatorStatus:
     
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
         closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts)
-        
-        actuator_thrust_hover = [self.actuator_controls0_dict["control[3]"][i] for i in closest_timestamps_to_hover_index if self.actuator_controls0_dict["control[3]"][i] != 0]    
-        actuator_thrust_hover_ts = [self.actuator_controls0_dict["timestamp"][i] for i in closest_timestamps_to_hover_index if self.actuator_controls0_dict["control[3]"][i] != 0]    
+
         fault_count = 0
         
-        for index, thrust in enumerate(actuator_thrust_hover): 
-            if thrust < self.log_thresholds.get_threshold("actuator_thrust_hover")[0] or thrust > self.log_thresholds.get_threshold("actuator_thrust_hover")[1]:
+        for index in closest_timestamps_to_hover_index:
+            if self.actuator_controls0_dict["control[3]"][index] < self.log_thresholds.get_threshold("actuator_thrust_hover")[0] or \
+                self.actuator_controls0_dict["control[3]"][index] > self.log_thresholds.get_threshold("actuator_thrust_hover")[1]: 
                 fault_count += 1
-            
+                
         if fault_count > 0:
             return False
-        
+
         return True
 
     def check_aux_main_start_value(self): 

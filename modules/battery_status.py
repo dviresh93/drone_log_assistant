@@ -129,11 +129,14 @@ class BatteryStatus:
         bat1_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
         
         for index in bat0_not_landed_and_hovering_ts_indexes: 
-            if self.log_thresholds.get_threshold("battery_current_hover")[0] < self.bat0_dict["current_a"][index] < self.log_thresholds.get_threshold("battery_current_hover")[1]: 
+            if self.bat0_dict["current_a"][index] < self.log_thresholds.get_threshold("battery_current_hover")[0]  or \
+                self.bat0_dict["current_a"][index] > self.log_thresholds.get_threshold("battery_current_hover")[1]: 
+                
                 bat0_fault_count += 1
         
         for index in bat1_not_landed_and_hovering_ts_indexes: 
-            if self.log_thresholds.get_threshold("battery_current_hover")[0] < self.bat1_dict["current_a"][index] < self.log_thresholds.get_threshold("battery_current_hover")[1]: 
+            if self.bat1_dict["current_a"][index] < self.log_thresholds.get_threshold("battery_current_hover")[0] or \
+                self.bat1_dict["current_a"][index] > self.log_thresholds.get_threshold("battery_current_hover")[1]: 
                 bat1_fault_count += 1
 
         if bat0_fault_count == 0: 

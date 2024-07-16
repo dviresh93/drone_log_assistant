@@ -41,7 +41,7 @@ class GpsStatus:
         
         gps_status_dict["value"] = {
             "sat count OK" : self.check_satcount(self.gps_data_dict["satellites_used"]),
-            "horizontal accuracy OK": self.check_hor_acc(self.gps_data_dict["hdop"]),
+            "horizontal accuracy OK": self.check_hor_acc(self.gps_data_dict["eph"]),
             "GPS jamming OK": self.check_jamming(self.gps_data_dict["jamming_indicator"])
         }
 

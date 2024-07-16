@@ -17,14 +17,17 @@ class SensorStatus:
         self.accel_z_noise_fastforward = [self.sensors_combined_dict["accelerometer_m_s2[2]"][i] for i, ts in enumerate(self.fastforward_ts_arr) if ts in self.fastforward_ts_arr]
                 
         for data in self.accel_x_noise_fastforward: 
-            if data < self.log_thresholds.get_threshold("accel_noise_fastforward")[0] and data > self.log_thresholds.get_threshold("accel_noise_fastforward")[1]: 
-                self.accel_noisedata_count[0] +=1 
+            if data < self.log_thresholds.get_threshold("accel_noise_fastforward")[0] or \
+                data > self.log_thresholds.get_threshold("accel_noise_fastforward")[1]: 
+                    self.accel_noisedata_count[0] +=1 
         for data in self.accel_y_noise_fastforward:
-            if data < self.log_thresholds.get_threshold("accel_noise_fastforward")[0] and data > self.log_thresholds.get_threshold("accel_noise_fastforward")[1]:
-                self.accel_noisedata_count[1] += 1
+            if data < self.log_thresholds.get_threshold("accel_noise_fastforward")[0] or \
+                data > self.log_thresholds.get_threshold("accel_noise_fastforward")[1]:
+                    self.accel_noisedata_count[1] += 1
         for data in self.accel_z_noise_fastforward: 
-            if data < self.log_thresholds.get_threshold("accel_noise_fastforward")[0] and data > self.log_thresholds.get_threshold("accel_noise_fastforward")[1]:
-                self.accel_noisedata_count[2] += 1
+            if data < self.log_thresholds.get_threshold("accel_noise_fastforward")[0] or \
+                data > self.log_thresholds.get_threshold("accel_noise_fastforward")[1]:
+                    self.accel_noisedata_count[2] += 1
 
         return self.accel_noisedata_count
 
@@ -41,24 +44,30 @@ class SensorStatus:
         self.gyro_z_hover = [self.sensors_combined_dict["gyro_rad[2]"][i] for i, ts in enumerate(self.hover_ts_arr) if ts in self.hover_ts_arr]
                 
         for data in self.accel_x_hover: 
-            if data < self.log_thresholds.get_threshold("accel_noise_hover")[0] and data > self.log_thresholds.get_threshold("accel_noise_hover")[1]: 
-                self.accel_noisedata_count[0] +=1 
+            if data < self.log_thresholds.get_threshold("accel_noise_hover")[0] or \
+                data > self.log_thresholds.get_threshold("accel_noise_hover")[1]: 
+                    self.accel_noisedata_count[0] +=1 
         for data in self.accel_y_hover:
-            if data < self.log_thresholds.get_threshold("accel_noise_hover")[0] and data > self.log_thresholds.get_threshold("accel_noise_hover")[1]:
-                self.accel_noisedata_count[1] += 1
+            if data < self.log_thresholds.get_threshold("accel_noise_hover")[0] or \
+                data > self.log_thresholds.get_threshold("accel_noise_hover")[1]:
+                    self.accel_noisedata_count[1] += 1
         for data in self.accel_z_hover: 
-            if data < self.log_thresholds.get_threshold("accel_noise_hover")[0] and data > self.log_thresholds.get_threshold("accel_noise_hover")[1]:
-                self.accel_noisedata_count[2] += 1
+            if data < self.log_thresholds.get_threshold("accel_noise_hover")[0] or \
+                data > self.log_thresholds.get_threshold("accel_noise_hover")[1]:
+                    self.accel_noisedata_count[2] += 1
 
         for data in self.gyro_x_hover: 
-            if data < self.log_thresholds.get_threshold("gyro_noise_hover")[0] and data > self.log_thresholds.get_threshold("gyro_noise_hover")[1]: 
-                self.gyro_noisedata_count[0] +=1 
+            if data < self.log_thresholds.get_threshold("gyro_noise_hover")[0] or \
+                data > self.log_thresholds.get_threshold("gyro_noise_hover")[1]: 
+                    self.gyro_noisedata_count[0] +=1 
         for data in self.gyro_y_hover:
-            if data < self.log_thresholds.get_threshold("gyro_noise_hover")[0] and data > self.log_thresholds.get_threshold("gyro_noise_hover")[1]:
-                self.gyro_noisedata_count[1] += 1
+            if data < self.log_thresholds.get_threshold("gyro_noise_hover")[0] or \
+                data > self.log_thresholds.get_threshold("gyro_noise_hover")[1]:
+                    self.gyro_noisedata_count[1] += 1
         for data in self.gyro_z_hover: 
-            if data < self.log_thresholds.get_threshold("gyro_noise_hover")[0] and data > self.log_thresholds.get_threshold("gyro_noise_hover")[1]:
-                self.gyro_noisedata_count[2] += 1
+            if data < self.log_thresholds.get_threshold("gyro_noise_hover")[0] or \
+                data > self.log_thresholds.get_threshold("gyro_noise_hover")[1]:
+                    self.gyro_noisedata_count[2] += 1
 
         return self.accel_noisedata_count, self.gyro_noisedata_count
 
