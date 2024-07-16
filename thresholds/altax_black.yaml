@@ -1,4 +1,4 @@
-fw_version: ["v1.3.6", "v1.4.60"]
+fw_version: ["v1.3.6", "v1.4.0"]
 fastfwd_flight_vel : [-10, 10]
 hover_flight_vel: [-0.2, 0.2]
 
