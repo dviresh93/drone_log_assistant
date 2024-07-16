@@ -28,6 +28,7 @@ function App() {
         const data = await response.json();
         setResults(data);
         setIsFileUploaded(true); // Set file uploaded state to true
+        setSelectedContentKey(null); // Reset selected content key to ensure re-render
       } catch (error) {
         console.error('Error during fetch:', error);
       }
