@@ -17,7 +17,7 @@ accel_noise_hover: [-25, 25]
 accel_noise_fastforward: [-150, 150]
 
 # GPS thresholds
-gps_satellites_count_min: 20
+gps_satellites_count_min: 15
 gps_jamming: 20
 gps_fix: 3
 gps_min_horizontal_accuracy: 0.5
@@ -30,5 +30,5 @@ actuator_aux_main_start_hw_iesc: [1225, 1150] # type 2
 actuator_aux_main_start_dji_iesc: 1300 # type 1 
 # TODO: get value for this, actuator_aux_main_start_dji_noiesc
 
-battery_count: 1
+battery_count: 2
 battery_current_hover: [30, 50]

@@ -15,8 +15,18 @@ class GetVehicleMotionStateTS:
         hover_ts_arr = []
         zero_vel_ts = []
         notlanded_ts = []
+        
+        vehicle_not_landed_ts=[]
+        vehicle_not_landed_indexes=[]
+        for index, value in enumerate(self.vehicle_land_detected['timestamp']): 
+            if self.vehicle_land_detected['landed'][index] == 0: 
+                vehicle_not_landed_ts.append(value)
+        tmp_vehicle_ts = []
+        for i in self.vehicle_local_position['timestamp']: 
+            tmp_vehicle_ts.append(i/1000000)
+        vehicle_not_landed_indexes = self.find_closest_timestamps_indexes(vehicle_not_landed_ts, tmp_vehicle_ts)
         # filtering the sections with 0 velocities 
-        for index in range(len(self.vehicle_local_position['vx'])):
+        for index in vehicle_not_landed_indexes:
             if (self.log_thresholds.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vx'][index] < self.log_thresholds.get_threshold("hover_flight_vel")[1] and 
                 self.log_thresholds.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vy'][index] < self.log_thresholds.get_threshold("hover_flight_vel")[1] and 
                 self.log_thresholds.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vz'][index] < self.log_thresholds.get_threshold("hover_flight_vel")[1]):

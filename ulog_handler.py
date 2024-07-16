@@ -85,6 +85,7 @@ def main_function():
         bat0_data=ulg_data_dict['battery_status_0'],
         bat1_data=ulg_data_dict['battery_status_1'],
         hover_ts=vehicle_motion_state_ts.get_hover_ts(),
+        vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
         log_thresholds=log_thresholds
     )
 

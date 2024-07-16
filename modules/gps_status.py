@@ -33,7 +33,7 @@ class GpsStatus:
     def gps_ok(self): 
         gps_status_dict = {}
 
-        if (self.check_satcount(self.gps_data_dict["satellites_used"]) and self.check_hor_acc(self.gps_data_dict["hdop"]) and
+        if (self.check_satcount(self.gps_data_dict["satellites_used"]) and self.check_hor_acc(self.gps_data_dict["eph"]) and
             self.check_jamming(self.gps_data_dict["jamming_indicator"])):
             gps_status_dict["status"] = True
         else:

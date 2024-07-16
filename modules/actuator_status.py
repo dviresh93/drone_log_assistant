@@ -5,37 +5,21 @@ from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
 
 class ActuatorStatus: 
     def __init__(self, *args, **kwargs):
-        # TODO: also need params values to check what kind of motors are running 
-        # TODO:monitor flight modes 
         self.actuator_output_main_dict = kwargs.get('actuator0_output_dict')
-        self.actuator_output_aux_dict = kwargs.get('actuator1_output_dict')
         self.actuator_controls0_dict = kwargs.get('actuator_controls0_dict')
-        self.vehicle_land_detected_dict = kwargs.get('vehicle_land_detected_dict')
         self.vehicle_status_dict=kwargs.get("vehicle_status")
         self.hover_ts = kwargs.get("hover_ts")
         self.log_thresholds = kwargs.get("log_thresholds")
         self.params_from_log=kwargs.get("params_from_log")
     
     def actuator_thrust_hover_check(self): 
-        vehicle_not_landed_ts = []
-
-        for index, value in enumerate(self.vehicle_land_detected_dict['timestamp']): 
-            if self.vehicle_land_detected_dict['landed'][index] == 0: 
-                vehicle_not_landed_ts.append(value)
-        
+    
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
-        vehicle_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(vehicle_not_landed_ts, self.hover_ts)
-        actuator_controls_vehicle_not_landed_ts = [self.actuator_controls0_dict['timestamp'][i] for i in vehicle_not_landed_and_hovering_ts_indexes] 
-        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], actuator_controls_vehicle_not_landed_ts)
+        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts)
         
         actuator_thrust_hover = [self.actuator_controls0_dict["control[3]"][i] for i in closest_timestamps_to_hover_index if self.actuator_controls0_dict["control[3]"][i] != 0]    
         actuator_thrust_hover_ts = [self.actuator_controls0_dict["timestamp"][i] for i in closest_timestamps_to_hover_index if self.actuator_controls0_dict["control[3]"][i] != 0]    
         fault_count = 0
-        # ignore first 50 samples
-        # sometimes during takeoff, acutuator controls take time settle down 
-        # a quick fix i have for now is to ignore the first few samples, after it reaches 0 velocity 
-        #@TODO still does not work, find a better solution - leaving this a bug for now 
-        ignore_samples = 0
         
         for index, thrust in enumerate(actuator_thrust_hover): 
             if thrust < self.log_thresholds.get_threshold("actuator_thrust_hover")[0] or thrust > self.log_thresholds.get_threshold("actuator_thrust_hover")[1]:
@@ -51,10 +35,7 @@ class ActuatorStatus:
         #TODO compare parameters to see what kind of motors is the drone using
         type_of_motor = self.params_from_log.get("FF_IESC_TYPE")
         actuator_output_0 = 0
-        num_of_samples = 0
 
-        # this will fliter out cases where get log from boot
-        # get the first timestamp of when drone was armed
         index = 0
         for value in self.vehicle_status_dict["arming_state"]:
             if value == 2: 
@@ -119,7 +100,6 @@ class ActuatorStatus:
             "aux_main_output_values": self.check_aux_main_start_value()
         }
         # actuator_outputs_status["actuator_aux_main_start_value_correct"] = self.check_aux_main_start_value()
-        #TODO: Actuator outputs MAIN and AUX:no value should be greater than 1800 for X9, 1920 for DJI Alta X.
         #TODO: Motor currents: no full -30 to +60 stuttering except in the manual portion of flight where pitch/roll/yaw are being railed by pilot.
         #TODO: Actuator control thrust reached full (0.94) for at least 2 seconds during manual punchout.
 

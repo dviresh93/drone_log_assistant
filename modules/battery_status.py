@@ -1,23 +1,33 @@
+from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
+
 class BatteryStatus: 
     def __init__(self, *args, **kwargs):
         self.ards = args
         self.kwargs = kwargs 
         self.bat0_dict = kwargs.get('bat0_data')
         self.bat1_dict = kwargs.get('bat1_data')
-        self.hover_ts_arr = kwargs.get('hover_ts')
+        self.hover_ts = kwargs.get('hover_ts')
         self.log_thresholds = kwargs.get('log_thresholds')
+        self.vehicle_land_detected_dict = kwargs.get('vehicle_land_detected_dict')
         self.bat_status_dict = {}
     
     def check_voltage(self, bat0_dict, bat1_dict): 
         fault_count = [0,0]
         voltage_dict = {}
-        
-        for volt in self.bat0_dict['voltage_v']: 
-            if volt == 0: 
+
+        vehicle_not_landed_ts = []
+        vehicle_not_landed_and_hovering_ts = []
+
+        vehicle_motion_state_ts = GetVehicleMotionStateTS()
+        bat0_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
+        bat1_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
+        # print(bat0_not_landed_and_hovering_ts_indexes)
+        for index in bat0_not_landed_and_hovering_ts_indexes:  
+            if self.bat0_dict['voltage_v'][index] == 0: 
                 fault_count[0] += 1
 
-        for volt in self.bat1_dict['voltage_v']: 
-            if volt == 0: 
+        for index in bat1_not_landed_and_hovering_ts_indexes: 
+            if self.bat1_dict['voltage_v'][index] == 0:
                 fault_count[1] += 1
 
         if fault_count[0] == 0: 
@@ -39,11 +49,19 @@ class BatteryStatus:
         fault_count = [0,0]
         current_dict = {}
 
-        for current in self.bat0_dict['current_a']: 
-            if current == 0: 
+        vehicle_not_landed_ts = []
+        vehicle_not_landed_and_hovering_ts = []
+        
+        vehicle_motion_state_ts = GetVehicleMotionStateTS()
+        bat0_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
+        bat1_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
+
+        for index in bat0_not_landed_and_hovering_ts_indexes: 
+            if self.bat0_dict['current_a'][index] == 0: 
                 fault_count[0] += 1
-        for current in self.bat1_dict['current_a']: 
-            if current == 0: 
+            
+        for index in bat1_not_landed_and_hovering_ts_indexes:
+            if self.bat1_dict['current_a'][index] == 0: 
                 fault_count[1] += 1
 
         # this will always fail because current sensor is not present on both the battery
@@ -67,11 +85,19 @@ class BatteryStatus:
         fault_count = [0,0]
         soc_dict = {}
 
-        for soc in self.bat0_dict['remaining']: 
-            if soc == 0: 
+        vehicle_not_landed_ts = []
+        vehicle_not_landed_and_hovering_ts = []
+        
+        vehicle_motion_state_ts = GetVehicleMotionStateTS()
+        bat0_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
+        bat1_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
+
+        for index in bat0_not_landed_and_hovering_ts_indexes: 
+            if self.bat0_dict['remaining'][index] == 0: 
                 fault_count[0] += 1
-        for soc in self.bat1_dict['remaining']: 
-            if soc == 0: 
+
+        for index in bat1_not_landed_and_hovering_ts_indexes: 
+            if self.bat1_dict['remaining'][index] == 0:  
                 fault_count[1] += 1
 
         if fault_count[0] == 0:
@@ -84,10 +110,6 @@ class BatteryStatus:
         else:
             soc_dict["bat1_status"] = False
 
-
-        soc_dict["bat0_soc_min_max"] = [min(self.bat0_dict['remaining']), max(self.bat0_dict['remaining'])]
-        soc_dict["bat1_soc_min_max"] = [min(self.bat1_dict['remaining']), max(self.bat1_dict['remaining'])]
-
         return soc_dict
 
     def check_current_at_hover(self, bat0_dict, bat1_dict): 
@@ -98,16 +120,22 @@ class BatteryStatus:
         bat1_fault_count = 0
         current_at_hover = {}
 
-        bat0_current_hover = [self.bat0_dict["current_a"][i] for i, ts in enumerate(self.hover_ts_arr) if ts in self.hover_ts_arr]
-        bat1_current_hover = [self.bat1_dict["current_a"][i] for i, ts in enumerate(self.hover_ts_arr) if ts in self.hover_ts_arr]
+
+        vehicle_not_landed_ts = []
+        vehicle_not_landed_and_hovering_ts = []
+
+        vehicle_motion_state_ts = GetVehicleMotionStateTS()        
+        bat0_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
+        bat1_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
         
-        for current in bat0_current_hover: 
-            if current > self.log_thresholds.get_threshold("battery_current_hover")[0] and current < self.log_thresholds.get_threshold("battery_current_hover")[1]: 
+        for index in bat0_not_landed_and_hovering_ts_indexes: 
+            if self.log_thresholds.get_threshold("battery_current_hover")[0] < self.bat0_dict["current_a"][index] < self.log_thresholds.get_threshold("battery_current_hover")[1]: 
                 bat0_fault_count += 1
-        for current in bat1_current_hover: 
-            if current > self.log_thresholds.get_threshold("battery_current_hover")[0] and current < self.log_thresholds.get_threshold("battery_current_hover")[1]: 
+        
+        for index in bat1_not_landed_and_hovering_ts_indexes: 
+            if self.log_thresholds.get_threshold("battery_current_hover")[0] < self.bat1_dict["current_a"][index] < self.log_thresholds.get_threshold("battery_current_hover")[1]: 
                 bat1_fault_count += 1
-    
+
         if bat0_fault_count == 0: 
             current_at_hover["bat0_status"] = False
         else: 
@@ -117,26 +145,12 @@ class BatteryStatus:
             current_at_hover["bat1_status"] = False
         else: 
             current_at_hover["bat1_status"] = True
-            
-        # current_at_hover["bat0_current_at_hover_min_max"] = [min(bat0_current_hover), max(bat0_current_hover)]
-        # current_at_hover["bat1_current_at_hover_min_max"] = [min(bat1_current_hover), max(bat1_current_hover)]
 
         return current_at_hover
 
     def check_5v(self, bat0_dict, bat1_dict): 
         # TODO: still need to implement this, need to check how is this done in auterion suite
-        fault_count = 0
-        for volt in self.bat0_dict['voltage_v']: 
-            if volt == 0: 
-                fault_count += 1
-        for volt in self.bat1_dict['voltage_v']: 
-            if volt == 0: 
-                fault_count += 1
-
-        if fault_count ==0:
-            return True, True
-        else: 
-            return False, False
+        return False, False
 
     def batteries_ok(self):
         # check voltage data 
@@ -144,13 +158,21 @@ class BatteryStatus:
         # current at hover 30 - 50 A
         voltage_dict = self.check_voltage(self.bat0_dict,self.bat1_dict)
         current_dict = self.check_current(self.bat0_dict,self.bat1_dict)
-        soc_dict = self.check_soc(self.bat0_dict,self.bat1_dict)
         current_at_hover_dict = self.check_current_at_hover(self.bat0_dict,self.bat1_dict)
+        
+        soc_dict = self.check_soc(self.bat0_dict,self.bat1_dict)
 
+        battery_count = 0
+        if soc_dict['bat0_status'] and soc_dict['bat1_status']: 
+            battery_count = 2
+        elif (not soc_dict['bat0_status'] and soc_dict['bat1_status']) or \
+            (soc_dict['bat0_status'] and not soc_dict['bat1_status']): 
+                battery_count = 1
+                
         # Intermediate variables for clarity
-        voltage_ok = voltage_dict["bat1_status"] and voltage_dict["bat0_status"]
+        soc_ok = battery_count == self.log_thresholds.get_threshold("battery_count")
+        voltage_ok = voltage_dict["bat0_status"] and voltage_dict["bat1_status"]
         current_ok = current_dict["bat0_status"] and current_dict["bat1_status"]
-        soc_ok = soc_dict['bat0_status'] and soc_dict['bat1_status']
         current_at_hover_ok = current_at_hover_dict["bat0_status"] and current_at_hover_dict["bat1_status"]
 
         # Combine all conditions into the final status
@@ -165,9 +187,7 @@ class BatteryStatus:
             "both_battery_voltages_present" : voltage_ok,
             "both_battery_current_present": current_ok, 
             "both_battery_soc_present" : soc_ok, 
-            "both_battery_current_at_hover_OK" : current_at_hover_ok,
-            "voltage_bat0_min_max" : str(voltage_dict["bat0_voltage_min_max"]),
-            "voltage_bat1_min_max" : str(voltage_dict["bat0_voltage_min_max"]) 
+            "both_battery_current_at_hover_OK" : current_at_hover_ok
         }
 
         #TODO: need to understand how is this computed in auterion suite
