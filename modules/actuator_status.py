@@ -101,7 +101,6 @@ class ActuatorStatus:
             "Actuator Thrust: 0.5 at hover" : self.actuator_thrust_hover_check(),
             "Actuator controls: mean of yaw at hover": self.actuator_yaw_outputs_mean_at_hover(),
             "Actuator controls: mean of yaw at hover": self.check_aux_main_start_value(),
-            "Actuator controls: mean of yaw at hover": self.check_aux_main_start_value()
         }
         # actuator_outputs_status["actuator_aux_main_start_value_correct"] = self.check_aux_main_start_value()
         #TODO: Motor currents: no full -30 to +60 stuttering except in the manual portion of flight where pitch/roll/yaw are being railed by pilot.
