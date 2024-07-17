@@ -8,7 +8,7 @@ class LoggedMessages:
         
         fault_counter=0
         for i in logged_messages:
-            if i[1] == "WARNING":
+            if i[1] == "ERROR":
                 fault_counter+=1
         
         if fault_counter > 1: 
