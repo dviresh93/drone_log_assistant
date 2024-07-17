@@ -1,10 +1,9 @@
-// App.js
 import React, { useState } from 'react';
 import './App.css';
 import KeyValueTable from './components/KeyValueTable';
 
 function App() {
-  const [results, setResults] = useState({});
+  const [results, setResults] = useState([]);
   const [selectedContentKey, setSelectedContentKey] = useState(null);
   const [fileName, setFileName] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -51,7 +50,7 @@ function App() {
     <div className="App">
       <div className="top-section">
         <button onClick={() => document.getElementById('fileInput').click()}>Upload and Process ULog File</button>
-        <input type="file" id="fileInput" onChange={handleFileUpload} />
+        <input type="file" id="fileInput" onChange={handleFileUpload} style={{ display: 'none' }} />
         {fileName && <span className="filename-display">Uploaded File: {fileName}</span>}
       </div>
       <div className="main-content">
@@ -62,20 +61,20 @@ function App() {
               <span className="hamburger-icon"></span>
               <span className="hamburger-icon"></span>
             </button>
-            {isSidebarOpen && Object.keys(results).map((key) => (
+            {isSidebarOpen && results.map((item) => (
               <button
-                key={key}
-                onClick={() => handleButtonClick(key)}
-                style={{ backgroundColor: getStatusColor(results[key].status) }}
-                className={selectedContentKey === key ? 'active' : ''}
+                key={item.key}
+                onClick={() => handleButtonClick(item.key)}
+                style={{ backgroundColor: getStatusColor(item.value.status) }}
+                className={selectedContentKey === item.key ? 'active' : ''}
               >
-                {key.replace(/_/g, ' ')}
+                {item.key.replace(/_/g, ' ')}
               </button>
             ))}
           </div>
         )}
         <div className="content">
-          {selectedContentKey && <KeyValueTable data={results[selectedContentKey]} />}
+          {selectedContentKey && <KeyValueTable data={results.find(item => item.key === selectedContentKey).value} />}
         </div>
       </div>
     </div>

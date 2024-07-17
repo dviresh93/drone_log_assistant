@@ -33,7 +33,7 @@ class LoggedMessages:
             } 
         else: 
             logged_messages_status["value"] ={
-                "action to be taken" : "Review logged messages"
+                "action to be taken" : "No action needed!"
             }
 
         return logged_messages_status

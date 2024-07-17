@@ -3,6 +3,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from flask import Response
 from pyulog import ULog
+from collections import OrderedDict
 
 from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
 from utils.loadThresholds import ThreshHoldValuesLog
@@ -71,7 +72,6 @@ def main_function():
     log_thresholds = ThreshHoldValuesLog(fw_version=version)
     params_from_log = ParamsFromLog(customer_ulg=customer_ulg)
 
-
     check_firmware_status_instance = FirmwareInfo(ulog_file_object=customer_ulg, log_thresholds=log_thresholds)
     vehicle_motion_state_ts = GetVehicleMotionStateTS(
         vehicle_local_position=ulg_data_dict['vehicle_local_position'],
@@ -130,17 +130,17 @@ def main_function():
         ulog_object = customer_ulg
     )
 
-    results = {
-        "battery_status_dict": battery_status_instance.batteries_ok(),
-        "gps_status_dict": gps_status_instance.gps_ok(),
-        "accel_gyro_check_passed": sensor_status_instance.accel_gyro_check(),
-        "actuator_output_checks_passed": actuator_status_instance.check_actuator_outputs(),
-        "firmware_version": check_firmware_status_instance.fw_ok(),
-        "manual_control_setpoint": manual_control_setpoints_instance.check_manual_control(), 
-        "cpu load status": cpu_load_instance.cpuload_OK(),
-        "check logged messages": logged_messages.check_logged_messages()
-    }
-    
+    results = [
+        {"key": "Validate FW version", "value": check_firmware_status_instance.fw_ok()},
+        {"key": "Validate logged messages", "value": logged_messages.check_logged_messages()},
+        {"key": "RAW sensor values (Accel and Gyro)", "value": sensor_status_instance.accel_gyro_check()},
+        {"key": "GPS status", "value": gps_status_instance.gps_ok()},
+        {"key": "Actuator readings", "value": actuator_status_instance.check_actuator_outputs()},
+        {"key": "Cpu Load Status", "value": cpu_load_instance.cpuload_OK()},
+        {"key": "Manual control setpoint status", "value": manual_control_setpoints_instance.check_manual_control()},
+        {"key": "Battery status", "value": battery_status_instance.batteries_ok()},
+    ]
+
     return jsonify(results)
 
 if __name__ == '__main__':
