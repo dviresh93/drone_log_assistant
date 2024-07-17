@@ -8,7 +8,7 @@ class LoggedMessages:
         
         fault_counter=0
         for i in logged_messages:
-            if i[1] == "ERROR":
+            if i[1] == "WARNING":
                 fault_counter+=1
         
         if fault_counter > 1: 
@@ -28,8 +28,12 @@ class LoggedMessages:
         logged_messages_status["value_status"] = logged_messages_ok
 
         if not logged_messages_ok: 
-            logged_messages_status["value"] = "Review logged messages"
+            logged_messages_status["value"] ={
+                "action to be taken" : "Review logged messages"
+            } 
         else: 
-            logged_messages_status["value"] = "No errors in logged messages"
+            logged_messages_status["value"] ={
+                "action to be taken" : "Review logged messages"
+            }
 
         return logged_messages_status
