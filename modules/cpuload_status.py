@@ -36,8 +36,14 @@ class cpuLoadStatus:
         ram_health = self.ram_health_check()
 
         cpuload_status["status"] = (cpuload_health and ram_health)
-        cpuload_status["value_status"] = cpuload_health
+        cpuload_status["value_status"] = {
+            "CPU health": cpuload_health, 
+            "RAM health": ram_health
+        }
         
-        cpuload_status["value"] = cpuload_health
+        cpuload_status["value"] = {
+            "CPU health": cpuload_health, 
+            "RAM health": ram_health
+        }
 
         return cpuload_status 

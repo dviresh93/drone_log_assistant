@@ -40,15 +40,15 @@ class GpsStatus:
             gps_status_dict["status"] = False
         
         gps_status_dict["value_status"] = {
-            "sat count OK" : self.check_satcount(self.gps_data_dict["satellites_used"]),
-            "horizontal accuracy OK": self.check_hor_acc(self.gps_data_dict["eph"]),
-            "GPS jamming OK": self.check_jamming(self.gps_data_dict["jamming_indicator"])
+            "Satellite count" : self.check_satcount(self.gps_data_dict["satellites_used"]),
+            "Horizontal accuracy": self.check_hor_acc(self.gps_data_dict["eph"]),
+            "GPS jamming": self.check_jamming(self.gps_data_dict["jamming_indicator"])
         }
         
         gps_status_dict["value"] = {
-            "sat count OK" : self.check_satcount(self.gps_data_dict["satellites_used"]),
-            "horizontal accuracy OK": self.check_hor_acc(self.gps_data_dict["eph"]),
-            "GPS jamming OK": self.check_jamming(self.gps_data_dict["jamming_indicator"])
+            "Satellite count" : self.check_satcount(self.gps_data_dict["satellites_used"]),
+            "Horizontal accuracy": self.check_hor_acc(self.gps_data_dict["eph"]),
+            "GPS jamming": self.check_jamming(self.gps_data_dict["jamming_indicator"])
         }
 
         return gps_status_dict

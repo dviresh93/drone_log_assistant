@@ -112,5 +112,7 @@ class ManualControlSetpoint:
         self.manual_control_status["status"] = manual_control_present
         self.manual_control_status["value_status"] = manual_control_present
         
-        self.manual_control_status["value"] = manual_control_present
+        self.manual_control_status["value"] = {
+            "Manual Control Present": manual_control_present
+        }
         return self.manual_control_status

@@ -187,17 +187,17 @@ class BatteryStatus:
         )
 
         self.bat_status_dict["value_status"] = {
-            "both_battery_voltages_present" : voltage_ok,
-            "both_battery_current_present": current_ok, 
-            "both_battery_soc_present" : soc_ok, 
-            "both_battery_current_at_hover_OK" : current_at_hover_ok
+            "Batteries voltages present" : voltage_ok,
+            "Batteries current present": current_ok, 
+            "Batteries SOC present" : soc_ok, 
+            "Batteries current check at hover" : current_at_hover_ok
         }
 
         self.bat_status_dict["value"] = {
-            "both_battery_voltages_present" : voltage_ok,
-            "both_battery_current_present": current_ok, 
-            "both_battery_soc_present" : soc_ok, 
-            "both_battery_current_at_hover_OK" : current_at_hover_ok
+            "Batteries voltages present" : voltage_ok,
+            "Batteries current present": current_ok, 
+            "Batteries SOC present" : soc_ok, 
+            "Batteries current check at hover" : current_at_hover_ok
         }
 
         #TODO: need to understand how is this computed in auterion suite

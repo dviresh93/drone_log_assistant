@@ -29,11 +29,11 @@ class LoggedMessages:
 
         if not logged_messages_ok: 
             logged_messages_status["value"] ={
-                "action to be taken" : "Review logged messages"
+                "Required action" : "Review logged messages"
             } 
         else: 
             logged_messages_status["value"] ={
-                "action to be taken" : "No action needed!"
+                "Required action" : "No action needed!"
             }
 
         return logged_messages_status

@@ -136,7 +136,7 @@ def main_function():
         {"key": "RAW sensor values (Accel and Gyro)", "value": sensor_status_instance.accel_gyro_check()},
         {"key": "GPS status", "value": gps_status_instance.gps_ok()},
         {"key": "Actuator readings", "value": actuator_status_instance.check_actuator_outputs()},
-        {"key": "Cpu Load Status", "value": cpu_load_instance.cpuload_OK()},
+        {"key": "Cpu and RAM Status", "value": cpu_load_instance.cpuload_OK()},
         {"key": "Manual control setpoint status", "value": manual_control_setpoints_instance.check_manual_control()},
         {"key": "Battery status", "value": battery_status_instance.batteries_ok()},
     ]

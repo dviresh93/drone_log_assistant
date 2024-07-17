@@ -17,7 +17,7 @@ accel_noise_hover: [-25, 25]
 accel_noise_fastforward: [-150, 150]
 
 # GPS thresholds
-gps_satellites_count_min: 18
+gps_satellites_count_min: 100
 gps_jamming: 20
 gps_fix: 3
 gps_min_horizontal_accuracy: 0.5
