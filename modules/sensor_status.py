@@ -82,7 +82,19 @@ class SensorStatus:
                 self.accelgyro_noise_status["status"] = True
             else: 
                 self.accelgyro_noise_status["status"] = False
-
+        
+        self.accelgyro_noise_status["value_status"] = {
+            "accel_x_noise_hover_OK": self.accel_noisedata_hover_count[0]<1,
+            "accel_y_noise_hover_OK": self.accel_noisedata_hover_count[1]<1,
+            "accel_z_noise_hover_OK": self.accel_noisedata_hover_count[2]<1,
+            "gyro_x_noise_hover_OK": self.gyro_noisedata_hover_count[0]<1,
+            "gyro_y_noise_hover_OK": self.gyro_noisedata_hover_count[1]<1,
+            "gyro_z_noise_hover_OK": self.gyro_noisedata_hover_count[2]<1,
+            "gyro_x_noise_fastforward_OK": self.accel_noisedata_fastforward_count[0]<1,
+            "gyro_y_noise_fastforward_OK": self.accel_noisedata_fastforward_count[1]<1,
+            "gyro_z_noise_fastforward_OK": self.accel_noisedata_fastforward_count[2]<1
+        }
+        
         self.accelgyro_noise_status["value"] = {
             "accel_x_noise_hover_OK": self.accel_noisedata_hover_count[0]<1,
             "accel_y_noise_hover_OK": self.accel_noisedata_hover_count[1]<1,

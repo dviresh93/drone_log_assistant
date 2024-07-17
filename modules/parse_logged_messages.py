@@ -25,6 +25,7 @@ class LoggedMessages:
         logged_messages_ok = self.check_errors_in_logged_messages()
 
         logged_messages_status["status"] = logged_messages_ok
+        logged_messages_status["value_status"] = logged_messages_ok
 
         if not logged_messages_ok: 
             logged_messages_status["value"] = "Review logged messages"

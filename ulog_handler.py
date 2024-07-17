@@ -9,7 +9,6 @@ from utils.loadThresholds import ThreshHoldValuesLog
 from utils.paramsFromLog import ParamsFromLog
 
 from modules.sensor_status import SensorStatus
-from modules.gyro_status import GyroStatus
 from modules.battery_status import BatteryStatus
 from modules.manual_control_setpoints import ManualControlSetpoint
 from modules.check_firmware_status import FirmwareInfo

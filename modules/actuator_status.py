@@ -23,7 +23,7 @@ class ActuatorStatus:
             if self.actuator_controls0_dict["control[3]"][index] < self.log_thresholds.get_threshold("actuator_thrust_hover")[0] or \
                 self.actuator_controls0_dict["control[3]"][index] > self.log_thresholds.get_threshold("actuator_thrust_hover")[1]: 
                 fault_count += 1
-                
+
         if fault_count > 0:
             return False
 
@@ -90,6 +90,13 @@ class ActuatorStatus:
         actuator_outputs_status = {}
 
         actuator_outputs_status["status"] = self.actuator_thrust_hover_check()
+
+        actuator_outputs_status["value_status"] = {
+            "actuator_thrust_0.5_at_hover" : self.actuator_thrust_hover_check(),
+            "actuator_yaw_outputs_mean_at_hover": self.actuator_yaw_outputs_mean_at_hover(),
+            "aux_main_starting_value": self.check_aux_main_start_value(),
+            "aux_main_output_values": self.check_aux_main_start_value()
+        }
 
         actuator_outputs_status["value"] = {
             "actuator_thrust_0.5_at_hover" : self.actuator_thrust_hover_check(),

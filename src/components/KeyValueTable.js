@@ -1,22 +1,23 @@
 import React from 'react';
 import '../KeyValueTable.css';
 
-const renderRows = (data) => {
+const renderRows = (data, valueStatus) => {
   const rows = [];
 
   const traverse = (obj, parentKey = '') => {
     Object.entries(obj).forEach(([key, value]) => {
-      if (key === 'status') return; // Skip rows with the key 'status'
+      if (key === 'status' || key === 'value_status') return; // Skip rows with the key 'status' or 'value_status'
       const fullKey = parentKey ? `${parentKey}.${key}` : key;
       const displayKey = fullKey.replace(/^value\./, ''); // Remove 'value.' prefix
       if (typeof value === 'object' && value !== null) {
         traverse(value, fullKey);
       } else {
+        const hasRedDot = valueStatus && valueStatus[fullKey] === false;
         rows.push(
           <tr key={fullKey} className={value === false ? 'needs-attention' : ''}>
             <td>
               {displayKey}
-              {value === false && <span className="status-indicator"></span>}
+              {hasRedDot && <span className="status-indicator"></span>}
             </td>
             <td>{String(value)}</td>
           </tr>
@@ -30,6 +31,7 @@ const renderRows = (data) => {
 };
 
 const KeyValueTable = ({ data }) => {
+  const valueStatus = data.value_status || {};
   return (
     <table className="key-value-table">
       <thead>
@@ -39,7 +41,7 @@ const KeyValueTable = ({ data }) => {
         </tr>
       </thead>
       <tbody>
-        {renderRows(data)}
+        {renderRows(data.value, valueStatus)}
       </tbody>
     </table>
   );
