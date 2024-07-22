@@ -22,7 +22,7 @@ class FirmwareInfo:
         status, value = self.check_fw()
         self.fw_dict["status"] = status
         self.fw_dict["value_status"] = {
-            "Firmware version":value
+            "Firmware version":status
         }
 
         self.fw_dict["value"] = {

@@ -84,11 +84,12 @@ class GetVehicleMotionStateTS:
             elif pos == len(reference_timestamps_in_sec):
                 closest_timestamps_index.append(len(reference_timestamps_in_sec) - 1)
             else:
-                before = reference_timestamps_in_sec[pos - 1]
-                after = reference_timestamps_in_sec[pos]
-                if after - target < target - before:
-                    closest_timestamps_index.append(pos)
-                else:
-                    closest_timestamps_index.append(pos - 1)
+                if pos not in closest_timestamps_index:
+                    before = reference_timestamps_in_sec[pos - 1]
+                    after = reference_timestamps_in_sec[pos]
+                    if after - target < target - before:
+                        closest_timestamps_index.append(pos)
+                    else:
+                        closest_timestamps_index.append(pos - 1)
         
         return closest_timestamps_index

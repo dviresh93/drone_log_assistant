@@ -18,11 +18,14 @@ class ActuatorStatus:
         closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts)
 
         fault_count = 0
+        actuator_hvr_status_dict = {}
+        actuator_hvr_status = None
         
         for index in closest_timestamps_to_hover_index:
             if self.actuator_controls0_dict["control[3]"][index] < self.log_thresholds.get_threshold("actuator_thrust_hover")[0] or \
                 self.actuator_controls0_dict["control[3]"][index] > self.log_thresholds.get_threshold("actuator_thrust_hover")[1]: 
                 fault_count += 1
+                print(self.actuator_controls0_dict["control[3]"][index], self.actuator_controls0_dict["timestamp"][index]/1000000)
 
         if fault_count > 0:
             return False
