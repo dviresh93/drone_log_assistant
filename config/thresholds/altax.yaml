@@ -1,6 +1,7 @@
 fw_version: ["v1.3.6", "v1.4.0"]
 fastfwd_flight_vel : [-10, 10]
 hover_flight_vel: [-0.2, 0.2]
+hover_flight_min_alt: -2
 
 # manual control setpoints threshold
 manual_control_stick_center_x : [0.1, 0.2]
