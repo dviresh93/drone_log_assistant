@@ -56,71 +56,84 @@ class ProcessUlogData:
             manual_control_setpoint=ulg_data_dict['manual_control_setpoint'],
             ulog_config=self.ulog_config
         )
+        if len(vehicle_motion_state_ts.get_hover_ts()) == 0:  
+            msg_dict={}
+            msg_dict["status"] = False
+            msg_dict["value_status"] = False
+
+            msg_dict["value"] = {
+                "No hover timestamps preset":"Please upload log that contains some sections of hover flight"
+            }
         
-        check_firmware_status_instance = FirmwareInfo(ulog_config=self.ulog_config)
+            return [
+                {"key": "Error: Invalid flight log", "value": msg_dict}
+            ]
+        else: 
+            check_firmware_status_instance = FirmwareInfo(ulog_config=self.ulog_config)
 
-        battery_status_instance = BatteryStatus(
-            bat0_data=ulg_data_dict['battery_status_0'],
-            bat1_data=ulg_data_dict['battery_status_1'],
-            hover_ts=vehicle_motion_state_ts.get_hover_ts(),
-            vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
-            ulog_config=self.ulog_config
-        )
+            battery_status_instance = BatteryStatus(
+                bat0_data=ulg_data_dict['battery_status_0'],
+                bat1_data=ulg_data_dict['battery_status_1'],
+                hover_ts=vehicle_motion_state_ts.get_hover_ts(),
+                vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
+                ulog_config=self.ulog_config
+            )
 
-        manual_control_setpoints_instance = ManualControlSetpoint(
-            manual_control_setpoint=ulg_data_dict['manual_control_setpoint'],
-            vehicle_local_position=ulg_data_dict['vehicle_local_position'], 
-            vehicle_status = ulg_data_dict['vehicle_status'], 
-            vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
-            ulog_config=self.ulog_config
-        )
+            manual_control_setpoints_instance = ManualControlSetpoint(
+                manual_control_setpoint=ulg_data_dict['manual_control_setpoint'],
+                vehicle_local_position=ulg_data_dict['vehicle_local_position'], 
+                vehicle_status = ulg_data_dict['vehicle_status'], 
+                vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
+                ulog_config=self.ulog_config
+            )
 
-        gps_status_instance = GpsStatus(
-            data=ulg_data_dict['vehicle_gps_position'],
-            ulog_config=self.ulog_config
-        )
+            gps_status_instance = GpsStatus(
+                data=ulg_data_dict['vehicle_gps_position'],
+                ulog_config=self.ulog_config
+            )
 
-        actuator_status_instance = ActuatorStatus(
-            actuator0_output_dict=ulg_data_dict['actuator_outputs_0'],
-            actuator1_output_dict=ulg_data_dict['actuator_outputs_1'],
-            actuator_controls0_dict=ulg_data_dict['actuator_controls_0'],
-            vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
-            vehicle_status=ulg_data_dict['vehicle_status'],
-            hover_ts=vehicle_motion_state_ts.get_hover_ts(),
-            ulog_config=self.ulog_config
-        )
-        
-        sensor_status_instance = SensorStatus(
-            sensor_data=ulg_data_dict['sensor_combined'],
-            hover_ts=vehicle_motion_state_ts.get_hover_ts(),
-            fastforward_ts=vehicle_motion_state_ts.get_fast_forward_flight_ts(),
-            ulog_config=self.ulog_config
-        )
+            actuator_status_instance = ActuatorStatus(
+                actuator0_output_dict=ulg_data_dict['actuator_outputs_0'],
+                actuator1_output_dict=ulg_data_dict['actuator_outputs_1'],
+                actuator_controls0_dict=ulg_data_dict['actuator_controls_0'],
+                vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
+                vehicle_status=ulg_data_dict['vehicle_status'],
+                hover_ts=vehicle_motion_state_ts.get_hover_ts(),
+                ulog_config=self.ulog_config
+            )
+            
+            sensor_status_instance = SensorStatus(
+                sensor_data=ulg_data_dict['sensor_combined'],
+                hover_ts=vehicle_motion_state_ts.get_hover_ts(),
+                fastforward_ts=vehicle_motion_state_ts.get_fast_forward_flight_ts(),
+                ulog_config=self.ulog_config
+            )
 
-        cpu_load_instance = cpuLoadStatus(
-            sensor_data=ulg_data_dict['cpuload'],
-            vehicle_status=ulg_data_dict['vehicle_status'],
-            vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
-            vehicle_local_position=ulg_data_dict['vehicle_local_position'], 
-            ulog_config=self.ulog_config
-        )
+            cpu_load_instance = cpuLoadStatus(
+                sensor_data=ulg_data_dict['cpuload'],
+                vehicle_status=ulg_data_dict['vehicle_status'],
+                vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
+                vehicle_local_position=ulg_data_dict['vehicle_local_position'], 
+                ulog_config=self.ulog_config
+            )
 
-        logged_messages = LoggedMessages(
-            ulog_object = self.ulog_file_object,
-            ulog_config=self.ulog_config
-        )
+            logged_messages = LoggedMessages(
+                ulog_object = self.ulog_file_object,
+                ulog_config=self.ulog_config
+            )
 
-        results = [
-            {"key": "Validate FW version", "value": check_firmware_status_instance.fw_ok()},
-            {"key": "Validate logged messages", "value": logged_messages.check_logged_messages()},
-            {"key": "RAW sensor values (Accel and Gyro)", "value": sensor_status_instance.accel_gyro_check()},
-            {"key": "GPS status", "value": gps_status_instance.gps_ok()},
-            {"key": "Actuator readings", "value": actuator_status_instance.check_actuator_outputs()},
-            {"key": "Cpu and RAM Status", "value": cpu_load_instance.cpuload_OK()},
-            {"key": "Manual control setpoint status", "value": manual_control_setpoints_instance.check_manual_control()},
-            {"key": "Battery status", "value": battery_status_instance.batteries_ok()},
-        ]
-        return results
+            results = [
+                {"key": "Validate FW version", "value": check_firmware_status_instance.fw_ok()},
+                {"key": "Validate logged messages", "value": logged_messages.check_logged_messages()},
+                {"key": "RAW sensor values (Accel and Gyro)", "value": sensor_status_instance.accel_gyro_check()},
+                {"key": "GPS status", "value": gps_status_instance.gps_ok()},
+                {"key": "Actuator readings", "value": actuator_status_instance.check_actuator_outputs()},
+                {"key": "Cpu and RAM Status", "value": cpu_load_instance.cpuload_OK()},
+                {"key": "Manual control setpoint status", "value": manual_control_setpoints_instance.check_manual_control()},
+                {"key": "Battery status", "value": battery_status_instance.batteries_ok()},
+            ]
+
+            return results
 
     def get_results(self): 
             return self._process_ulog_data()
