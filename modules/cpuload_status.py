@@ -4,12 +4,12 @@ class cpuLoadStatus:
         self.vehicle_local_position = kwargs.get("vehicle_local_position")
         self.vehicle_status = kwargs.get("vehicle_status")
         self.vehicle_land_detected_dict = kwargs.get("vehicle_land_detected_dict")
-        self.log_thresholds = kwargs.get("log_thresholds")
+        self.ulog_config = kwargs.get("ulog_config")
     
     def cpuload_check(self): 
         fault_counter = 0
         for value in self.cpuload_dict["load"]: 
-            if value > self.log_thresholds.get_threshold("cpu_max_load"): 
+            if value > self.ulog_config.get_threshold("cpu_max_load"): 
                 fault_counter += 1
         
         if fault_counter > 1: 
@@ -20,7 +20,7 @@ class cpuLoadStatus:
     def ram_health_check(self): 
         fault_counter = 0
         for value in self.cpuload_dict["ram_usage"]:
-            if value > self.log_thresholds.get_threshold("ram_max_usage"):  
+            if value > self.ulog_config.get_threshold("ram_max_usage"):  
                 fault_counter += 1
         
         if fault_counter > 1: 

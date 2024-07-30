@@ -3,12 +3,12 @@ class GpsStatus:
         self.ards = args
         self.gps_data_dict = kwargs.get('data')
         self.gps_status_dict = {}
-        self.log_thresholds = kwargs.get('log_thresholds')
+        self.ulog_config = kwargs.get('ulog_config')
 
     def check_satcount(self, satcount_arr): 
         # sat count must be > 20 all the time 
         for count in satcount_arr: 
-            if count < self.log_thresholds.get_threshold("gps_satellites_count_min"):
+            if count < self.ulog_config.get_threshold("gps_satellites_count_min"):
                 return False
             else:
                 return True
@@ -16,7 +16,7 @@ class GpsStatus:
     def check_hor_acc(self, hdop_arr):
         # gps horizontal accuracy < 0.5 m
         for hdop in hdop_arr:
-            if hdop > self.log_thresholds.get_threshold("gps_min_horizontal_accuracy"):
+            if hdop > self.ulog_config.get_threshold("gps_min_horizontal_accuracy"):
                 return False
             else: 
                 return True
@@ -25,7 +25,7 @@ class GpsStatus:
         # gps jamming should be less than 20 and no spikes above 80
         #TODO: determine spikes in this 
         for jamming_val in jamming_arr:
-            if jamming_val < self.log_thresholds.get_threshold("gps_jamming"):
+            if jamming_val < self.ulog_config.get_threshold("gps_jamming"):
                 return True 
             else:
                 return False

@@ -7,7 +7,7 @@ class ManualControlSetpoint:
         self.vehicle_local_position = kwargs.get("vehicle_local_position")
         self.vehicle_status = kwargs.get("vehicle_status")
         self.vehicle_land_detected_dict = kwargs.get("vehicle_land_detected_dict")
-        self.log_thresholds = kwargs.get("log_thresholds")
+        self.ulog_config = kwargs.get("ulog_config")
     
     def manual_control_present(self):
         diff = 0
@@ -24,21 +24,21 @@ class ManualControlSetpoint:
 
         for index, value in enumerate(self.manual_control_setpoint_dict["timestamp"]): 
             # stick centered
-            if  (self.log_thresholds.get_threshold("manual_control_stick_center_x")[0] > self.manual_control_setpoint_dict["x"][index] > self.log_thresholds.get_threshold("manual_control_stick_center_x")[1] and 
-                self.log_thresholds.get_threshold("manual_control_stick_center_y")[0] > self.manual_control_setpoint_dict["y"][index] > self.log_thresholds.get_threshold("manual_control_stick_center_y")[1] and
-                self.log_thresholds.get_threshold("manual_control_stick_center_z")[0] > self.manual_control_setpoint_dict["z"][index] > self.log_thresholds.get_threshold("manual_control_stick_center_z")[1]): 
-                    sticks_centered_ts.append(value/100000)
+            if  ((self.manual_control_setpoint_dict["x"][index] > self.ulog_config.get_threshold("manual_control_stick_center_x")[0] and self.manual_control_setpoint_dict["x"][index] < self.ulog_config.get_threshold("manual_control_stick_center_x")[1]) and 
+                (self.manual_control_setpoint_dict["y"][index] > self.ulog_config.get_threshold("manual_control_stick_center_y")[0] and self.manual_control_setpoint_dict["y"][index] < self.ulog_config.get_threshold("manual_control_stick_center_y")[1]) and
+                (self.manual_control_setpoint_dict["z"][index] > self.ulog_config.get_threshold("manual_control_stick_center_z")[0] and self.manual_control_setpoint_dict["z"][index] < self.ulog_config.get_threshold("manual_control_stick_center_z")[1])): 
+                    sticks_centered_ts.append(value/1000000)
             else: 
                 sticks_not_centered_ts.append(value/1000000)
         
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
-        vehicle_status_idx_center_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position["timestamp"], sticks_centered_ts)
-        local_pos_idx_center_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_status["timestamp"], sticks_centered_ts)
-        land_detector_center_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_land_detected_dict["timestamp"], sticks_centered_ts)
+        vehicle_status_idx_center_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position["timestamp"], sticks_centered_ts,"mc ip")
+        local_pos_idx_center_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_status["timestamp"], sticks_centered_ts, "mc ip")
+        land_detector_center_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_land_detected_dict["timestamp"], sticks_centered_ts, "mc ip")
 
-        vehicle_status_idx_noncenter_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position["timestamp"], sticks_not_centered_ts)
-        local_pos_idx_noncenter_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_status["timestamp"], sticks_not_centered_ts)
-        land_detector_noncenter_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_land_detected_dict["timestamp"], sticks_not_centered_ts)
+        vehicle_status_idx_noncenter_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position["timestamp"], sticks_not_centered_ts, "mc ip")
+        local_pos_idx_noncenter_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_status["timestamp"], sticks_not_centered_ts, "mc ip")
+        land_detector_noncenter_stick = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_land_detected_dict["timestamp"], sticks_not_centered_ts, "mc ip")
         
         hover_check_fault, hover_check_fault_ts = self.check_vehicle_motion(sticks_centered_ts,vehicle_status_idx_center_stick,local_pos_idx_center_stick,land_detector_center_stick)
         motion_check_fault, motion_check_fault_ts = self.check_vehicle_motion(sticks_not_centered_ts,vehicle_status_idx_noncenter_stick,local_pos_idx_noncenter_stick,land_detector_noncenter_stick)
@@ -69,7 +69,7 @@ class ManualControlSetpoint:
             diff = (value - prev)/1000000
             prev=value
 
-            if diff > self.log_thresholds.get_threshold("manual_control_timeinverval_diff"): 
+            if diff > self.ulog_config.get_threshold("manual_control_timeinverval_diff"): 
                 manual_control_setpoint_interval_fault+=1
                 manual_control_setpoint_interval_fault_ts.append(value)
         
@@ -93,9 +93,9 @@ class ManualControlSetpoint:
                 # for index, value in enumerate(self.manual_control_setpoint_dict["timestamp"]):             
                 if self.vehicle_status["nav_state"][vehiclestatus_idx] == 2: # in position mode
                     # if the vehicle is hovering
-                    if (self.log_thresholds.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vx'][localpos_idx] < self.log_thresholds.get_threshold("hover_flight_vel")[1] and 
-                        self.log_thresholds.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vy'][localpos_idx] < self.log_thresholds.get_threshold("hover_flight_vel")[1] and 
-                        self.log_thresholds.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vz'][localpos_idx] < self.log_thresholds.get_threshold("hover_flight_vel")[1]):
+                    if (self.ulog_config.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vx'][localpos_idx] < self.ulog_config.get_threshold("hover_flight_vel")[1] and 
+                        self.ulog_config.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vy'][localpos_idx] < self.ulog_config.get_threshold("hover_flight_vel")[1] and 
+                        self.ulog_config.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vz'][localpos_idx] < self.ulog_config.get_threshold("hover_flight_vel")[1]):
                             pass # sticks are centered, which is expected
                     else:
                         manual_control_stick_fault_ts.append(self.manual_control_setpoint_dict["timestamp"][index])

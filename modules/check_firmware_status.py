@@ -1,32 +1,24 @@
-from thresholds.FirmwareConfig import FirmwareVerMap
-
 class FirmwareInfo: 
     def __init__(self, *args, **kwargs):
-        self.ards = args
-        self.kwargs = kwargs 
-        self.ulog_file_object = kwargs.get('ulog_file_object')
-        self.log_thresholds = kwargs.get('log_thresholds')
-        self.fw_dict = {}
-    def check_fw(self):
-        version = self.ulog_file_object.get_version_info_str()
-        
-        if version in self.log_thresholds.get_threshold("fw_version"): 
-            return True, version
+        self.ulog_config = kwargs.get("ulog_config")
+    
+    def _check_fw(self):    
+        if self.ulog_config.fw_version in self.ulog_config.get_threshold("fw_version"): 
+            return True, self.ulog_config.fw_version
         else: 
-            return False, version
-
-    def get_ver(self): 
-        return self.ulog_file_object.get_version_info_str()
+            return False, self.ulog_config.fw_version
     
     def fw_ok(self):
-        status, value = self.check_fw()
-        self.fw_dict["status"] = status
-        self.fw_dict["value_status"] = {
+        fw_dict={}
+        status, value = self._check_fw()
+
+        fw_dict["status"] = status
+        fw_dict["value_status"] = {
             "Firmware version":status
         }
 
-        self.fw_dict["value"] = {
+        fw_dict["value"] = {
             "Firmware version":value
         }
-        return self.fw_dict
-    
+        
+        return fw_dict
