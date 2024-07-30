@@ -34,3 +34,5 @@ actuator_aux_main_start_astro: [1078, 1080]
 battery_count: 2
 # battery_current_hover: [16, 18] # with test mass
 battery_current_hover: [12, 18]
+
+known_error_messages: ["com.auterion.video2ros.add-file"]

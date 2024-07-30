@@ -106,7 +106,8 @@ class ProcessUlogData:
         )
 
         logged_messages = LoggedMessages(
-            ulog_object = self.ulog_file_object
+            ulog_object = self.ulog_file_object,
+            ulog_config=self.ulog_config
         )
 
         results = [
