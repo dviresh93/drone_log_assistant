@@ -1,0 +1,35 @@
+import argparse
+import yaml
+
+class LoadConfig:
+    def __init__(self, *args, **kwargs):
+        self.ulog_file_object = kwargs.get("ulog_file_object")
+
+        self.drone_type, self.fw_version = self._get_info()
+        
+        self.params_from_ulog = self._get_params_from_ulog()
+        self.log_threshold_db = self._load_thresholds()
+        
+    
+    def _load_firmware_db(self):
+        file_location = f"config/fw_db.yaml"
+        with open(file_location, 'r') as file:
+            return yaml.safe_load(file)
+
+    def _load_thresholds(self):
+        file_location = f"config/thresholds/{self.drone_type}.yaml"
+        with open(file_location, 'r') as file:
+            return yaml.safe_load(file)
+    
+    def _get_info(self):
+        key = self.ulog_file_object.msg_info_dict["ver_sw"]  # gets the git sha
+        fw_db = self._load_firmware_db()
+        return fw_db.get(key)[0], fw_db.get(key)[1]
+    
+    def _get_params_from_ulog(self):
+        # Extract parameters
+        return self.ulog_file_object.initial_parameters
+        
+
+    def get_threshold(self, key):
+        return self.log_threshold_db.get(key)
