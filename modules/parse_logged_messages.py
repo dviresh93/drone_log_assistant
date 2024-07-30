@@ -8,7 +8,6 @@ class LoggedMessages:
         logged_messages = [(m.timestamp, m.log_level_str(), m.message) for m in self.ulog_object.logged_messages]
         display_logged_messages = []
 
-        print("known_error_messages")
         known_error_messages = self.ulog_config.get_threshold("known_error_messages")
 
         for i in logged_messages:

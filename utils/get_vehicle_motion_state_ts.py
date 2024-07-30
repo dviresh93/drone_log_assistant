@@ -1,4 +1,4 @@
-import bisect
+import numpy as np
 
 class GetVehicleMotionStateTS: 
     def __init__(self,*args, **kwargs):
@@ -12,62 +12,62 @@ class GetVehicleMotionStateTS:
         # issue i have here is, every time it is not landed, and veocity is not 0, I get a ts
         # but this needs to be a more timewindow bases approach, where I need sections of ts where  
         # it is hovering for atleast 5 sec 
-        hover_ts_arr = []
-        zero_vel_ts = []
-        notlanded_ts = []
+        # Get timestamps where the vehicle is not landed
+        vehicle_not_landed_ts = self.vehicle_land_detected['timestamp'][self.vehicle_land_detected['landed'] == 0] / 1_000_000
+
+        # Get vehicle local position timestamps
+        tmp_vehicle_ts = np.array(self.vehicle_local_position['timestamp'])
         
-        vehicle_not_landed_ts=[]
-        vehicle_not_landed_indexes=[]
-        
-        # get ts from vechicle_land_detected topic - where the vehicle is landed
-        for index, value in enumerate(self.vehicle_land_detected['timestamp']): 
-            if self.vehicle_land_detected['landed'][index] == 0: 
-                vehicle_not_landed_ts.append(value/1000000)
-        
-        # get vehicle local position ts, closest to vehicle_land_detected = where its landed 
-        tmp_vehicle_ts = []
-        for i in self.vehicle_local_position['timestamp']: 
-            tmp_vehicle_ts.append(i)        
+        # Find closest timestamps
         vehicle_not_landed_indexes = self.find_closest_timestamps_indexes(tmp_vehicle_ts, vehicle_not_landed_ts, "vehicle motion ts")
-        
-        # filtering the sections with 0 velocities 
-        for index in vehicle_not_landed_indexes:
-            if ((self.ulog_config.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vx'][index] < self.ulog_config.get_threshold("hover_flight_vel")[1] and 
-                self.ulog_config.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vy'][index] < self.ulog_config.get_threshold("hover_flight_vel")[1] and 
-                self.ulog_config.get_threshold("hover_flight_vel")[0] < self.vehicle_local_position['vz'][index] < self.ulog_config.get_threshold("hover_flight_vel")[1]) and 
-                self.vehicle_local_position['z'][index] < self.ulog_config.get_threshold("hover_flight_min_alt")):
-                ts_in_sec = self.vehicle_local_position['timestamp'][index]/1_000_000.0
-                rounded_ts =  round(ts_in_sec, 1)
-                zero_vel_ts.append(ts_in_sec)   
-        return zero_vel_ts
+
+        # Get thresholds
+        hover_vel_min, hover_vel_max = self.ulog_config.get_threshold("hover_flight_vel")
+        hover_alt_max = self.ulog_config.get_threshold("hover_flight_min_alt")
+
+        # Create boolean masks for velocity and altitude conditions
+        vx_mask = (hover_vel_min < self.vehicle_local_position['vx']) & (self.vehicle_local_position['vx'] < hover_vel_max)
+        vy_mask = (hover_vel_min < self.vehicle_local_position['vy']) & (self.vehicle_local_position['vy'] < hover_vel_max)
+        vz_mask = (hover_vel_min < self.vehicle_local_position['vz']) & (self.vehicle_local_position['vz'] < hover_vel_max)
+        z_mask = self.vehicle_local_position['z'] < hover_alt_max
+
+        # Combine all conditions
+        hover_mask = vx_mask & vy_mask & vz_mask & z_mask
+
+        # Apply mask to get hover timestamps
+        hover_indexes = np.array(vehicle_not_landed_indexes)[hover_mask[vehicle_not_landed_indexes]]
+        zero_vel_ts = self.vehicle_local_position['timestamp'][hover_indexes] / 1_000_000.0
+
+        return zero_vel_ts.tolist()
     
     def get_fast_forward_flight_ts(self):
-        fastforward_ts_arr = []
-        vehicle_not_landed_ts=[]
+        # Get timestamps where the vehicle is not landed
+        vehicle_not_landed_ts = self.vehicle_land_detected['timestamp'][self.vehicle_land_detected['landed'] == 0] / 1_000_000
 
-        # get ts from vechicle_land_detected topic - where the vehicle is landed
-        for index, value in enumerate(self.vehicle_land_detected['timestamp']): 
-            if self.vehicle_land_detected['landed'][index] == 0: 
-                vehicle_not_landed_ts.append(value/1000000)
+        # Get vehicle local position timestamps
+        tmp_vehicle_ts = np.array(self.vehicle_local_position['timestamp'])
         
-        # get vehicle local position ts, closest to vehicle_land_detected = where its landed 
-        tmp_vehicle_ts = []
-        for i in self.vehicle_local_position['timestamp']: 
-            tmp_vehicle_ts.append(i)
-                    
+        # Find closest timestamps
         vehicle_not_landed_indexes = self.find_closest_timestamps_indexes(tmp_vehicle_ts, vehicle_not_landed_ts, "vehicle motion ts")
 
-        # filtering the sections with 0 velocities 
-        for index in vehicle_not_landed_indexes:
-            if ((self.vehicle_local_position['vx'][index] < self.ulog_config.get_threshold("fastfwd_flight_vel")[0] or self.vehicle_local_position['vx'][index] > self.ulog_config.get_threshold("fastfwd_flight_vel")[1]) or
-                (self.vehicle_local_position['vy'][index] < self.ulog_config.get_threshold("fastfwd_flight_vel")[0] or self.vehicle_local_position['vy'][index] > self.ulog_config.get_threshold("fastfwd_flight_vel")[1]) or 
-                (self.vehicle_local_position['vz'][index] < self.ulog_config.get_threshold("fastfwd_flight_vel")[0] or self.vehicle_local_position['vz'][index] > self.ulog_config.get_threshold("fastfwd_flight_vel")[1]) and
-                self.vehicle_local_position['z'][index] < self.ulog_config.get_threshold("hover_flight_min_alt")):
-            
-                ts_in_sec = self.vehicle_local_position['timestamp'][index]/1_000_000.0
-                rounded_ts =  round(ts_in_sec, 1)
-                fastforward_ts_arr.append(rounded_ts)
-        return fastforward_ts_arr
+        # Get thresholds
+        fastfwd_vel_min, fastfwd_vel_max = self.ulog_config.get_threshold("fastfwd_flight_vel")
+        hover_alt_max = self.ulog_config.get_threshold("hover_flight_min_alt")
+
+        # Create boolean masks for velocity and altitude conditions
+        vx_mask = (self.vehicle_local_position['vx'] < fastfwd_vel_min) | (self.vehicle_local_position['vx'] > fastfwd_vel_max)
+        vy_mask = (self.vehicle_local_position['vy'] < fastfwd_vel_min) | (self.vehicle_local_position['vy'] > fastfwd_vel_max)
+        vz_mask = (self.vehicle_local_position['vz'] < fastfwd_vel_min) | (self.vehicle_local_position['vz'] > fastfwd_vel_max)
+        z_mask = self.vehicle_local_position['z'] < hover_alt_max
+
+        # Combine all conditions
+        fastforward_mask = (vx_mask | vy_mask | vz_mask) & z_mask
+
+        # Apply mask to get fast forward timestamps
+        fastforward_indexes = np.array(vehicle_not_landed_indexes)[fastforward_mask[vehicle_not_landed_indexes]]
+        fastforward_ts = self.vehicle_local_position['timestamp'][fastforward_indexes] / 1_000_000.0
+
+        return np.round(fastforward_ts, 1).tolist()
 
     def find_closest_timestamps_indexes(self, target_timestamps, reference_timestamps_in_sec, component):
         """
@@ -80,27 +80,37 @@ class GetVehicleMotionStateTS:
         Returns:
             list: List of indexes of the closest timestamps in 'reference_timestamps' for each timestamp in 'target_timestamps'.
         """
-        target_timestamps_in_sec=[]
-        
-        # Convert reference timestamps to seconds
         target_timestamps_in_sec = [ts / 1000000 for ts in target_timestamps]
-
+        
+        sorted_target = sorted(enumerate(target_timestamps_in_sec), key=lambda x: x[1])
         closest_timestamps_index = []
-        for target in reference_timestamps_in_sec:
-            min_diff = float('inf')
-            min_index = -1
-            for i, ref in enumerate(target_timestamps_in_sec):
-                diff = abs(ref - target)
-                if diff < min_diff:
-                    min_diff = diff
-                    min_index = i
-            closest_timestamps_index.append(min_index)
-
-        # Remove duplicates while preserving order
         seen = set()
-        unique_closest_timestamps_index = []
-        for index in closest_timestamps_index:
-            if index not in seen:
-                unique_closest_timestamps_index.append(index)
-                seen.add(index)
-        return unique_closest_timestamps_index
+
+        for ref in reference_timestamps_in_sec:
+            left = 0
+            right = len(sorted_target) - 1
+
+            while left <= right:
+                mid = (left + right) // 2
+                if sorted_target[mid][1] == ref:
+                    closest_index = sorted_target[mid][0]
+                    break
+                elif sorted_target[mid][1] < ref:
+                    left = mid + 1
+                else:
+                    right = mid - 1
+            else:
+                if left == 0:
+                    closest_index = sorted_target[0][0]
+                elif left == len(sorted_target):
+                    closest_index = sorted_target[-1][0]
+                else:
+                    before = sorted_target[left - 1][1]
+                    after = sorted_target[left][1]
+                    closest_index = sorted_target[left - 1][0] if ref - before < after - ref else sorted_target[left][0]
+
+            if closest_index not in seen:
+                closest_timestamps_index.append(closest_index)
+                seen.add(closest_index)
+
+        return closest_timestamps_index
