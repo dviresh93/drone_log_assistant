@@ -89,6 +89,7 @@ class ProcessUlogData:
 
             gps_status_instance = GpsStatus(
                 data=ulg_data_dict['vehicle_gps_position'],
+                vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
                 ulog_config=self.ulog_config
             )
 
