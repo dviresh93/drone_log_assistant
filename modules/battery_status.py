@@ -128,14 +128,14 @@ class BatteryStatus:
         for index in bat0_not_landed_and_hovering_ts_indexes: 
             if self.bat0_dict["current_a"][index] < self.ulog_config.get_threshold("battery_current_hover")[0]  or \
                 self.bat0_dict["current_a"][index] > self.ulog_config.get_threshold("battery_current_hover")[1]:
-                print("bat0 current hover", self.bat0_dict["current_a"][index], self.bat0_dict["timestamp"][index])
+                # print("bat0 current hover", self.bat0_dict["current_a"][index], self.bat0_dict["timestamp"][index])
                 bat0_fault_count+=1
                 
         bat1_current_a=[]
         for index in bat1_not_landed_and_hovering_ts_indexes: 
             if self.bat1_dict["current_a"][index] < self.ulog_config.get_threshold("battery_current_hover")[0] or \
                 self.bat1_dict["current_a"][index] > self.ulog_config.get_threshold("battery_current_hover")[1]: 
-                print("bat1 current hover", self.bat1_dict["current_a"][index], self.bat1_dict["timestamp"][index])
+                # print("bat1 current hover", self.bat1_dict["current_a"][index], self.bat1_dict["timestamp"][index])
                 bat1_fault_count+=1
 
         if bat0_fault_count != 0: 

@@ -56,10 +56,6 @@ class ProcessUlogData:
             manual_control_setpoint=ulg_data_dict['manual_control_setpoint'],
             ulog_config=self.ulog_config
         )
-
-        print("hover ts len")
-        print(vehicle_motion_state_ts.get_hover_ts())
-        print("****************************************************************")
         
         check_firmware_status_instance = FirmwareInfo(ulog_config=self.ulog_config)
 

@@ -44,12 +44,12 @@ class ManualControlSetpoint:
         motion_check_fault, motion_check_fault_ts = self.check_vehicle_motion(sticks_not_centered_ts,vehicle_status_idx_noncenter_stick,local_pos_idx_noncenter_stick,land_detector_noncenter_stick)
         ts_interval_check_fault, ts_interval_check_fault_ts = self.check_interval_between_ts()
 
-        if hover_check_fault > 0: 
-            print("Manual Control Error! Zero velocity, stick not centered at",hover_check_fault, hover_check_fault_ts)
-        elif motion_check_fault > 0: 
-            print("Manual Control Error! Vehicle moving while stick centered ", motion_check_fault, motion_check_fault_ts)
-        elif manual_control_setpoint_interval_fault > 0: 
-            print("Manual Control Error! Time inteval btw ts > 0.5", manual_control_setpoint_interval_fault, manual_control_setpoint_interval_fault_ts )
+        # if hover_check_fault > 0: 
+        #     print("Manual Control Error! Zero velocity, stick not centered at",hover_check_fault, hover_check_fault_ts)
+        # elif motion_check_fault > 0: 
+        #     print("Manual Control Error! Vehicle moving while stick centered ", motion_check_fault, motion_check_fault_ts)
+        # elif manual_control_setpoint_interval_fault > 0: 
+        #     print("Manual Control Error! Time inteval btw ts > 0.5", manual_control_setpoint_interval_fault, manual_control_setpoint_interval_fault_ts )
 
         if hover_check_fault > 0 or motion_check_fault > 0 or manual_control_setpoint_interval_fault > 0:
             return False
