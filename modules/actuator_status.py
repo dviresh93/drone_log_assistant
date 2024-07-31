@@ -25,7 +25,9 @@ class ActuatorStatus:
             if self.actuator_controls0_dict["control[3]"][index] < self.ulog_config.get_threshold("actuator_thrust_hover")[0] or \
                 self.actuator_controls0_dict["control[3]"][index] > self.ulog_config.get_threshold("actuator_thrust_hover")[1]: 
                 fault_count += 1
-
+        # print("avg actuator thrust output")
+        # print((fault_count/len(closest_timestamps_to_hover_index))*100)
+        # print("*******************************")
         if fault_count > 0:
             return False
 
@@ -33,30 +35,22 @@ class ActuatorStatus:
 
     def check_aux_main_start_value(self): 
         #TODO improve the handling of this 
+        vehicle_motion_state_ts = GetVehicleMotionStateTS()
+        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
+        self.vehicle_status_dict["arming_state"]
+        armed_ts = []
+        counter = 10 # getting first 10 timestamps of drone when it was first armed
+        for index, ts in  enumerate(self.vehicle_status_dict["arming_state"]): 
+            if self.vehicle_status_dict["arming_state"][index] == 2 and counter > 0: 
+                armed_ts.append(self.vehicle_status_dict["timestamp"][index]/1000000)
+                counter-=1
+        closest_timestamps_arming_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], armed_ts, "actuator")
+        ts_index_first_armed = closest_timestamps_arming_indexes[0]
+        
         if self.ulog_config.drone_type == "altax": 
             type_of_motor = self.ulog_config.params_from_ulog["FF_IESC_TYPE"]
         else: 
             type_of_motor = 3 # FF_IESC_TYPE 0,1,2 are taken byb alta already
-        
-        actuator_output_0 = 0
-
-        index = 0
-        for value in self.vehicle_status_dict["arming_state"]:
-            if value == 2: 
-                armed_ts = self.vehicle_status_dict["timestamp"][index]
-                break
-            index += 1
-        # Initialize variables to find the closest timestamp and its index
-        closest_timestamp = None
-        closest_index = -1
-        smallest_diff = float('inf')
-        
-        for i, ts in enumerate(self.actuator_output_main_dict["timestamp"]):
-            diff = abs(ts - armed_ts)
-            if np.isscalar(diff) and diff < smallest_diff:
-                smallest_diff = diff
-                closest_timestamp = ts
-                closest_index = i
 
         # DJI Motors with NO iESC board
         if type_of_motor == 0: 
@@ -65,27 +59,33 @@ class ActuatorStatus:
         # DJI Motors with iESC board
         elif type_of_motor == 1:
             thresholds = self.ulog_config.get_threshold("actuator_aux_main_start_dji_iesc")
-            if (self.actuator_output_main_dict["output[0]"][0] == thresholds).all() and\
-                (self.actuator_output_main_dict["output[1]"][0] == thresholds).all() and\
-                (self.actuator_output_main_dict["output[2]"][0] == thresholds).all() and\
-                (self.actuator_output_main_dict["output[3]"][0] == thresholds).all(): 
+            if (self.actuator_output_main_dict["output[0]"][ts_index_first_armed] == thresholds).all() and\
+                (self.actuator_output_main_dict["output[1]"][ts_index_first_armed] == thresholds).all() and\
+                (self.actuator_output_main_dict["output[2]"][ts_index_first_armed] == thresholds).all() and\
+                (self.actuator_output_main_dict["output[3]"][ts_index_first_armed] == thresholds).all(): 
                 return True
 
         # Hobbywing Motors with iESC board
         elif type_of_motor == 2: 
             thresholds = self.ulog_config.get_threshold("actuator_aux_main_start_hw_iesc")
-            if (self.actuator_output_main_dict["output[0]"][0] in thresholds) and\
-                (self.actuator_output_main_dict["output[1]"][0] in thresholds) and\
-                (self.actuator_output_main_dict["output[2]"][0] in thresholds) and\
-                (self.actuator_output_main_dict["output[3]"][0] in thresholds): 
+            if (self.actuator_output_main_dict["output[0]"][ts_index_first_armed] in thresholds) and\
+                (self.actuator_output_main_dict["output[1]"][ts_index_first_armed] in thresholds) and\
+                (self.actuator_output_main_dict["output[2]"][ts_index_first_armed] in thresholds) and\
+                (self.actuator_output_main_dict["output[3]"][ts_index_first_armed] in thresholds): 
                 return True
+            else: 
+                print("actuator output starting value = 2")
+                print(self.actuator_output_main_dict["output[0]"][ts_index_first_armed])
+                print(self.actuator_output_main_dict["output[1]"][ts_index_first_armed])
+                print(self.actuator_output_main_dict["output[2]"][ts_index_first_armed])
+                print(self.actuator_output_main_dict["output[3]"][ts_index_first_armed])
         
         elif type_of_motor == 3: 
             thresholds = self.ulog_config.get_threshold("actuator_aux_main_start_astro")
-            if (self.actuator_output_main_dict["output[0]"][0] in thresholds) and\
-                (self.actuator_output_main_dict["output[1]"][0] in thresholds) and\
-                (self.actuator_output_main_dict["output[2]"][0] in thresholds) and\
-                (self.actuator_output_main_dict["output[3]"][0] in thresholds): 
+            if (self.actuator_output_main_dict["output[0]"][ts_index_first_armed] in thresholds) and\
+                (self.actuator_output_main_dict["output[1]"][ts_index_first_armed] in thresholds) and\
+                (self.actuator_output_main_dict["output[2]"][ts_index_first_armed] in thresholds) and\
+                (self.actuator_output_main_dict["output[3]"][ts_index_first_armed] in thresholds): 
                 return True
             else: 
                 print("actuator outputs 1 starting value", self.actuator_output_main_dict["output[0]"][0], self.actuator_output_main_dict["timestamp"][closest_index])
@@ -109,19 +109,23 @@ class ActuatorStatus:
 
     def check_actuator_outputs(self):
         actuator_outputs_status = {}
+        
+        actuator_thrust_hover_check = self.actuator_thrust_hover_check()
+        actuator_yaw_outputs_mean_at_hover = self.actuator_yaw_outputs_mean_at_hover() 
+        check_aux_main_start_value = self.check_aux_main_start_value()
 
-        actuator_outputs_status["status"] = self.actuator_thrust_hover_check() and self.actuator_yaw_outputs_mean_at_hover() and self.check_aux_main_start_value()
+        actuator_outputs_status["status"] = actuator_thrust_hover_check and actuator_yaw_outputs_mean_at_hover and check_aux_main_start_value
 
         actuator_outputs_status["value_status"] = {
-            "Actuator Thrust: 0.5 at hover" : self.actuator_thrust_hover_check(),
-            "Actuator controls: mean of yaw at hover": self.actuator_yaw_outputs_mean_at_hover(),
-            "Aux main : Starting value": self.check_aux_main_start_value()
+            "Actuator Thrust: 0.5 at hover" : actuator_thrust_hover_check,
+            "Actuator controls: mean of yaw at hover": actuator_yaw_outputs_mean_at_hover,
+            "Aux main : Starting value": check_aux_main_start_value
         }
 
         actuator_outputs_status["value"] = {
-            "Actuator Thrust: 0.5 at hover" : self.actuator_thrust_hover_check(),
-            "Actuator controls: mean of yaw at hover": self.actuator_yaw_outputs_mean_at_hover(),
-            "Aux main : Starting value": self.check_aux_main_start_value(),
+            "Actuator Thrust: 0.5 at hover" : actuator_thrust_hover_check,
+            "Actuator controls: mean of yaw at hover": actuator_yaw_outputs_mean_at_hover,
+            "Aux main : Starting value": check_aux_main_start_value,
         }
         # actuator_outputs_status["actuator_aux_main_start_value_correct"] = self.check_aux_main_start_value()
         #TODO: Motor currents: no full -30 to +60 stuttering except in the manual portion of flight where pitch/roll/yaw are being railed by pilot.
