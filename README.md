@@ -19,9 +19,7 @@
 
 ## Known Issues
 
-- Application crashes when there are no hover sections in the flight data
-- Error messages need parsing; status updates required only for known logged messages
-- Battery status current takes time to converge on hover, occasionally causing parser to fail the check (filtering implementation needed)
+- improve current at hover checks
 
 ## Upcoming Features
 
@@ -30,3 +28,5 @@
    - Add a button to generate reports
    - Create a map of logged messages (know errors, critical errors,etc)
 3. Improve UX for displaying error timestamps more effectively
+4. Handle logs with no hover timestamps
+    - perform and display results for checks that dont require hover timestamps
