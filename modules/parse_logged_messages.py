@@ -31,7 +31,7 @@ class LoggedMessages:
 
         if not logged_messages_status: 
             logged_messages_status_dict["value"] ={
-                "Required action" : logged_messages_status
+                "Required action" : logged_messages_values
             } 
         else: 
             logged_messages_status_dict["value"] ={

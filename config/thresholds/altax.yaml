@@ -34,4 +34,4 @@ actuator_aux_main_start_dji_iesc: 1300 # type 1
 battery_count: 2
 battery_current_hover: [30, 50]
 
-known_error_messages: [""] # empty for now, will populate this
+known_error_messages: ["param", "mavlink"] # empty for now, will populate this
