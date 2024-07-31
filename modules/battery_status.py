@@ -121,24 +121,22 @@ class BatteryStatus:
         vehicle_not_landed_ts = []
         vehicle_not_landed_and_hovering_ts = []
 
-        bat0_sum = 0
-        bat1_sum = 0
+        bat0_current_sum = 0
+        bat1_current_sum = 0
 
         vehicle_motion_state_ts = GetVehicleMotionStateTS()        
         bat0_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts, "battery")
         bat1_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts, "battery")
 
         for index in bat0_not_landed_and_hovering_ts_indexes: 
-            bat0_sum+=self.bat0_dict["current_a"][index]
+            bat0_current_sum+=self.bat0_dict["current_a"][index]
 
-        bat1_current_a=[]
         for index in bat1_not_landed_and_hovering_ts_indexes:
-            bat1_sum+=self.bat1_dict["current_a"][index] 
+            bat1_current_sum+=self.bat1_dict["current_a"][index] 
 
-        bat0_current_mean_hover = bat0_sum/len(bat0_not_landed_and_hovering_ts_indexes)
-        bat1_current_mean_hover = bat1_sum/len(bat1_not_landed_and_hovering_ts_indexes)
-        print(bat0_current_mean_hover)
-        print(bat1_current_mean_hover)
+        bat0_current_mean_hover = bat0_current_sum/len(bat0_not_landed_and_hovering_ts_indexes)
+        bat1_current_mean_hover = bat1_current_sum/len(bat1_not_landed_and_hovering_ts_indexes)
+
         if bat0_current_mean_hover < self.ulog_config.get_threshold("battery_current_hover")[0]  or \
             bat0_current_mean_hover > self.ulog_config.get_threshold("battery_current_hover")[1]:
             current_at_hover["bat0_status"] = False
@@ -150,7 +148,7 @@ class BatteryStatus:
             current_at_hover["bat1_status"] = False
         else: 
             current_at_hover["bat1_status"] = True
-        print(current_at_hover["bat0_status"], current_at_hover["bat1_status"])
+        
         return current_at_hover
 
     def check_5v(self, bat0_dict, bat1_dict): 
