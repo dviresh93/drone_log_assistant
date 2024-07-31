@@ -17,21 +17,19 @@ class ActuatorStatus:
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
         closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
 
-        fault_count = 0
         actuator_hvr_status_dict = {}
         actuator_hvr_status = None
-        
+        mean_sum=0
         for index in closest_timestamps_to_hover_index:
-            if self.actuator_controls0_dict["control[3]"][index] < self.ulog_config.get_threshold("actuator_thrust_hover")[0] or \
-                self.actuator_controls0_dict["control[3]"][index] > self.ulog_config.get_threshold("actuator_thrust_hover")[1]: 
-                fault_count += 1
-        # print("avg actuator thrust output")
-        # print((fault_count/len(closest_timestamps_to_hover_index))*100)
-        # print("*******************************")
-        if fault_count > 0:
-            return False
+            mean_sum+=self.actuator_controls0_dict["control[3]"][index]
+        
+        actuator_thrust_hover_mean = mean_sum/len(closest_timestamps_to_hover_index)
 
-        return True
+        if actuator_thrust_hover_mean < self.ulog_config.get_threshold("actuator_thrust_hover")[0] or \
+            actuator_thrust_hover_mean > self.ulog_config.get_threshold("actuator_thrust_hover")[1]: 
+            return False
+        else: 
+            return True
 
     def check_aux_main_start_value(self): 
         #TODO improve the handling of this 
@@ -88,10 +86,10 @@ class ActuatorStatus:
                 (self.actuator_output_main_dict["output[3]"][ts_index_first_armed] in thresholds): 
                 return True
             else: 
-                print("actuator outputs 1 starting value", self.actuator_output_main_dict["output[0]"][0], self.actuator_output_main_dict["timestamp"][closest_index])
-                print("actuator outputs 2 starting value", self.actuator_output_main_dict["output[1]"][0], self.actuator_output_main_dict["timestamp"][closest_index])
-                print("actuator outputs 3 starting value", self.actuator_output_main_dict["output[2]"][0], self.actuator_output_main_dict["timestamp"][closest_index])
-                print("actuator outputs 4 starting value", self.actuator_output_main_dict["output[3]"][0], self.actuator_output_main_dict["timestamp"][closest_index])
+                print("actuator outputs 1 starting value", self.actuator_output_main_dict["output[0]"][ts_index_first_armed], self.actuator_output_main_dict["timestamp"][ts_index_first_armed])
+                print("actuator outputs 2 starting value", self.actuator_output_main_dict["output[1]"][ts_index_first_armed], self.actuator_output_main_dict["timestamp"][ts_index_first_armed])
+                print("actuator outputs 3 starting value", self.actuator_output_main_dict["output[2]"][ts_index_first_armed], self.actuator_output_main_dict["timestamp"][ts_index_first_armed])
+                print("actuator outputs 4 starting value", self.actuator_output_main_dict["output[3]"][ts_index_first_armed], self.actuator_output_main_dict["timestamp"][ts_index_first_armed])
         return False
 
     def actuator_yaw_outputs_mean_at_hover(self):

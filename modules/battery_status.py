@@ -121,33 +121,36 @@ class BatteryStatus:
         vehicle_not_landed_ts = []
         vehicle_not_landed_and_hovering_ts = []
 
+        bat0_sum = 0
+        bat1_sum = 0
+
         vehicle_motion_state_ts = GetVehicleMotionStateTS()        
         bat0_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts, "battery")
         bat1_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts, "battery")
 
         for index in bat0_not_landed_and_hovering_ts_indexes: 
-            if self.bat0_dict["current_a"][index] < self.ulog_config.get_threshold("battery_current_hover")[0]  or \
-                self.bat0_dict["current_a"][index] > self.ulog_config.get_threshold("battery_current_hover")[1]:
-                # print("bat0 current hover", self.bat0_dict["current_a"][index], self.bat0_dict["timestamp"][index])
-                bat0_fault_count+=1
-                
-        bat1_current_a=[]
-        for index in bat1_not_landed_and_hovering_ts_indexes: 
-            if self.bat1_dict["current_a"][index] < self.ulog_config.get_threshold("battery_current_hover")[0] or \
-                self.bat1_dict["current_a"][index] > self.ulog_config.get_threshold("battery_current_hover")[1]: 
-                # print("bat1 current hover", self.bat1_dict["current_a"][index], self.bat1_dict["timestamp"][index])
-                bat1_fault_count+=1
+            bat0_sum+=self.bat0_dict["current_a"][index]
 
-        if bat0_fault_count != 0: 
+        bat1_current_a=[]
+        for index in bat1_not_landed_and_hovering_ts_indexes:
+            bat1_sum+=self.bat1_dict["current_a"][index] 
+
+        bat0_current_mean_hover = bat0_sum/len(bat0_not_landed_and_hovering_ts_indexes)
+        bat1_current_mean_hover = bat1_sum/len(bat1_not_landed_and_hovering_ts_indexes)
+        print(bat0_current_mean_hover)
+        print(bat1_current_mean_hover)
+        if bat0_current_mean_hover < self.ulog_config.get_threshold("battery_current_hover")[0]  or \
+            bat0_current_mean_hover > self.ulog_config.get_threshold("battery_current_hover")[1]:
             current_at_hover["bat0_status"] = False
         else: 
             current_at_hover["bat0_status"] = True
-        
-        if bat1_fault_count != 0: 
+
+        if bat1_current_mean_hover < self.ulog_config.get_threshold("battery_current_hover")[0] or \
+            bat1_current_mean_hover > self.ulog_config.get_threshold("battery_current_hover")[1]:
             current_at_hover["bat1_status"] = False
         else: 
             current_at_hover["bat1_status"] = True
-
+        print(current_at_hover["bat0_status"], current_at_hover["bat1_status"])
         return current_at_hover
 
     def check_5v(self, bat0_dict, bat1_dict): 
@@ -158,6 +161,7 @@ class BatteryStatus:
         # check voltage data 
         # check 5v data > 4.65
         # current at hover 30 - 50 A
+        current_at_hover_ok = False
         voltage_dict = self.check_voltage(self.bat0_dict,self.bat1_dict)
         current_dict = self.check_current(self.bat0_dict,self.bat1_dict)
         current_at_hover_dict = self.check_current_at_hover(self.bat0_dict,self.bat1_dict)
@@ -175,7 +179,10 @@ class BatteryStatus:
         soc_ok = battery_count == self.ulog_config.get_threshold("battery_count")
         voltage_ok = voltage_dict["bat0_status"] and voltage_dict["bat1_status"]
         current_ok = current_dict["bat0_status"] and current_dict["bat1_status"]
-        current_at_hover_ok = current_at_hover_dict["bat0_status"] and current_at_hover_dict["bat1_status"]
+        if self.ulog_config.drone_type == "altax": 
+            current_at_hover_ok = current_at_hover_dict["bat0_status"] or current_at_hover_dict["bat1_status"]
+        elif self.ulog_config.drone_type == "astro": 
+            current_at_hover_ok = current_at_hover_dict["bat0_status"] and current_at_hover_dict["bat1_status"]
 
         # Combine all conditions into the final status
         self.bat_status_dict["status"] = (
