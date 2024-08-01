@@ -19,7 +19,9 @@
 
 ## Known Issues
 
-- improve current at hover checks
+- improve battery current at hover checks
+- does not process logs without any hover sections of the flight 
+- works for only altax fw: 1.3.6, 1.4.0 and astro fw: 1.5.8, 1.6.14
 
 ## Upcoming Features
 

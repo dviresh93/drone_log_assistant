@@ -1,0 +1,3 @@
+@echo off 
+echo Starting Python data handler...
+start cmd /k "python3 ulog_handler.py"

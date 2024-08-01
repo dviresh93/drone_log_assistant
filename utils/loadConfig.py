@@ -17,14 +17,23 @@ class LoadConfig:
             return yaml.safe_load(file)
 
     def _load_thresholds(self):
+        if self.drone_type is None: 
+            return None
+            
         file_location = f"config/thresholds/{self.drone_type}.yaml"
         with open(file_location, 'r') as file:
             return yaml.safe_load(file)
     
     def _get_info(self):
         key = self.ulog_file_object.msg_info_dict["ver_sw"]  # gets the git sha
+
         fw_db = self._load_firmware_db()
-        return fw_db.get(key)[0], fw_db.get(key)[1]
+        config_details=fw_db.get(key, None)
+
+        if config_details is None: 
+            return None, None
+        
+        return config_details[0], config_details[1]
     
     def _get_params_from_ulog(self):
         # Extract parameters

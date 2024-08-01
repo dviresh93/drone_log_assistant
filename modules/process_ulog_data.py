@@ -49,6 +49,19 @@ class ProcessUlogData:
         return data_dict
 
     def _process_ulog_data(self):
+        if self.ulog_config.drone_type is None:    
+            msg_dict={}
+            msg_dict["status"] = False
+            msg_dict["value_status"] = False
+
+            msg_dict["value"] = {
+                "Invalid fw":"Please check if drone is on acceptable firmware"
+            }
+        
+            return [
+                {"key": "Error: Unknown Fimmware", "value": msg_dict}
+            ]
+        
         ulg_data_dict = self._ulog_to_dict(self.ulog_file_object, self.ulog_config.drone_type)
         vehicle_motion_state_ts = GetVehicleMotionStateTS(
             vehicle_local_position=ulg_data_dict['vehicle_local_position'],
@@ -56,6 +69,7 @@ class ProcessUlogData:
             manual_control_setpoint=ulg_data_dict['manual_control_setpoint'],
             ulog_config=self.ulog_config
         )
+        
         if len(vehicle_motion_state_ts.get_hover_ts()) == 0:  
             msg_dict={}
             msg_dict["status"] = False
