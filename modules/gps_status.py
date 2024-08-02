@@ -10,38 +10,38 @@ class GpsStatus:
 
     def check_satcount(self, gps_notlanded_indexes): 
         # sat count must be > 20 all the time 
-        satcount_dictarr = []
+        satcount_listdict = []
         for index in gps_notlanded_indexes:
             if self.gps_data_dict["satellites_used"][index] < self.ulog_config.get_threshold("gps_satellites_used"):
                 satcount_dict={}
                 satcount_dict[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["satellites_used"][index]
-                satcount_dictarr.append(satcount_dict)
-        return satcount_dictarr 
+                satcount_listdict.append(satcount_dict)
+        return satcount_listdict
 
     def check_hor_acc(self, gps_notlanded_indexes):
         # gps horizontal accuracy < 0.5 m
         fault_count = 0
-        hor_acc_dictarr=[]
+        hor_acc_listdict=[]
         for index in gps_notlanded_indexes: 
             if self.gps_data_dict["eph"][index] > self.ulog_config.get_threshold("gps_eph"):
                 hor_acc_dict[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["eph"][index]
-                hor_acc_dictarr.append(hor_acc_dict)
+                hor_acc_listdict.append(hor_acc_dict)
         
-        return hor_acc_dictarr
+        return hor_acc_listdict
     
     def check_jamming(self, gps_notlanded_indexes):
         # gps jamming should be less than 20 and no spikes above 80
         #TODO: determine spikes in this 
         # for jamming_val in jamming_arr:
         fault_count = 0
-        jamming_fault_dictarr = []
+        jamming_fault_listdict = []
         for index in gps_notlanded_indexes: 
             if self.gps_data_dict["jamming_indicator"][index] > self.ulog_config.get_threshold("gps_jamming_indicator"):
                 jamming_fault = {}
                 jamming_fault[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["jamming_indicator"][index]
-                jamming_fault_dictarr.append(jamming_fault)
+                jamming_fault_listdict.append(jamming_fault)
         
-        return jamming_fault_dictarr
+        return jamming_fault_listdict
 
     def _get_gps_notlanded_indexes(self):
         vehicle_land_detected_ts = []
@@ -53,8 +53,6 @@ class GpsStatus:
         return gps_notlanded_indexes
     
     def gps_ok(self): 
-        gps_status_dict = {}
-        
         # get closest timestamps from gps data when the vehicle is not landed  
         gps_notlanded_indexes = self._get_gps_notlanded_indexes()
         
@@ -64,7 +62,9 @@ class GpsStatus:
         gps_jamming_indicator_listdict = self.check_jamming(gps_notlanded_indexes)
 
         # process results to display on UI
+        gps_status_dict = {}
         process_log_review_result = ProcessLogReviewResult(ulog_config=self.ulog_config)
+        
         gps_status_dict.update(process_log_review_result.display_to_ui(gps_satellites_used_listdict, "gps_satellites_used"))
         gps_status_dict.update(process_log_review_result.display_to_ui(gps_eph_listdict, "gps_eph"))
         gps_status_dict.update(process_log_review_result.display_to_ui(gps_jamming_indicator_listdict, "gps_jamming_indicator"))
