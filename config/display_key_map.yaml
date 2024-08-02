@@ -1,0 +1,21 @@
+# gps
+gps_satellites_used : Satellite count 
+gps_eph: Horizontal accuracy
+gps_jamming_indicator: GPS jamming
+gps_fix: GPS Fix
+# battery
+battery_voltage_v: Batteries voltages present
+battery_current_a: Batteries current present
+battery_remaining: Batteries SOC present
+battery_current_hover: Batteries current check at hover
+# fw
+fw_version: Firmware version
+# cpu
+cpu_load: CPU health
+cpu_ram_usage: RAM health
+# manual control setpoint
+manual_control_present : Manual Control Present
+# sensors status
+accel_noise_data_hover: RAW Accel Data - Hover
+gyro_noise_data_hover: RAW Gyro Data - Hover
+accel_noise_data_fastforward: RAW Accel Data - Fast Forward Flight
