@@ -66,6 +66,9 @@ start_backend_service.bat
 3. Improve UX for displaying error timestamps more effectively.
 4. Handle logs with no hover timestamps:
    - Perform and display results for checks that don't require hover timestamps.
+5. Dockerize the whole thing
+6. Perform a param diff 
+7. Make this whole thing asynchronous - to improve processing power 
 
 ## Project Documentation
 - [Project Definition (WIP)](https://docs.google.com/document/d/1pTCY0YA-20DkAHzHnJZbEh7n0wO2gGdwymcTZyWWrAE/edit?usp=sharing)
