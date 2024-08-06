@@ -53,8 +53,6 @@ class GpsStatus:
         return gps_notlanded_indexes
     
     def gps_ok(self): 
-        gps_status_dict = {}
-        
         # get closest timestamps from gps data when the vehicle is not landed  
         gps_notlanded_indexes = self._get_gps_notlanded_indexes()
         
@@ -64,7 +62,9 @@ class GpsStatus:
         gps_jamming_indicator_listdict = self.check_jamming(gps_notlanded_indexes)
 
         # process results to display on UI
+        gps_status_dict = {}
         process_log_review_result = ProcessLogReviewResult(ulog_config=self.ulog_config)
+        
         gps_status_dict.update(process_log_review_result.display_to_ui(gps_satellites_used_listdict, "gps_satellites_used"))
         gps_status_dict.update(process_log_review_result.display_to_ui(gps_eph_listdict, "gps_eph"))
         gps_status_dict.update(process_log_review_result.display_to_ui(gps_jamming_indicator_listdict, "gps_jamming_indicator"))
