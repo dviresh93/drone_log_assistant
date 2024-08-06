@@ -27,6 +27,7 @@ cpu_max_load: 95 # percentage
 ram_max_usage: 70 # percentage
 
 actuator_thrust_hover: [0.3, 0.6]
+actuator_yaw_outputs_mean_at_hover: 0.5
 actuator_aux_main_start_hw_iesc: [1225, 1150] # type 2
 actuator_aux_main_start_dji_iesc: 1300 # type 1 
 # TODO: get value for this, actuator_aux_main_start_dji_noiesc
