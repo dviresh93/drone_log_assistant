@@ -1,27 +1,27 @@
 # gps
-gps_satellites_used : Satellite count 
-gps_eph: Horizontal accuracy
-gps_jamming_indicator: GPS jamming
-gps_fix: GPS Fix
+disp_gps_satellites_used : Satellite count 
+disp_gps_eph: Horizontal accuracy
+disp_gps_jamming_indicator: GPS jamming
+disp_gps_fix: GPS Fix
 # battery
-battery_voltage_v: Batteries voltages present
-battery_current_a: Batteries current present
-battery_remaining: Batteries SOC present
-battery_current_hover: Batteries current check at hover
+disp_battery_voltage_v: Batteries voltages present
+disp_battery_current_a: Batteries current present
+disp_battery_remaining: Batteries SOC present
+disp_battery_current_hover: Batteries current check at hover
 # fw
-fw_version: Firmware version
+disp_fw_version: Firmware version
 # cpu
-cpu_load: CPU health
-cpu_ram_usage: RAM health
+disp_cpu_load: CPU health
+disp_cpu_ram_usage: RAM health
 # manual control setpoint
-manual_control_at_hover : Manual Control at Hover OK
-manual_control_in_motion : Manual Control at Motion OK
-manual_control_setpoint_interval: Manual Control Setpoint Interval OK
+disp_manual_control_at_hover : Manual Control at Hover OK
+disp_manual_control_in_motion : Manual Control at Motion OK
+disp_manual_control_setpoint_interval: Manual Control Setpoint Interval OK
 # sensors status
-accel_noise_data_hover: RAW Accel Data - Hover
-gyro_noise_data_hover: RAW Gyro Data - Hover
-accel_noise_data_fastforward: RAW Accel Data - Fast Forward Flight
+disp_accel_noise_data_hover: RAW Accel Data - Hover
+disp_gyro_noise_data_hover: RAW Gyro Data - Hover
+disp_accel_noise_data_fastforward: RAW Accel Data - Fast Forward Flight
 #actuator
-actuator_thrust_hover: Actuator Thrust 0.5 at hover
-actuator_yaw_outputs_mean_at_hover: Actuator controls mean of yaw at hover
-actuator_aux_main_start_value:  Aux main starting value
+disp_actuator_thrust_hover: Actuator Thrust 0.5 at hover
+disp_actuator_yaw_outputs_mean_at_hover: Actuator controls mean of yaw at hover
+disp_actuator_aux_main_start_value:  Aux main starting value

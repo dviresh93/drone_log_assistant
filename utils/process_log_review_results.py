@@ -51,8 +51,7 @@ class ProcessLogReviewResult:
         
     def display_to_ui(self, listdict, key):
         display_key_map = self._load_firmware_db()
-        display_key = str(display_key_map.get(key)) + " (" + str(self.ulog_config.get_threshold(key)) + ")"
-        
+        display_key = str(display_key_map.get(key)) +" | " + str(self.ulog_config.get_threshold(key))
         # Initialize the dictionary if it doesn't exist
         if "value_status" not in self.dict_to_display:
             self.dict_to_display["value_status"] = {}

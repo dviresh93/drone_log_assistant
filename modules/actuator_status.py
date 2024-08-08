@@ -116,9 +116,9 @@ class ActuatorStatus:
         
         actuator_status_dict={}
         process_log_review_result = ProcessLogReviewResult(ulog_config=self.ulog_config)
-        actuator_status_dict.update(process_log_review_result.display_to_ui(actuator_thrust_hover_listdict, "actuator_thrust_hover"))
-        actuator_status_dict.update(process_log_review_result.display_to_ui(actuator_yaw_outputs_mean_at_hover_listdict, "actuator_yaw_outputs_mean_at_hover"))
-        actuator_status_dict.update(process_log_review_result.display_to_ui(actuator_aux_main_start_value_listdict, "actuator_aux_main_start_value"))
+        actuator_status_dict.update(process_log_review_result.display_to_ui(actuator_thrust_hover_listdict, "disp_actuator_thrust_hover"))
+        actuator_status_dict.update(process_log_review_result.display_to_ui(actuator_yaw_outputs_mean_at_hover_listdict, "disp_actuator_yaw_outputs_mean_at_hover"))
+        actuator_status_dict.update(process_log_review_result.display_to_ui(actuator_aux_main_start_value_listdict, "disp_actuator_aux_main_start_value"))
         actuator_status_dict["status"] = len(actuator_thrust_hover_listdict) == 0 and len(actuator_yaw_outputs_mean_at_hover_listdict)==0 and len(actuator_aux_main_start_value_listdict)==0
 
         return actuator_status_dict

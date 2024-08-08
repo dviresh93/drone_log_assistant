@@ -36,8 +36,8 @@ class cpuLoadStatus:
         cpuload_health_listdict = self.cpuload_check()
         ram_health_listdict = self.ram_health_check()
 
-        cpuload_status.update(process_log_review_result.display_to_ui(cpuload_health_listdict, "cpu_load"))
-        cpuload_status.update(process_log_review_result.display_to_ui(ram_health_listdict, "cpu_ram_usage"))
+        cpuload_status.update(process_log_review_result.display_to_ui(cpuload_health_listdict, "disp_cpu_load"))
+        cpuload_status.update(process_log_review_result.display_to_ui(ram_health_listdict, "disp_cpu_ram_usage"))
         cpuload_status["status"]=len(cpuload_health_listdict)==0 and len(ram_health_listdict)==0 
 
         return cpuload_status 

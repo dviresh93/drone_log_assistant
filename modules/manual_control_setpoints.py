@@ -100,8 +100,8 @@ class ManualControlSetpoint:
         manual_control_setpoint_hover_listdict, manual_control_interval_check_listdict = self.manual_control_present()
         process_log_review_result = ProcessLogReviewResult(ulog_config=self.ulog_config)
         
-        manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_setpoint_hover_listdict, "manual_control_at_hover"))
-        manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_interval_check_listdict, "manual_control_setpoint_interval"))
+        manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_setpoint_hover_listdict, "disp_manual_control_at_hover"))
+        manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_interval_check_listdict, "disp_manual_control_setpoint_interval"))
         
         # -- yet to implement
         # manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_setpoint_motion_listdict, ""))
