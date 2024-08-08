@@ -14,7 +14,9 @@ fw_version: Firmware version
 cpu_load: CPU health
 cpu_ram_usage: RAM health
 # manual control setpoint
-manual_control_present : Manual Control Present
+manual_control_at_hover : Manual Control at Hover OK
+manual_control_in_motion : Manual Control at Motion OK
+manual_control_setpoint_interval: Manual Control Setpoint Interval OK
 # sensors status
 accel_noise_data_hover: RAW Accel Data - Hover
 gyro_noise_data_hover: RAW Gyro Data - Hover
