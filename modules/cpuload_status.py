@@ -1,6 +1,5 @@
 from utils.process_log_review_results import ProcessLogReviewResult
 
-
 class cpuLoadStatus:
     def __init__(self,*args,**kwargs):
         self.cpuload_dict = kwargs.get("sensor_data")
