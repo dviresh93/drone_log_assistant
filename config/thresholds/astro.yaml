@@ -23,11 +23,12 @@ gps_jamming_indicator: [20]
 gps_fix: 3
 gps_eph: 0.5
 
-cpu_max_load: 78 # percentage
-ram_max_usage: 72 # percentage
+cpu_load: 78 # percentage
+cpu_ram_usage: 72 # percentage
 
 actuator_thrust_hover: [0.3, 0.6]
 actuator_aux_main_start_astro: [1078, 1080]
+actuator_yaw_outputs_mean_at_hover: 0.5
 # TODO: get value for this, actuator_aux_main_start_dji_noiesc
 
 battery_count: 2

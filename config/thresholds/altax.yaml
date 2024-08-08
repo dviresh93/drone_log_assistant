@@ -23,8 +23,8 @@ gps_jamming_indicator: [20]
 gps_fix: 3
 gps_eph: 0.5
 
-cpu_max_load: 95 # percentage
-ram_max_usage: 70 # percentage
+cpu_load: 95 # percentage
+cpu_ram_usage: 70 # percentage
 
 actuator_thrust_hover: [0.3, 0.6]
 actuator_yaw_outputs_mean_at_hover: 0.5
