@@ -7,7 +7,7 @@ class GetVehicleMotionStateTS:
         self.manual_control_setpoint = kwargs.get('manual_control_setpoint')
         self.ulog_config = kwargs.get('ulog_config')
 
-    def get_hover_ts(self): 
+    def get_motion_ts(self): 
         #TODO: see if you can come up with a better solution
         # issue i have here is, every time it is not landed, and veocity is not 0, I get a ts
         # but this needs to be a more timewindow bases approach, where I need sections of ts where  
@@ -26,20 +26,30 @@ class GetVehicleMotionStateTS:
         hover_alt_max = self.ulog_config.get_threshold("hover_flight_min_alt")
 
         # Create boolean masks for velocity and altitude conditions
-        vx_mask = (hover_vel_min < self.vehicle_local_position['vx']) & (self.vehicle_local_position['vx'] < hover_vel_max)
-        vy_mask = (hover_vel_min < self.vehicle_local_position['vy']) & (self.vehicle_local_position['vy'] < hover_vel_max)
-        vz_mask = (hover_vel_min < self.vehicle_local_position['vz']) & (self.vehicle_local_position['vz'] < hover_vel_max)
-        z_mask = self.vehicle_local_position['z'] < hover_alt_max
-
+        hover_vx_mask = (hover_vel_min < self.vehicle_local_position['vx']) & (self.vehicle_local_position['vx'] < hover_vel_max)
+        hover_vy_mask = (hover_vel_min < self.vehicle_local_position['vy']) & (self.vehicle_local_position['vy'] < hover_vel_max)
+        hover_vz_mask = (hover_vel_min < self.vehicle_local_position['vz']) & (self.vehicle_local_position['vz'] < hover_vel_max)
+        hover_z_mask = self.vehicle_local_position['z'] < hover_alt_max
         # Combine all conditions
-        hover_mask = vx_mask & vy_mask & vz_mask & z_mask
-
+        hover_mask = hover_vx_mask & hover_vy_mask & hover_vz_mask & hover_z_mask
         # Apply mask to get hover timestamps
         hover_indexes = np.array(vehicle_not_landed_indexes)[hover_mask[vehicle_not_landed_indexes]]
         zero_vel_ts = self.vehicle_local_position['timestamp'][hover_indexes] / 1_000_000.0
+            
 
-        return zero_vel_ts.tolist()
-    
+        motion_vx_mask = (hover_vel_min > self.vehicle_local_position['vx'].any()) or (self.vehicle_local_position['vx'].any() > hover_vel_max)
+        motion_vy_mask = (hover_vel_min > self.vehicle_local_position['vy'].any()) or (self.vehicle_local_position['vy'].any() > hover_vel_max)
+        motion_vz_mask = (hover_vel_min > self.vehicle_local_position['vz'].any()) or (self.vehicle_local_position['vz'].any() > hover_vel_max)
+        motion_z_mask = self.vehicle_local_position['z'] < hover_alt_max
+
+        motion_mask = motion_vx_mask & motion_vy_mask & motion_vz_mask & motion_z_mask
+
+        # Apply mask to get hover timestamps
+        motion_indexes = np.array(vehicle_not_landed_indexes)[motion_mask[vehicle_not_landed_indexes]]
+        non_zero_vel_ts = self.vehicle_local_position['timestamp'][motion_indexes] / 1_000_000.0 
+            
+        return zero_vel_ts.tolist(), non_zero_vel_ts.tolist()
+
     def get_fast_forward_flight_ts(self):
         # Get timestamps where the vehicle is not landed
         vehicle_not_landed_ts = self.vehicle_land_detected['timestamp'][self.vehicle_land_detected['landed'] == 0] / 1_000_000
