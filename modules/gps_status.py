@@ -1,12 +1,13 @@
-from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
-from utils.process_log_review_results import ProcessLogReviewResult
-
 class GpsStatus:
-    def __init__(self, *args, **kwargs):
-        self.gps_data_dict = kwargs.get('data')
-        self.vehicle_land_detected_ts = kwargs.get("vehicle_land_detected_dict")
+    def __init__(self, base_module_class):
+        self.ulog_config = base_module_class.ulog_config
+        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts
+        self.process_log_review_result = base_module_class.process_log_review_result
+        
+        self.gps_data_dict = base_module_class.ulog_dict["vehicle_gps_position"]
+        self.vehicle_land_detected_ts = base_module_class.ulog_dict["vehicle_land_detected"]
+        
         self.gps_status_dict = {}
-        self.ulog_config = kwargs.get('ulog_config')
 
     def check_satcount(self, gps_notlanded_indexes): 
         # sat count must be > 20 all the time 
@@ -48,11 +49,10 @@ class GpsStatus:
         for index, value in enumerate(self.vehicle_land_detected_ts["landed"]):
             if value!=1:
                 vehicle_land_detected_ts.append(self.vehicle_land_detected_ts["timestamp"][index]/1000000) 
-                vehicle_motion_state_ts = GetVehicleMotionStateTS()
-                gps_notlanded_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.gps_data_dict["timestamp"], vehicle_land_detected_ts, "gps") 
+                gps_notlanded_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.gps_data_dict["timestamp"], vehicle_land_detected_ts, "gps") 
         return gps_notlanded_indexes
     
-    def gps_ok(self): 
+    def process_data(self): 
         # get closest timestamps from gps data when the vehicle is not landed  
         gps_notlanded_indexes = self._get_gps_notlanded_indexes()
         
@@ -62,12 +62,10 @@ class GpsStatus:
         gps_jamming_indicator_listdict = self.check_jamming(gps_notlanded_indexes)
 
         # process results to display on UI
-        gps_status_dict = {}
-        process_log_review_result = ProcessLogReviewResult(ulog_config=self.ulog_config)
-        
-        gps_status_dict.update(process_log_review_result.display_to_ui(gps_satellites_used_listdict, "disp_gps_satellites_used"))
-        gps_status_dict.update(process_log_review_result.display_to_ui(gps_eph_listdict, "disp_gps_eph"))
-        gps_status_dict.update(process_log_review_result.display_to_ui(gps_jamming_indicator_listdict, "disp_gps_jamming_indicator"))
+        gps_status_dict = {}        
+        gps_status_dict.update(self.process_log_review_result.display_to_ui(gps_satellites_used_listdict, "disp_gps_satellites_used"))
+        gps_status_dict.update(self.process_log_review_result.display_to_ui(gps_eph_listdict, "disp_gps_eph"))
+        gps_status_dict.update(self.process_log_review_result.display_to_ui(gps_jamming_indicator_listdict, "disp_gps_jamming_indicator"))
         gps_status_dict["status"] = len(gps_satellites_used_listdict) == 0 and len(gps_eph_listdict) == 0 and len(gps_jamming_indicator_listdict) == 0
         
         return gps_status_dict

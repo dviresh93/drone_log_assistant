@@ -1,21 +1,17 @@
-from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
-from utils.process_log_review_results import ProcessLogReviewResult
-
 class ManualControlSetpoint: 
-    def __init__(self, *args, **kwargs):
-        self.manual_control_setpoint_dict = kwargs.get("manual_control_setpoint")
-        self.vehicle_status = kwargs.get("vehicle_status")
-        self.hover_ts = kwargs.get("hover_ts")
-        self.in_motion_ts = kwargs.get("in_motion_ts")
-        self.ulog_config = kwargs.get("ulog_config")
-    
-    def manual_control_present(self):
+    def __init__(self, base_module_class):
+        self.hover_ts = base_module_class.hover_ts
+        self.in_motion_ts = base_module_class.vehicle_motion_ts
+        self.ulog_config = base_module_class.ulog_config
+        self.manual_control_setpoint_dict = base_module_class.ulog_dict["manual_control_setpoint"]
+        self.vehicle_status = base_module_class.ulog_dict["vehicle_status"]
+        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts  
+        self.process_log_review_result = base_module_class.process_log_review_result
         
-        vehicle_motion_state_ts = GetVehicleMotionStateTS()
-
+    def manual_control_present(self):
         # get indexs for manual_control_setpoint topic, when the vehicle is hovering  
-        mc_hover_idx = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.manual_control_setpoint_dict["timestamp"], self.hover_ts,"mc ip")
-        mc_motion_idx = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.manual_control_setpoint_dict["timestamp"], self.in_motion_ts,"mc ip")
+        mc_hover_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.manual_control_setpoint_dict["timestamp"], self.hover_ts,"mc ip")
+        mc_motion_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.manual_control_setpoint_dict["timestamp"], self.in_motion_ts,"mc ip")
         
         # get timestamps for the corresponding indexes
         hov_ts=[]
@@ -23,7 +19,7 @@ class ManualControlSetpoint:
             hov_ts.append(self.manual_control_setpoint_dict["timestamp"][idx]/1000000)
         
         # get indexes for vehicle status -  corresponding to manual control setpoints, when the vehicle is hovering 
-        vs_mc_lp_hover_idx = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_status["timestamp"], hov_ts,"mc ip")
+        vs_mc_lp_hover_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_status["timestamp"], hov_ts,"mc ip")
         
         # check if the sticks are centered or not when the drone is hovering in position mode 
         # assumption is that - flights logs input to this tool will always contain sections of hover flight 
@@ -93,15 +89,14 @@ class ManualControlSetpoint:
                 #             manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
         return manual_control_stick_fault_listdict
 
-    def check_manual_control(self):
+    def process_data(self):
         manual_control_status_dict={}
         
         # manual_control_setpoint_hover_listdict, manual_control_setpoint_motion_listdict, manual_control_interval_check_listdict = self.manual_control_present()
         manual_control_setpoint_hover_listdict, manual_control_interval_check_listdict = self.manual_control_present()
-        process_log_review_result = ProcessLogReviewResult(ulog_config=self.ulog_config)
-        
-        manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_setpoint_hover_listdict, "disp_manual_control_at_hover"))
-        manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_interval_check_listdict, "disp_manual_control_setpoint_interval"))
+
+        manual_control_status_dict.update(self.process_log_review_result.display_to_ui(manual_control_setpoint_hover_listdict, "disp_manual_control_at_hover"))
+        manual_control_status_dict.update(self.process_log_review_result.display_to_ui(manual_control_interval_check_listdict, "disp_manual_control_setpoint_interval"))
         
         # -- yet to implement
         # manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_setpoint_motion_listdict, ""))

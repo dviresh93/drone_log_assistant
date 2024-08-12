@@ -1,9 +1,8 @@
 class LoggedMessages:
-
-    def __init__(self, *args, **kwargs):
-        self.ulog_object = kwargs.get("ulog_object")
-        self.ulog_config = kwargs.get("ulog_config")
-    
+    def __init__(self, base_module_class):
+        self.ulog_config = base_module_class.ulog_config
+        self.ulog_object = base_module_class.ulog_object
+        
     def check_errors_in_logged_messages(self): 
         logged_messages = [(m.timestamp, m.log_level_str(), m.message) for m in self.ulog_object.logged_messages]
         display_logged_messages = []
@@ -18,7 +17,7 @@ class LoggedMessages:
         
         return len(display_logged_messages) == 0, display_logged_messages # returns true or false 
 
-    def check_logged_messages(self): 
+    def process_data(self): 
         logged_messages_status_dict = {}
 
         logged_messages_check = None 

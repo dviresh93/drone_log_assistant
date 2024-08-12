@@ -1,12 +1,13 @@
 from utils.process_log_review_results import ProcessLogReviewResult
 
 class cpuLoadStatus:
-    def __init__(self,*args,**kwargs):
-        self.cpuload_dict = kwargs.get("sensor_data")
-        self.vehicle_local_position = kwargs.get("vehicle_local_position")
-        self.vehicle_status = kwargs.get("vehicle_status")
-        self.vehicle_land_detected_dict = kwargs.get("vehicle_land_detected_dict")
-        self.ulog_config = kwargs.get("ulog_config")
+    def __init__(self,base_module_class):
+        self.ulog_config = base_module_class.ulog_config
+        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts
+        self.process_log_review_result = base_module_class.process_log_review_result
+        self.hover_ts = base_module_class.hover_ts
+
+        self.cpuload_dict = base_module_class.ulog_dict["cpuload"] 
     
     def cpuload_check(self): 
         cpuload_listdict=[]
@@ -27,17 +28,15 @@ class cpuLoadStatus:
                 ram_usage_listdict.append(ram_usage_dict)   
         return ram_usage_listdict
     
-    def cpuload_OK(self):
+    def process_data(self):
         cpuload_status = {}
         cpuload_health = None
         
-        process_log_review_result = ProcessLogReviewResult(ulog_config=self.ulog_config)
-
         cpuload_health_listdict = self.cpuload_check()
         ram_health_listdict = self.ram_health_check()
 
-        cpuload_status.update(process_log_review_result.display_to_ui(cpuload_health_listdict, "disp_cpu_load"))
-        cpuload_status.update(process_log_review_result.display_to_ui(ram_health_listdict, "disp_cpu_ram_usage"))
+        cpuload_status.update(self.process_log_review_result.display_to_ui(cpuload_health_listdict, "disp_cpu_load"))
+        cpuload_status.update(self.process_log_review_result.display_to_ui(ram_health_listdict, "disp_cpu_ram_usage"))
         cpuload_status["status"]=len(cpuload_health_listdict)==0 and len(ram_health_listdict)==0 
 
         return cpuload_status 
