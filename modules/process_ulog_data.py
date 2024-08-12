@@ -1,5 +1,6 @@
 from utils.loadConfig import LoadConfig
 from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
+from utils.log_parser_output import logParserOutput 
 
 from modules.sensor_status import SensorStatus
 from modules.battery_status import BatteryStatus
@@ -10,10 +11,14 @@ from modules.parse_logged_messages import LoggedMessages
 from modules.gps_status import GpsStatus
 from modules.cpuload_status import cpuLoadStatus
 
+from .base_module import BaseLogParserModule
+
 class ProcessUlogData:
     def __init__(self,*args, **kwargs):
         self.ulog_file_object=kwargs.get("ulog_file_object")
         self.ulog_config = LoadConfig(ulog_file_object=self.ulog_file_object)
+        self.hover_ts = None
+        self.vehicle_motion_ts = None
 
     def _ulog_to_dict(self, ulog_file_object, drone_type): 
         data_dict = {}
@@ -48,107 +53,76 @@ class ProcessUlogData:
 
         return data_dict
 
-    def _process_ulog_data(self):
-        if self.ulog_config.drone_type is None:    
-            msg_dict={}
-            msg_dict["status"] = False
-            msg_dict["value_status"] = False
+    def _log_ok(self, err_check): 
+        if err_check=="drone_type":
+            if self.ulog_config.drone_type is None:    
+                msg_dict["status"] = False
+                msg_dict["value_status"] = False
+                msg_dict["value"] = {"Invalid fw":"Please check if drone is on acceptable firmware"}
 
-            msg_dict["value"] = {
-                "Invalid fw":"Please check if drone is on acceptable firmware"
-            }
+                return [{"key": "Error: Unknown Firmware", "value": msg_dict}]
         
-            return [
-                {"key": "Error: Unknown Fimmware", "value": msg_dict}
-            ]
+        elif err_check=="hover_ts_present":
+            if len(self.hover_ts) == 0: # log needs to contain both hover and fast forwards flights  
+                msg_dict["status"] = False
+                msg_dict["value_status"] = False
+                msg_dict["value"] = {"No hover timestamps preset":"Please upload log that contains some sections of hover flight"}
+            
+                return [{"key": "Error: Invalid flight log", "value": msg_dict}]
+
+    def _process_ulog(self, ulog_data_dict): 
+        base_log_parser_module = BaseLogParserModule(
+            ulog_config=self.ulog_config, 
+            ulog_object = self.ulog_file_object, 
+            hover_ts = self.hover_ts,
+            vehicle_motion_ts = self.vehicle_motion_ts, 
+            ulog_dict = ulog_data_dict 
+        )
+
+        check_firmware_status_instance = FirmwareInfo(base_log_parser_module)
+        battery_status_instance = BatteryStatus(base_log_parser_module)        
+        manual_control_setpoints_instance = ManualControlSetpoint(base_log_parser_module)
+        gps_status_instance = GpsStatus(base_log_parser_module)
+        actuator_status_instance = ActuatorStatus(base_log_parser_module)
+        sensor_status_instance = SensorStatus(base_log_parser_module)
+        cpu_load_instance = cpuLoadStatus(base_log_parser_module)
+        logged_messages = LoggedMessages(base_log_parser_module)
+
+        results = [
+            {"key": "Validate FW version", "value": check_firmware_status_instance.process_data()},
+            {"key": "Validate logged messages", "value": logged_messages.process_data()},
+            {"key": "RAW sensor values (Accel and Gyro)", "value": sensor_status_instance.process_data()},
+            {"key": "GPS status", "value": gps_status_instance.process_data()},
+            {"key": "Actuator readings", "value": actuator_status_instance.process_data()},
+            {"key": "Cpu and RAM Status", "value": cpu_load_instance.process_data()},
+            {"key": "Manual control setpoint status", "value": manual_control_setpoints_instance.process_data()},
+            {"key": "Battery status", "value": battery_status_instance.process_data()},
+        ]
+        return results
+
+    def _process_ulog_data(self):
+
+        ulog_err = self._log_ok("drone_type") # check if the drone type is valid
+        if ulog_err: 
+            return ulog_err
         
-        ulg_data_dict = self._ulog_to_dict(self.ulog_file_object, self.ulog_config.drone_type)
+        ulog_data_dict = self._ulog_to_dict(self.ulog_file_object, self.ulog_config.drone_type)
         vehicle_motion_state_ts = GetVehicleMotionStateTS(
-            vehicle_local_position=ulg_data_dict['vehicle_local_position'],
-            vehicle_land_detected=ulg_data_dict["vehicle_land_detected"],
-            manual_control_setpoint=ulg_data_dict['manual_control_setpoint'],
+            vehicle_local_position=ulog_data_dict['vehicle_local_position'],
+            vehicle_land_detected=ulog_data_dict["vehicle_land_detected"],
+            manual_control_setpoint=ulog_data_dict['manual_control_setpoint'],
             ulog_config=self.ulog_config
         )
         
-        if len(vehicle_motion_state_ts.get_hover_ts()) == 0:  
-            msg_dict={}
-            msg_dict["status"] = False
-            msg_dict["value_status"] = False
-
-            msg_dict["value"] = {
-                "No hover timestamps preset":"Please upload log that contains some sections of hover flight"
-            }
-        
-            return [
-                {"key": "Error: Invalid flight log", "value": msg_dict}
-            ]
-        else: 
-            check_firmware_status_instance = FirmwareInfo(ulog_config=self.ulog_config)
-
-            battery_status_instance = BatteryStatus(
-                bat0_data=ulg_data_dict['battery_status_0'],
-                bat1_data=ulg_data_dict['battery_status_1'],
-                hover_ts=vehicle_motion_state_ts.get_hover_ts(),
-                vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
-                ulog_config=self.ulog_config
-            )
-
-            manual_control_setpoints_instance = ManualControlSetpoint(
-                manual_control_setpoint=ulg_data_dict['manual_control_setpoint'],
-                vehicle_local_position=ulg_data_dict['vehicle_local_position'], 
-                vehicle_status = ulg_data_dict['vehicle_status'], 
-                vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
-                ulog_config=self.ulog_config
-            )
-
-            gps_status_instance = GpsStatus(
-                data=ulg_data_dict['vehicle_gps_position'],
-                vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
-                ulog_config=self.ulog_config
-            )
-
-            actuator_status_instance = ActuatorStatus(
-                actuator0_output_dict=ulg_data_dict['actuator_outputs_0'],
-                actuator1_output_dict=ulg_data_dict['actuator_outputs_1'],
-                actuator_controls0_dict=ulg_data_dict['actuator_controls_0'],
-                vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
-                vehicle_status=ulg_data_dict['vehicle_status'],
-                hover_ts=vehicle_motion_state_ts.get_hover_ts(),
-                ulog_config=self.ulog_config
-            )
+        self.hover_ts, self.vehicle_motion_ts = vehicle_motion_state_ts.get_motion_ts()
             
-            sensor_status_instance = SensorStatus(
-                sensor_data=ulg_data_dict['sensor_combined'],
-                hover_ts=vehicle_motion_state_ts.get_hover_ts(),
-                fastforward_ts=vehicle_motion_state_ts.get_fast_forward_flight_ts(),
-                ulog_config=self.ulog_config
-            )
+        ulog_err = self._log_ok("hover_ts_present") # check if hover ts present 
+        if ulog_err: 
+            return ulog_err
+        
+        results = self._process_ulog(ulog_data_dict)
 
-            cpu_load_instance = cpuLoadStatus(
-                sensor_data=ulg_data_dict['cpuload'],
-                vehicle_status=ulg_data_dict['vehicle_status'],
-                vehicle_land_detected_dict = ulg_data_dict['vehicle_land_detected'],
-                vehicle_local_position=ulg_data_dict['vehicle_local_position'], 
-                ulog_config=self.ulog_config
-            )
-
-            logged_messages = LoggedMessages(
-                ulog_object = self.ulog_file_object,
-                ulog_config=self.ulog_config
-            )
-
-            results = [
-                {"key": "Validate FW version", "value": check_firmware_status_instance.fw_ok()},
-                {"key": "Validate logged messages", "value": logged_messages.check_logged_messages()},
-                {"key": "RAW sensor values (Accel and Gyro)", "value": sensor_status_instance.accel_gyro_check()},
-                {"key": "GPS status", "value": gps_status_instance.gps_ok()},
-                {"key": "Actuator readings", "value": actuator_status_instance.check_actuator_outputs()},
-                {"key": "Cpu and RAM Status", "value": cpu_load_instance.cpuload_OK()},
-                {"key": "Manual control setpoint status", "value": manual_control_setpoints_instance.check_manual_control()},
-                {"key": "Battery status", "value": battery_status_instance.batteries_ok()},
-            ]
-
-            return results
+        return results
 
     def get_results(self): 
             return self._process_ulog_data()

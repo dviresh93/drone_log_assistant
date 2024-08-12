@@ -1,132 +1,88 @@
-from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
-
-class BatteryStatus: 
-    def __init__(self, *args, **kwargs):
-        self.bat0_dict = kwargs.get('bat0_data')
-        self.bat1_dict = kwargs.get('bat1_data')
-        self.hover_ts = kwargs.get('hover_ts')
-        self.ulog_config = kwargs.get('ulog_config')
-        self.vehicle_land_detected_dict = kwargs.get('vehicle_land_detected_dict')
+class BatteryStatus(): 
+    def __init__(self, base_module_class):
+        self.bat0_dict = base_module_class.ulog_dict["battery_status_0"]
+        self.bat1_dict = base_module_class.ulog_dict["battery_status_0"]
+        self.hover_ts = base_module_class.hover_ts
+        self.ulog_config = base_module_class.ulog_config
+        self.vehicle_land_detected_dict = base_module_class.ulog_dict["vehicle_land_detected"]
+        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts  
+        self.process_log_review_result = base_module_class.process_log_review_result
         self.bat_status_dict = {}
     
     def check_voltage(self, bat0_dict, bat1_dict): 
-        fault_count = [0,0]
-        voltage_dict = {}
+        bat0_voltage_check_listdict = []
+        bat1_voltage_check_listdict = []
 
-        vehicle_not_landed_ts = []
-        vehicle_not_landed_and_hovering_ts = []
-
-        vehicle_motion_state_ts = GetVehicleMotionStateTS()
-        bat0_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts,"battery")
-        bat1_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts, "battery")
+        # vehicle_motion_state_ts = GetVehicleMotionStateTS()
+        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts,"battery")
+        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts, "battery")
+        
         for index in bat0_not_landed_and_hovering_ts_indexes:  
             if self.bat0_dict['voltage_v'][index] == 0: 
-                fault_count[0] += 1
+                tmp_dict={}
+                tmp_dict[self.bat0_dict['timestamp'][index]] = self.bat0_dict['voltage_v'][index]
+                bat0_voltage_check_listdict.append(tmp_dict)
 
         for index in bat1_not_landed_and_hovering_ts_indexes: 
             if self.bat1_dict['voltage_v'][index] == 0:
-                fault_count[1] += 1
+                tmp_dict={}
+                tmp_dict[self.bat1_dict['timestamp'][index]] = self.bat1_dict['voltage_v'][index]
+                bat1_voltage_check_listdict.append(tmp_dict)
 
-        if fault_count[0] == 0: 
-            voltage_dict["bat0_status"] = True
-        else:
-            voltage_dict["bat0_status"] = False
-
-        if fault_count[1] == 0: 
-            voltage_dict["bat1_status"] = True
-        else:
-            voltage_dict["bat1_status"] = False
-        
-        voltage_dict["bat0_voltage_min_max"] = [min(self.bat0_dict['voltage_v']), max(self.bat0_dict['voltage_v'])]
-        voltage_dict["bat1_voltage_min_max"] = [min(self.bat1_dict['voltage_v']), max(self.bat1_dict['voltage_v'])]
-
-        return voltage_dict
+        return bat0_voltage_check_listdict, bat1_voltage_check_listdict
     
     def check_current(self, bat0_dict, bat1_dict): 
-        fault_count = [0,0]
-        current_dict = {}
-
-        vehicle_not_landed_ts = []
-        vehicle_not_landed_and_hovering_ts = []
-        
-        vehicle_motion_state_ts = GetVehicleMotionStateTS()
-        bat0_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts, "battery")
-        bat1_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts, "battery")
+        bat0_current_check_listdict=[]
+        bat1_current_check_listdict=[]
+ 
+        # vehicle_motion_state_ts = GetVehicleMotionStateTS()
+        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts, "battery")
+        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts, "battery")
 
         for index in bat0_not_landed_and_hovering_ts_indexes: 
             if self.bat0_dict['current_a'][index] == 0: 
-                fault_count[0] += 1
-            
+                tmp_dict={}
+                tmp_dict[self.bat0_dict['timestamp'][index]]=self.bat0_dict['current_a'][index]
+                bat0_current_check_listdict.append(tmp_dict)
+
         for index in bat1_not_landed_and_hovering_ts_indexes:
             if self.bat1_dict['current_a'][index] == 0: 
-                fault_count[1] += 1
+                tmp_dict={}
+                tmp_dict[self.bat1_dict['timestamp'][index]]=self.bat1_dict['current_a'][index]
+                bat1_current_check_listdict.append(tmp_dict)
 
-        # this will always fail because current sensor is not present on both the battery
-        # TODO find a better way to handle this case
-        if fault_count[0] == 0: 
-            current_dict["bat0_status"] = True
-        else:
-            current_dict["bat0_status"] = False
-
-        if fault_count[1] == 0: 
-            current_dict["bat1_status"] = True
-        else:
-            current_dict["bat1_status"] = False
-
-        current_dict["bat0_current_min_max"] = [min(self.bat0_dict['current_a']), max(self.bat0_dict['current_a'])]
-        current_dict["bat1_current_min_max"] = [min(self.bat1_dict['current_a']), max(self.bat1_dict['current_a'])]
-        
-        return current_dict
+        return bat0_current_check_listdict, bat1_current_check_listdict
     
     def check_soc(self, bat0_dict, bat1_dict): 
-        fault_count = [0,0]
-        soc_dict = {}
-
-        vehicle_not_landed_ts = []
-        vehicle_not_landed_and_hovering_ts = []
+        bat0_soc_check_listdict=[]
+        bat1_soc_check_listdict=[]
         
-        vehicle_motion_state_ts = GetVehicleMotionStateTS()
-        bat0_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts, "battery")
-        bat1_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts, "battery")
+        # vehicle_motion_state_ts = GetVehicleMotionStateTS()
+        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts, "battery")
+        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts, "battery")
 
         for index in bat0_not_landed_and_hovering_ts_indexes: 
             if self.bat0_dict['remaining'][index] == 0: 
-                fault_count[0] += 1
-
+                tmp_dict={}
+                tmp_dict[self.bat0_dict['timestamp'][index]]=self.bat0_dict['remaining'][index]
+                bat0_soc_check_listdict.append(tmp_dict)
         for index in bat1_not_landed_and_hovering_ts_indexes: 
             if self.bat1_dict['remaining'][index] == 0:  
-                fault_count[1] += 1
+                tmp_dict={}
+                tmp_dict[self.bat1_dict['timestamp'][index]]=self.bat1_dict['remaining'][index]
+                bat1_soc_check_listdict.append(tmp_dict)
 
-        if fault_count[0] == 0:
-            soc_dict["bat0_status"] = True
-        else:
-            soc_dict["bat0_status"] = False
-        
-        if fault_count[1] == 0:
-            soc_dict["bat1_status"] = True
-        else:
-            soc_dict["bat1_status"] = False
-
-        return soc_dict
+        return bat0_soc_check_listdict, bat1_soc_check_listdict
 
     def check_current_at_hover(self, bat0_dict, bat1_dict): 
-        # I am going to keep it this way because only of the battery have current sensosr on them
-        # so with this, I am checking if any of the battery is good, I say true, else false
-        # TODO need to a comeup with a better implementation for this
-        bat0_fault_count = 0
-        bat1_fault_count = 0
-        current_at_hover = {}
+        bat0_current_check_hover_listdict=[]
+        bat1_current_check_hover_listdict=[]
+        bat0_current_sum=0
+        bat1_current_sum=0
 
-
-        vehicle_not_landed_ts = []
-        vehicle_not_landed_and_hovering_ts = []
-
-        bat0_current_sum = 0
-        bat1_current_sum = 0
-
-        vehicle_motion_state_ts = GetVehicleMotionStateTS()        
-        bat0_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts, "battery")
-        bat1_not_landed_and_hovering_ts_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts, "battery")
+        # vehicle_motion_state_ts = GetVehicleMotionStateTS()        
+        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts, "battery")
+        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts, "battery")
 
         for index in bat0_not_landed_and_hovering_ts_indexes: 
             bat0_current_sum+=self.bat0_dict["current_a"][index]
@@ -139,72 +95,61 @@ class BatteryStatus:
 
         if bat0_current_mean_hover < self.ulog_config.get_threshold("battery_current_hover")[0]  or \
             bat0_current_mean_hover > self.ulog_config.get_threshold("battery_current_hover")[1]:
-            current_at_hover["bat0_status"] = False
-        else: 
-            current_at_hover["bat0_status"] = True
+            tmp_dict={}
+            tmp_dict[99999999]=bat0_current_mean_hover
+            bat0_current_check_hover_listdict.append(tmp_dict)
 
         if bat1_current_mean_hover < self.ulog_config.get_threshold("battery_current_hover")[0] or \
             bat1_current_mean_hover > self.ulog_config.get_threshold("battery_current_hover")[1]:
-            current_at_hover["bat1_status"] = False
-        else: 
-            current_at_hover["bat1_status"] = True
+            tmp_dict={}
+            tmp_dict[99999999]=bat1_current_mean_hover
+            bat1_current_check_hover_listdict.append(tmp_dict)
         
-        return current_at_hover
+        return bat0_current_check_hover_listdict, bat1_current_check_hover_listdict
 
     def check_5v(self, bat0_dict, bat1_dict): 
         # TODO: still need to implement this, need to check how is this done in auterion suite
         return False, False
 
-    def batteries_ok(self):
+    def process_data(self):
         # check voltage data 
         # check 5v data > 4.65
         # current at hover 30 - 50 A
-        current_at_hover_ok = False
-        voltage_dict = self.check_voltage(self.bat0_dict,self.bat1_dict)
-        current_dict = self.check_current(self.bat0_dict,self.bat1_dict)
-        current_at_hover_dict = self.check_current_at_hover(self.bat0_dict,self.bat1_dict)
         
-        soc_dict = self.check_soc(self.bat0_dict,self.bat1_dict)
+        bat0_voltage_check_listdict, bat1_voltage_check_listdict = self.check_voltage(self.bat0_dict,self.bat1_dict)
+        bat0_current_check_listdict, bat1_current_check_listdict = self.check_current(self.bat0_dict,self.bat1_dict)
+        bat0_current_at_hover_check_listdict, bat1_current_at_hover_check_listdict = self.check_current_at_hover(self.bat0_dict,self.bat1_dict)
+        bat0_soc_check_listdict, bat1_soc_check_listdict, = self.check_soc(self.bat0_dict,self.bat1_dict)
+        
+        bat_status_dict={}
+        # process_log_review_result = ProcessLogReviewResult(ulog_config=self.ulog_config)
 
-        battery_count = 0
-        if soc_dict['bat0_status'] and soc_dict['bat1_status']: 
-            battery_count = 2
-        elif (not soc_dict['bat0_status'] and soc_dict['bat1_status']) or \
-            (soc_dict['bat0_status'] and not soc_dict['bat1_status']): 
-                battery_count = 1
-                
-        # Intermediate variables for clarity
-        soc_ok = battery_count == self.ulog_config.get_threshold("battery_count")
-        voltage_ok = voltage_dict["bat0_status"] and voltage_dict["bat1_status"]
-        current_ok = current_dict["bat0_status"] and current_dict["bat1_status"]
-        if self.ulog_config.drone_type == "altax": 
-            current_at_hover_ok = current_at_hover_dict["bat0_status"] or current_at_hover_dict["bat1_status"]
-        elif self.ulog_config.drone_type == "astro": 
-            current_at_hover_ok = current_at_hover_dict["bat0_status"] and current_at_hover_dict["bat1_status"]
+        if self.ulog_config.drone_type == "altax":
+            if len(bat0_current_check_listdict)==0: 
+                bat_status_dict.update(self.process_log_review_result.display_to_ui(bat1_voltage_check_listdict, "disp_battery_voltage_v"))
+                bat_status_dict.update(self.process_log_review_result.display_to_ui(bat1_current_check_listdict, "disp_battery_current_a"))
+                bat_status_dict.update(self.process_log_review_result.display_to_ui(bat1_current_at_hover_check_listdict, "disp_battery_current_hover"))
+                bat_status_dict.update(self.process_log_review_result.display_to_ui(bat1_soc_check_listdict, "disp_battery_remaining"))
+                bat_status_dict["status"] = len(bat1_voltage_check_listdict)==0 or len(bat1_current_check_listdict)==0 or len(bat1_current_at_hover_check_listdict)==0 or len(bat1_soc_check_listdict)==0
+            elif len(bat1_current_check_listdict)==0: 
+                bat_status_dict.update(self.process_log_review_result.display_to_ui(bat0_voltage_check_listdict, "disp_battery_voltage_v"))
+                bat_status_dict.update(self.process_log_review_result.display_to_ui(bat0_current_check_listdict, "disp_battery_current_a"))
+                bat_status_dict.update(self.process_log_review_result.display_to_ui(bat0_current_at_hover_check_listdict, "disp_battery_current_hover"))
+                bat_status_dict.update(self.process_log_review_result.display_to_ui(bat0_soc_check_listdict, "disp_battery_remaining"))
+                bat_status_dict["status"] = len(bat0_voltage_check_listdict)==0 or len(bat0_current_check_listdict)==0 or len(bat0_current_at_hover_check_listdict)==0 or len(bat0_soc_check_listdict)==0
 
-        # Combine all conditions into the final status
-        self.bat_status_dict["status"] = (
-            voltage_ok and
-            current_ok and
-            soc_ok and
-            current_at_hover_ok
-        )
+        elif self.ulog_config.drone_type == "astro":
 
-        self.bat_status_dict["value_status"] = {
-            "Batteries voltages present" : voltage_ok,
-            "Batteries current present": current_ok, 
-            "Batteries SOC present" : soc_ok, 
-            "Batteries current check at hover" : current_at_hover_ok
-        }
+            combined_voltage_check_listdict = bat0_voltage_check_listdict + bat1_voltage_check_listdict 
+            combined_current_check_listdict = bat0_current_check_listdict + bat1_current_check_listdict 
+            combined_current_at_hover_check_listdict = bat0_current_at_hover_check_listdict + bat1_current_at_hover_check_listdict
+            combined_soc_check_listdict = bat0_soc_check_listdict + bat1_soc_check_listdict
 
-        self.bat_status_dict["value"] = {
-            "Batteries voltages present" : voltage_ok,
-            "Batteries current present": current_ok, 
-            "Batteries SOC present" : soc_ok, 
-            "Batteries current check at hover" : current_at_hover_ok
-        }
+            bat_status_dict.update(self.process_log_review_result.display_to_ui(combined_voltage_check_listdict, "disp_battery_voltage_v"))
+            
+            bat_status_dict.update(self.process_log_review_result.display_to_ui(combined_current_check_listdict, "disp_battery_current_a"))
+            bat_status_dict.update(self.process_log_review_result.display_to_ui(combined_current_at_hover_check_listdict, "disp_battery_current_hover"))
+            bat_status_dict.update(self.process_log_review_result.display_to_ui(combined_soc_check_listdict,"disp_battery_remaining"))
+            bat_status_dict["status"] = len(combined_voltage_check_listdict)==0 or len(combined_current_check_listdict)==0 or len(combined_current_at_hover_check_listdict)==0 or len(combined_soc_check_listdict)==0
 
-        #TODO: need to understand how is this computed in auterion suite
-        # self.bat_status_dict["both_battery_5v_greater_than_4.65"] = self.check_5v(self.bat0_dict,self.bat1_dict)
-
-        return self.bat_status_dict
+        return bat_status_dict

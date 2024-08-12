@@ -14,7 +14,7 @@ class ProcessLogReviewResult:
 
     def _usec_to_min(self, dictarr): 
         processed_dict = {}
-        for dict_val in dictarr: 
+        for dict_val in dictarr:
             for key, value in dict_val.items():
                 # Convert microseconds to total seconds
                 total_seconds = int(key) / 1_000_000  # Ensure key is int
@@ -24,7 +24,7 @@ class ProcessLogReviewResult:
                 
                 # Format as minutes.seconds.milliseconds
                 key_formatted = f"{minutes}.{seconds:02d}.{milliseconds:03d}"
-                processed_dict[key_formatted] = int(value)  # Ensure value is int
+                processed_dict[key_formatted] = value  # Ensure value is int
         return processed_dict 
 
     def _get_min_max(self, listdict):
@@ -51,8 +51,7 @@ class ProcessLogReviewResult:
         
     def display_to_ui(self, listdict, key):
         display_key_map = self._load_firmware_db()
-        display_key = str(display_key_map.get(key)) + " (" + str(self.ulog_config.get_threshold(key)) + ")"
-        
+        display_key = str(display_key_map.get(key)) +" | " + str(self.ulog_config.get_threshold(key))
         # Initialize the dictionary if it doesn't exist
         if "value_status" not in self.dict_to_display:
             self.dict_to_display["value_status"] = {}

@@ -5,14 +5,15 @@ from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
 from utils.process_log_review_results import ProcessLogReviewResult
 
 class ActuatorStatus: 
-    def __init__(self, *args, **kwargs):
-        self.actuator_output_main_dict = kwargs.get('actuator0_output_dict')
-        self.actuator_controls0_dict = kwargs.get('actuator_controls0_dict')
-        self.vehicle_status_dict=kwargs.get("vehicle_status")
-        self.hover_ts = kwargs.get("hover_ts")
-        self.ulog_config = kwargs.get("ulog_config")
-        self.params_from_log=kwargs.get("params_from_log")
-    
+    def __init__(self, base_module_class):
+        self.ulog_config = base_module_class.ulog_config
+        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts
+        self.process_log_review_result = base_module_class.process_log_review_result
+        self.hover_ts = base_module_class.hover_ts
+        self.actuator_output_main_dict = base_module_class.ulog_dict['actuator_outputs_0']
+        self.actuator_controls0_dict = base_module_class.ulog_dict['actuator_controls_0']
+        self.vehicle_status_dict=base_module_class.ulog_dict["vehicle_status"]
+
     def actuator_thrust_hover_check(self): 
         hover_check_listdict=[]
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
@@ -45,7 +46,7 @@ class ActuatorStatus:
             if self.vehicle_status_dict["arming_state"][index] == 2 and counter > 0: 
                 armed_ts.append(self.vehicle_status_dict["timestamp"][index]/1000000)
                 counter-=1
-        closest_timestamps_arming_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], armed_ts, "actuator")
+        closest_timestamps_arming_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], armed_ts, "actuator")
         ts_index_first_armed = closest_timestamps_arming_indexes[0]
         
         if self.ulog_config.drone_type == "altax": 

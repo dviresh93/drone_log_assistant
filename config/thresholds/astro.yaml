@@ -1,21 +1,23 @@
-fw_version: ["v1.5.18", "v1.6.14"]
-fastfwd_flight_vel : [-10, 10]
-hover_flight_vel: [-0.2, 0.2]
-hover_flight_min_alt: -2
+# Firmware versions
+fw_version: &fw_version ["v1.5.18", "v1.6.14"]
 
-# manual control setpoints threshold
-manual_control_stick_center_x : [-0.1, 0.2]
-manual_control_stick_center_y : [-0.1, 0.2]
-manual_control_stick_center_z : [0.45, 0.55]
-manual_control_timeinverval_diff : 0.5 # in seconds 
+# Flight velocity thresholds
+fastfwd_flight_vel: &fastfwd_flight_vel [-10, 10]
+hover_flight_vel: &hover_flight_vel [-0.2, 0.2]
+hover_flight_min_alt: &hover_flight_min_alt [-2]
 
+# Manual control setpoints thresholds
+manual_control_stick_center_x: &manual_control_stick_center_x [-0.1, 0.2]
+manual_control_stick_center_y: &manual_control_stick_center_y [-0.1, 0.2]
+manual_control_stick_center_z: &manual_control_stick_center_z [0.45, 0.55]
+manual_control_timeinverval_diff: &manual_control_timeinverval_diff [0.5] # in seconds
 
 # Gyro noise thresholds
-gyro_noise_hover: [-30, 30]
+gyro_noise_hover: &gyro_noise_hover [-30, 30]
 
 # Accelerometer noise thresholds
-accel_noise_hover: [-25, 25]
-accel_noise_fastforward: [-100, 100]
+accel_noise_hover: &accel_noise_hover [-25, 25]
+accel_noise_fastforward: &accel_noise_fastforward [-100, 100]
 
 # GPS thresholds
 gps_satellites_used: 18
@@ -23,15 +25,54 @@ gps_jamming_indicator: [20]
 gps_fix: 3
 gps_eph: 0.5
 
-cpu_max_load: 78 # percentage
-ram_max_usage: 72 # percentage
+# CPU thresholds
+cpu_load: &cpu_load 78 # percentage
+cpu_ram_usage: &cpu_ram_usage 72 # percentage
 
-actuator_thrust_hover: [0.3, 0.6]
-actuator_aux_main_start_astro: [1078, 1080]
+# Actuator thresholds
+actuator_thrust_hover: &actuator_thrust_hover [0.3, 0.6]
+actuator_aux_main_start_astro: &actuator_aux_main_start_astro [1078, 1080]
+actuator_yaw_outputs_mean_at_hover: &actuator_yaw_outputs_mean_at_hover 0.5
 # TODO: get value for this, actuator_aux_main_start_dji_noiesc
 
-battery_count: 2
-# battery_current_hover: [16, 18] # with test mass
-battery_current_hover: [12, 18]
+# Battery thresholds
+battery_count: &battery_count 2
+battery_current_hover: &battery_current_hover [12, 18]
 
-known_error_messages: ["com.auterion.video2ros.add-file"]
+# Known error messages
+known_error_messages: &known_error_messages ["com.auterion.video2ros.add-file"]
+
+# -- following thresholds will be displayed on the UX
+
+# GPS display thresholds
+disp_gps_satellites_used: ["sat count:", *gps_satellites_used]
+disp_gps_eph: ["accuracy:", *gps_eph]
+disp_gps_jamming_indicator: ["indicator:", *gps_jamming_indicator]
+disp_gps_fix: ["fix:", *gps_fix]
+
+# Battery display thresholds
+disp_battery_voltage_v: ["bool"]
+disp_battery_current_a: ["bool"]
+disp_battery_remaining: ["bool"]
+disp_battery_current_hover: ["in a:", *battery_current_hover]
+
+# Firmware display thresholds
+disp_fw_version: [*fw_version]
+
+# CPU display thresholds
+disp_cpu_load: ["%", *cpu_load]
+disp_cpu_ram_usage: ["%", *cpu_ram_usage]
+
+# Manual control display thresholds
+disp_manual_control_at_hover: ["x,y centered:", *manual_control_stick_center_x, "z centered:", *manual_control_stick_center_z]
+disp_manual_control_setpoint_interval: ["ts interval diff:", *manual_control_timeinverval_diff]
+
+# Sensors status display thresholds
+disp_accel_noise_data_hover: [*accel_noise_hover]
+disp_gyro_noise_data_hover: [*gyro_noise_hover]
+disp_accel_noise_data_fastforward: [*accel_noise_fastforward]
+
+# Actuator display thresholds
+disp_actuator_thrust_hover: [*actuator_thrust_hover]
+disp_actuator_yaw_outputs_mean_at_hover: [*actuator_yaw_outputs_mean_at_hover]
+disp_actuator_aux_main_start_value: [*actuator_aux_main_start_astro]
