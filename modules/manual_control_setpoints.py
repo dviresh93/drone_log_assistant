@@ -88,15 +88,15 @@ class ManualControlSetpoint:
                 #             manual_control_stick_fault_dict[self.manual_control_setpoint_dict["timestamp"][index]] = [self.manual_control_setpoint_dict["x"][index], self.manual_control_setpoint_dict["y"][index], self.manual_control_setpoint_dict["z"][index], self.manual_control_setpoint_dict["r"][index]]
                 #             manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
         return manual_control_stick_fault_listdict
-
+    
     def process_data(self):
         manual_control_status_dict={}
         
         # manual_control_setpoint_hover_listdict, manual_control_setpoint_motion_listdict, manual_control_interval_check_listdict = self.manual_control_present()
         manual_control_setpoint_hover_listdict, manual_control_interval_check_listdict = self.manual_control_present()
 
-        manual_control_status_dict.update(self.process_log_review_result.display_to_ui(manual_control_setpoint_hover_listdict, "disp_manual_control_at_hover"))
-        manual_control_status_dict.update(self.process_log_review_result.display_to_ui(manual_control_interval_check_listdict, "disp_manual_control_setpoint_interval"))
+        manual_control_status_dict = self.process_log_review_result.display_to_ui(manual_control_setpoint_hover_listdict, "disp_manual_control_at_hover", manual_control_status_dict)
+        manual_control_status_dict = self.process_log_review_result.display_to_ui(manual_control_interval_check_listdict, "disp_manual_control_setpoint_interval", manual_control_status_dict)
         
         # -- yet to implement
         # manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_setpoint_motion_listdict, ""))

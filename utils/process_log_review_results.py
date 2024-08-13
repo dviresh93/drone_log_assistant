@@ -3,9 +3,7 @@ import yaml
 class ProcessLogReviewResult: 
     def __init__(self, *args, **kwargs):
         self.ulog_config = kwargs.get("ulog_config")
-        self.dict_to_display = {}
-        self.dict_to_display["value_status"] = {}
-        self.dict_to_display["value"] = {}
+        
 
     def _load_firmware_db(self):
         file_location = f"config/display_key_map.yaml"
@@ -49,17 +47,18 @@ class ProcessLogReviewResult:
             "max": {"value": int(max_value), "ts": max_ts_formatted}
         }
         
-    def display_to_ui(self, listdict, key):
+    def display_to_ui(self, listdict, key, dict_to_display):
+
         display_key_map = self._load_firmware_db()
         display_key = str(display_key_map.get(key)) +" | " + str(self.ulog_config.get_threshold(key))
         # Initialize the dictionary if it doesn't exist
-        if "value_status" not in self.dict_to_display:
-            self.dict_to_display["value_status"] = {}
-        if "value" not in self.dict_to_display:
-            self.dict_to_display["value"] = {}
+        if "value_status" not in dict_to_display:
+            dict_to_display["value_status"] = {}
+        if "value" not in dict_to_display:
+            dict_to_display["value"] = {}
 
         # Append or update the value_status
-        self.dict_to_display["value_status"][display_key] = len(listdict) == 0
+        dict_to_display["value_status"].update({display_key : len(listdict) == 0})
         
         # Aggregate values
         aggregated_values = []
@@ -71,8 +70,8 @@ class ProcessLogReviewResult:
         # Format aggregated values into a more readable format
         if aggregated_values:
             formatted_values = "\n".join(aggregated_values)
-            self.dict_to_display["value"][display_key] = formatted_values
+            dict_to_display["value"].update({display_key : formatted_values})
         else: 
-            self.dict_to_display["value"][display_key] = "values are within the thresholds"
+            dict_to_display["value"].update({display_key : "values are within the thresholds"})
         
-        return self.dict_to_display
+        return dict_to_display

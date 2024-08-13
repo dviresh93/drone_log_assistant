@@ -63,9 +63,9 @@ class GpsStatus:
 
         # process results to display on UI
         gps_status_dict = {}        
-        gps_status_dict.update(self.process_log_review_result.display_to_ui(gps_satellites_used_listdict, "disp_gps_satellites_used"))
-        gps_status_dict.update(self.process_log_review_result.display_to_ui(gps_eph_listdict, "disp_gps_eph"))
-        gps_status_dict.update(self.process_log_review_result.display_to_ui(gps_jamming_indicator_listdict, "disp_gps_jamming_indicator"))
+        gps_status_dict = self.process_log_review_result.display_to_ui(gps_satellites_used_listdict, "disp_gps_satellites_used", gps_status_dict)
+        gps_status_dict = self.process_log_review_result.display_to_ui(gps_eph_listdict, "disp_gps_eph", gps_status_dict)
+        gps_status_dict = self.process_log_review_result.display_to_ui(gps_jamming_indicator_listdict, "disp_gps_jamming_indicator", gps_status_dict)
         gps_status_dict["status"] = len(gps_satellites_used_listdict) == 0 and len(gps_eph_listdict) == 0 and len(gps_jamming_indicator_listdict) == 0
         
         return gps_status_dict

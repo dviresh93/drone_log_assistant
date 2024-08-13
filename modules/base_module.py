@@ -12,6 +12,6 @@ class BaseLogParserModule:
         self.vehicle_motion_state_ts = GetVehicleMotionStateTS()  # Make it an attribute
         self.log_output=[]
     
-    def process_data(): 
-        pass 
+    # def process_data(): 
+    #     pass 
 

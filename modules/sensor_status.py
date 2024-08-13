@@ -81,7 +81,7 @@ class SensorStatus:
                         gyro_fault_z_hover_listdict.append(tmp_dict)
 
         return accel_fault_x_hover_listdict, accel_fault_y_hover_listdict, accel_fault_z_hover_listdict, gyro_fault_x_hover_listdict, gyro_fault_y_hover_listdict, gyro_fault_z_hover_listdict        
-
+    
     def process_data(self): 
         hover_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.hover_ts, "sensor status")
         fastforward_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.fastforward_ts_arr, "sensor status")
@@ -95,9 +95,9 @@ class SensorStatus:
         combined_gyro_hover = gyro_fault_x_hover_listdict + gyro_fault_y_hover_listdict + gyro_fault_z_hover_listdict
         combined_accel_ff = accel_fault_x_ff_listdict + accel_fault_y_ff_listdict + accel_fault_z_ff_listdict
 
-        sensor_status_dict.update(self.process_log_review_result.display_to_ui(combined_accel_hover, "disp_accel_noise_data_hover"))
-        sensor_status_dict.update(self.process_log_review_result.display_to_ui(combined_gyro_hover, "disp_gyro_noise_data_hover"))
-        sensor_status_dict.update(self.process_log_review_result.display_to_ui(combined_accel_ff, "disp_accel_noise_data_fastforward"))
+        sensor_status_dict = self.process_log_review_result.display_to_ui(combined_accel_hover, "disp_accel_noise_data_hover", sensor_status_dict)
+        sensor_status_dict = self.process_log_review_result.display_to_ui(combined_gyro_hover, "disp_gyro_noise_data_hover", sensor_status_dict)
+        sensor_status_dict = self.process_log_review_result.display_to_ui(combined_accel_ff, "disp_accel_noise_data_fastforward",sensor_status_dict)
         sensor_status_dict["status"] = len(combined_accel_hover) == 0 and len(combined_gyro_hover) == 0 and len(combined_accel_ff) == 0
 
         return sensor_status_dict

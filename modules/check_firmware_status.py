@@ -13,7 +13,7 @@ class FirmwareInfo():
             return False, fw_info_listdict
         else: 
             return True, self.ulog_config.fw_version
-
+    
     def process_data(self):
         fw_dict = {}
         status, fw_info_listdict = self._check_fw()

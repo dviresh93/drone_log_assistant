@@ -16,7 +16,7 @@ class LoggedMessages:
                     display_logged_messages.append(str(i[2]))
         
         return len(display_logged_messages) == 0, display_logged_messages # returns true or false 
-
+    
     def process_data(self): 
         logged_messages_status_dict = {}
 

@@ -1,6 +1,6 @@
 from utils.loadConfig import LoadConfig
 from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
-from utils.log_parser_output import logParserOutput 
+# from utils.log_parser_output import logParserOutput 
 
 from modules.sensor_status import SensorStatus
 from modules.battery_status import BatteryStatus
@@ -88,6 +88,7 @@ class ProcessUlogData:
         cpu_load_instance = cpuLoadStatus(base_log_parser_module)
         logged_messages = LoggedMessages(base_log_parser_module)
 
+        # print(check_firmware_status_instance.process_data())
         results = [
             {"key": "Validate FW version", "value": check_firmware_status_instance.process_data()},
             {"key": "Validate logged messages", "value": logged_messages.process_data()},
@@ -98,6 +99,7 @@ class ProcessUlogData:
             {"key": "Manual control setpoint status", "value": manual_control_setpoints_instance.process_data()},
             {"key": "Battery status", "value": battery_status_instance.process_data()},
         ]
+
         return results
 
     def _process_ulog_data(self):
