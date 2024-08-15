@@ -7,7 +7,9 @@ class SensorStatus:
 
         self.sensors_combined_dict = base_module_class.ulog_dict["sensor_combined"]
         self.fastforward_ts_arr = base_module_class.vehicle_motion_ts
-            
+        
+        self.log_output=base_module_class.log_output
+
     def _check_raw_accel_data_fastforward(self, fastforward_ts_indexes): 
         
         accel_fault_x_ff_listdict=[]
@@ -94,6 +96,12 @@ class SensorStatus:
         combined_accel_hover = accel_fault_x_hover_listdict + accel_fault_y_hover_listdict + accel_fault_z_hover_listdict
         combined_gyro_hover = gyro_fault_x_hover_listdict + gyro_fault_y_hover_listdict + gyro_fault_z_hover_listdict
         combined_accel_ff = accel_fault_x_ff_listdict + accel_fault_y_ff_listdict + accel_fault_z_ff_listdict
+
+        log_fault_data={}
+        log_fault_data["combined_accel_hover"] = combined_accel_hover
+        log_fault_data["combined_gyro_hover"] = combined_gyro_hover
+        log_fault_data["combined_accel_ff"] = combined_accel_ff
+        self.log_output.append(log_fault_data)
 
         sensor_status_dict = self.process_log_review_result.display_to_ui(combined_accel_hover, "disp_accel_noise_data_hover", sensor_status_dict)
         sensor_status_dict = self.process_log_review_result.display_to_ui(combined_gyro_hover, "disp_gyro_noise_data_hover", sensor_status_dict)

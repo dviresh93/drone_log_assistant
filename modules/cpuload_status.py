@@ -8,8 +8,9 @@ class cpuLoadStatus:
         self.hover_ts = base_module_class.hover_ts
 
         self.cpuload_dict = base_module_class.ulog_dict["cpuload"] 
+        self.log_output = base_module_class.log_output
     
-    def cpuload_check(self): 
+    def _cpuload_check(self): 
         cpuload_listdict=[]
 
         for index, value in enumerate(self.cpuload_dict["load"]): 
@@ -19,7 +20,7 @@ class cpuLoadStatus:
                 cpuload_listdict.append(cpuload_dict)
         return cpuload_listdict
     
-    def ram_health_check(self): 
+    def _ram_health_check(self): 
         ram_usage_listdict=[]
         for index, value in enumerate(self.cpuload_dict["ram_usage"]):
             if value > self.ulog_config.get_threshold("cpu_ram_usage"):  
@@ -32,9 +33,15 @@ class cpuLoadStatus:
         cpuload_status = {}
         cpuload_health = None
         
-        cpuload_health_listdict = self.cpuload_check()
-        ram_health_listdict = self.ram_health_check()
+        cpuload_health_listdict = self._cpuload_check()
+        ram_health_listdict = self._ram_health_check()
 
+        log_fault_data={}
+        log_fault_data['cpuload']=cpuload_health_listdict
+        log_fault_data["ram_health"]=ram_health_listdict
+        self.log_output.append(log_fault_data)
+
+        # display on UI
         cpuload_status = self.process_log_review_result.display_to_ui(cpuload_health_listdict, "disp_cpu_load",cpuload_status)
         cpuload_status = self.process_log_review_result.display_to_ui(ram_health_listdict, "disp_cpu_ram_usage", cpuload_status)
         cpuload_status["status"]=len(cpuload_health_listdict)==0 and len(ram_health_listdict)==0 

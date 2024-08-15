@@ -8,8 +8,9 @@ class BatteryStatus():
         self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts  
         self.process_log_review_result = base_module_class.process_log_review_result
         self.bat_status_dict = {}
+        self.log_output = base_module_class.log_output
     
-    def check_voltage(self, bat0_dict, bat1_dict): 
+    def _check_voltage(self, bat0_dict, bat1_dict): 
         bat0_voltage_check_listdict = []
         bat1_voltage_check_listdict = []
 
@@ -31,7 +32,7 @@ class BatteryStatus():
 
         return bat0_voltage_check_listdict, bat1_voltage_check_listdict
     
-    def check_current(self, bat0_dict, bat1_dict): 
+    def _check_current(self, bat0_dict, bat1_dict): 
         bat0_current_check_listdict=[]
         bat1_current_check_listdict=[]
  
@@ -53,7 +54,7 @@ class BatteryStatus():
 
         return bat0_current_check_listdict, bat1_current_check_listdict
     
-    def check_soc(self, bat0_dict, bat1_dict): 
+    def _check_soc(self, bat0_dict, bat1_dict): 
         bat0_soc_check_listdict=[]
         bat1_soc_check_listdict=[]
         
@@ -74,7 +75,7 @@ class BatteryStatus():
 
         return bat0_soc_check_listdict, bat1_soc_check_listdict
 
-    def check_current_at_hover(self, bat0_dict, bat1_dict): 
+    def _check_current_at_hover(self, bat0_dict, bat1_dict): 
         bat0_current_check_hover_listdict=[]
         bat1_current_check_hover_listdict=[]
         bat0_current_sum=0
@@ -107,7 +108,7 @@ class BatteryStatus():
         
         return bat0_current_check_hover_listdict, bat1_current_check_hover_listdict
 
-    def check_5v(self, bat0_dict, bat1_dict): 
+    def _check_5v(self, bat0_dict, bat1_dict): 
         # TODO: still need to implement this, need to check how is this done in auterion suite
         return False, False
 
@@ -116,28 +117,41 @@ class BatteryStatus():
         # check 5v data > 4.65
         # current at hover 30 - 50 A
         
-        bat0_voltage_check_listdict, bat1_voltage_check_listdict = self.check_voltage(self.bat0_dict,self.bat1_dict)
-        bat0_current_check_listdict, bat1_current_check_listdict = self.check_current(self.bat0_dict,self.bat1_dict)
-        bat0_current_at_hover_check_listdict, bat1_current_at_hover_check_listdict = self.check_current_at_hover(self.bat0_dict,self.bat1_dict)
-        bat0_soc_check_listdict, bat1_soc_check_listdict, = self.check_soc(self.bat0_dict,self.bat1_dict)
+        bat0_voltage_check_listdict, bat1_voltage_check_listdict = self._check_voltage(self.bat0_dict,self.bat1_dict)
+        bat0_current_check_listdict, bat1_current_check_listdict = self._check_current(self.bat0_dict,self.bat1_dict)
+        bat0_current_at_hover_check_listdict, bat1_current_at_hover_check_listdict = self._check_current_at_hover(self.bat0_dict,self.bat1_dict)
+        bat0_soc_check_listdict, bat1_soc_check_listdict, = self._check_soc(self.bat0_dict,self.bat1_dict)
         
         bat_status_dict={}
         # process_log_review_result = ProcessLogReviewResult(ulog_config=self.ulog_config)
-
+        #here
         if self.ulog_config.drone_type == "altax":
             if len(bat0_current_check_listdict)==0: 
+                log_fault_data = {}
+                log_fault_data["combined_voltage"]=bat1_voltage_check_listdict
+                log_fault_data["combined_current"]=bat1_current_check_listdict
+                log_fault_data["combined_current_at_hover"]=bat1_current_at_hover_check_listdict
+                log_fault_data["combined_soc"] = bat1_soc_check_listdict
+                self.log_output.append(log_fault_data)
+
                 bat_status_dict = self.process_log_review_result.display_to_ui(bat1_voltage_check_listdict, "disp_battery_voltage_v", bat_status_dict)
                 bat_status_dict = self.process_log_review_result.display_to_ui(bat1_current_check_listdict, "disp_battery_current_a", bat_status_dict)
                 bat_status_dict = self.process_log_review_result.display_to_ui(bat1_current_at_hover_check_listdict, "disp_battery_current_hover", bat_status_dict)
                 bat_status_dict = self.process_log_review_result.display_to_ui(bat1_soc_check_listdict, "disp_battery_remaining", bat_status_dict)
-                bat_status_dict["status"] = len(bat1_voltage_check_listdict)==0 or len(bat1_current_check_listdict)==0 or len(bat1_current_at_hover_check_listdict)==0 or len(bat1_soc_check_listdict)==0
+                bat_status_dict["status"] = len(bat1_voltage_check_listdict)==0 and len(bat1_current_check_listdict)==0 and len(bat1_current_at_hover_check_listdict)==0 and len(bat1_soc_check_listdict)==0
             elif len(bat1_current_check_listdict)==0: 
+                log_fault_data = {}
+                log_fault_data["combined_voltage"]=bat0_voltage_check_listdict
+                log_fault_data["combined_current"]=bat0_current_check_listdict
+                log_fault_data["combined_current_at_hover"]=bat0_current_at_hover_check_listdict
+                log_fault_data["combined_soc"] = bat0_soc_check_listdict
+                self.log_output.append(log_fault_data)
+
                 bat_status_dict = self.process_log_review_result.display_to_ui(bat0_voltage_check_listdict, "disp_battery_voltage_v", bat_status_dict)
                 bat_status_dict = self.process_log_review_result.display_to_ui(bat0_current_check_listdict, "disp_battery_current_a", bat_status_dict)
                 bat_status_dict = self.process_log_review_result.display_to_ui(bat0_current_at_hover_check_listdict, "disp_battery_current_hover", bat_status_dict)
                 bat_status_dict = self.process_log_review_result.display_to_ui(bat0_soc_check_listdict, "disp_battery_remaining", bat_status_dict)
-                bat_status_dict["status"] = len(bat0_voltage_check_listdict)==0 or len(bat0_current_check_listdict)==0 or len(bat0_current_at_hover_check_listdict)==0 or len(bat0_soc_check_listdict)==0
-
+                bat_status_dict["status"] = len(bat0_voltage_check_listdict)==0 and len(bat0_current_check_listdict)==0 and len(bat0_current_at_hover_check_listdict)==0 and len(bat0_soc_check_listdict)==0
         elif self.ulog_config.drone_type == "astro":
 
             combined_voltage_check_listdict = bat0_voltage_check_listdict + bat1_voltage_check_listdict 
@@ -145,11 +159,17 @@ class BatteryStatus():
             combined_current_at_hover_check_listdict = bat0_current_at_hover_check_listdict + bat1_current_at_hover_check_listdict
             combined_soc_check_listdict = bat0_soc_check_listdict + bat1_soc_check_listdict
 
-            bat_status_dict = self.process_log_review_result.display_to_ui(combined_voltage_check_listdict, "disp_battery_voltage_v", bat_status_dict)
+            log_fault_data = {}
+            log_fault_data["combined_voltage"]=combined_voltage_check_listdict
+            log_fault_data["combined_current"]=combined_current_check_listdict
+            log_fault_data["combined_current_at_hover"]=combined_current_at_hover_check_listdict
+            log_fault_data["combined_soc"] = combined_soc_check_listdict
+            self.log_output.append(log_fault_data)
             
+            bat_status_dict = self.process_log_review_result.display_to_ui(combined_voltage_check_listdict, "disp_battery_voltage_v", bat_status_dict)
             bat_status_dict = self.process_log_review_result.display_to_ui(combined_current_check_listdict, "disp_battery_current_a", bat_status_dict)
             bat_status_dict = self.process_log_review_result.display_to_ui(combined_current_at_hover_check_listdict, "disp_battery_current_hover", bat_status_dict)
             bat_status_dict = self.process_log_review_result.display_to_ui(combined_soc_check_listdict,"disp_battery_remaining", bat_status_dict)
-            bat_status_dict["status"] = len(combined_voltage_check_listdict)==0 or len(combined_current_check_listdict)==0 or len(combined_current_at_hover_check_listdict)==0 or len(combined_soc_check_listdict)==0
+            bat_status_dict["status"] = len(combined_voltage_check_listdict)==0 and len(combined_current_check_listdict)==0 and len(combined_current_at_hover_check_listdict)==0 and len(combined_soc_check_listdict)==0
 
         return bat_status_dict

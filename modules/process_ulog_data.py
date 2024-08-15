@@ -10,6 +10,7 @@ from modules.actuator_status import ActuatorStatus
 from modules.parse_logged_messages import LoggedMessages
 from modules.gps_status import GpsStatus
 from modules.cpuload_status import cpuLoadStatus
+from modules.log_ulg_results import LogUlgParsingResults
 
 from .base_module import BaseLogParserModule
 
@@ -88,6 +89,8 @@ class ProcessUlogData:
         cpu_load_instance = cpuLoadStatus(base_log_parser_module)
         logged_messages = LoggedMessages(base_log_parser_module)
 
+        log_ulg_parsing_results = LogUlgParsingResults(base_log_parser_module)
+
         # print(check_firmware_status_instance.process_data())
         results = [
             {"key": "Validate FW version", "value": check_firmware_status_instance.process_data()},
@@ -99,6 +102,8 @@ class ProcessUlogData:
             {"key": "Manual control setpoint status", "value": manual_control_setpoints_instance.process_data()},
             {"key": "Battery status", "value": battery_status_instance.process_data()},
         ]
+        
+        log_ulg_parsing_results.log_data_to_txt()
 
         return results
 
