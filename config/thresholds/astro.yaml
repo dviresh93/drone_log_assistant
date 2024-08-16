@@ -20,10 +20,10 @@ accel_noise_hover: &accel_noise_hover [-25, 25]
 accel_noise_fastforward: &accel_noise_fastforward [-100, 100]
 
 # GPS thresholds
-gps_satellites_used: &gps_satellites_used 18
-gps_jamming_indicator: &gps_jamming_indicator [20]
-gps_fix: &gps_fix 3
-gps_eph: &gps_eph 0.5
+gps_satellites_used: 18
+gps_jamming_indicator: [20]
+gps_fix: 3
+gps_eph: 0.5
 
 # CPU thresholds
 cpu_load: &cpu_load 78 # percentage

@@ -53,7 +53,7 @@ class GpsStatus:
                 gps_notlanded_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.gps_data_dict["timestamp"], vehicle_land_detected_ts, "gps") 
         return gps_notlanded_indexes
     
-    def process_data(self): 
+    def gps_ok(self): 
         # get closest timestamps from gps data when the vehicle is not landed  
         gps_notlanded_indexes = self._get_gps_notlanded_indexes()
         

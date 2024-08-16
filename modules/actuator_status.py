@@ -1,3 +1,9 @@
+import numpy as np
+import bisect
+
+from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
+from utils.process_log_review_results import ProcessLogReviewResult
+
 class ActuatorStatus: 
     def __init__(self, base_module_class):
         self.ulog_config = base_module_class.ulog_config
@@ -10,7 +16,8 @@ class ActuatorStatus:
         self.log_output = base_module_class.log_output
     def actuator_thrust_hover_check(self): 
         hover_check_listdict=[]
-        closest_timestamps_to_hover_index = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
+        vehicle_motion_state_ts = GetVehicleMotionStateTS()
+        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
 
         actuator_hvr_status_dict = {}
         actuator_hvr_status = None
@@ -30,7 +37,8 @@ class ActuatorStatus:
     def check_aux_main_start_value(self): 
         #TODO improve the handling of this 
         aux_main_start_value_listdict=[]
-        closest_timestamps_to_hover_index = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
+        vehicle_motion_state_ts = GetVehicleMotionStateTS()
+        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
         self.vehicle_status_dict["arming_state"]
         armed_ts = []
         counter = 10 # getting first 10 timestamps of drone when it was first armed
@@ -87,7 +95,8 @@ class ActuatorStatus:
 
     def actuator_yaw_outputs_mean_at_hover(self):
         actuator_mean_hover_listdict = []
-        closest_timestamps_to_hover_index = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
+        vehicle_motion_state_ts = GetVehicleMotionStateTS()
+        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
         
         actuator_controls_yaw_sum=0
         actuator_controls_yaw_sum = sum(self.actuator_controls0_dict["control[2]"][i] for i in closest_timestamps_to_hover_index)
@@ -100,7 +109,7 @@ class ActuatorStatus:
         
         return actuator_mean_hover_listdict
 
-    def process_data(self):
+    def check_actuator_outputs(self):
         
         actuator_thrust_hover_listdict = self.actuator_thrust_hover_check()
         actuator_yaw_outputs_mean_at_hover_listdict = self.actuator_yaw_outputs_mean_at_hover() 
