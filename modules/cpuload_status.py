@@ -1,49 +1,49 @@
+from utils.process_log_review_results import ProcessLogReviewResult
+
 class cpuLoadStatus:
-    def __init__(self,*args,**kwargs):
-        self.cpuload_dict = kwargs.get("sensor_data")
-        self.vehicle_local_position = kwargs.get("vehicle_local_position")
-        self.vehicle_status = kwargs.get("vehicle_status")
-        self.vehicle_land_detected_dict = kwargs.get("vehicle_land_detected_dict")
-        self.ulog_config = kwargs.get("ulog_config")
+    def __init__(self,base_module_class):
+        self.ulog_config = base_module_class.ulog_config
+        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts
+        self.process_log_review_result = base_module_class.process_log_review_result
+        self.hover_ts = base_module_class.hover_ts
+
+        self.cpuload_dict = base_module_class.ulog_dict["cpuload"] 
+        self.log_output = base_module_class.log_output
     
-    def cpuload_check(self): 
-        fault_counter = 0
-        for value in self.cpuload_dict["load"]: 
-            if value > self.ulog_config.get_threshold("cpu_max_load"): 
-                fault_counter += 1
-        
-        if fault_counter > 1: 
-            return False
-        else: 
-            return True
+    def _cpuload_check(self): 
+        cpuload_listdict=[]
+
+        for index, value in enumerate(self.cpuload_dict["load"]): 
+            if value > self.ulog_config.get_threshold("cpu_load"): 
+                cpuload_dict={}
+                cpuload_dict[self.cpuload_dict["timestamp"][index]] = self.cpuload_dict["load"][index]
+                cpuload_listdict.append(cpuload_dict)
+        return cpuload_listdict
     
-    def ram_health_check(self): 
-        fault_counter = 0
-        for value in self.cpuload_dict["ram_usage"]:
-            if value > self.ulog_config.get_threshold("ram_max_usage"):  
-                fault_counter += 1
-        
-        if fault_counter > 1: 
-            return False
-        else: 
-            return True
+    def _ram_health_check(self): 
+        ram_usage_listdict=[]
+        for index, value in enumerate(self.cpuload_dict["ram_usage"]):
+            if value > self.ulog_config.get_threshold("cpu_ram_usage"):  
+                ram_usage_dict={}
+                ram_usage_dict[self.cpuload_dict["timestamp"][index]] = self.cpuload_dict["ram_usage"][index]
+                ram_usage_listdict.append(ram_usage_dict)   
+        return ram_usage_listdict
     
-    def cpuload_OK(self):
+    def process_data(self):
         cpuload_status = {}
         cpuload_health = None
-
-        cpuload_health = self.cpuload_check()
-        ram_health = self.ram_health_check()
-
-        cpuload_status["status"] = (cpuload_health and ram_health)
-        cpuload_status["value_status"] = {
-            "CPU health": cpuload_health, 
-            "RAM health": ram_health
-        }
         
-        cpuload_status["value"] = {
-            "CPU health": cpuload_health, 
-            "RAM health": ram_health
-        }
+        cpuload_health_listdict = self._cpuload_check()
+        ram_health_listdict = self._ram_health_check()
+
+        log_fault_data={}
+        log_fault_data['cpuload']=cpuload_health_listdict
+        log_fault_data["ram_health"]=ram_health_listdict
+        self.log_output.append(log_fault_data)
+
+        # display on UI
+        cpuload_status = self.process_log_review_result.display_to_ui(cpuload_health_listdict, "disp_cpu_load",cpuload_status)
+        cpuload_status = self.process_log_review_result.display_to_ui(ram_health_listdict, "disp_cpu_ram_usage", cpuload_status)
+        cpuload_status["status"]=len(cpuload_health_listdict)==0 and len(ram_health_listdict)==0 
 
         return cpuload_status 

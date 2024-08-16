@@ -1,82 +1,77 @@
-from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
-
 class GpsStatus:
-    def __init__(self, *args, **kwargs):
-        self.gps_data_dict = kwargs.get('data')
-        self.vehicle_land_detected_ts = kwargs.get("vehicle_land_detected_dict")
-        self.gps_status_dict = {}
-        self.ulog_config = kwargs.get('ulog_config')
-
-    def check_satcount(self, satcount_arr, gps_notlanded_indexes): 
-        # sat count must be > 20 all the time 
-        fault_count = 0
-        for index in gps_notlanded_indexes: 
-            if satcount_arr[index] < self.ulog_config.get_threshold("gps_satellites_count_min"):
-                fault_count+=1
+    def __init__(self, base_module_class):
+        self.ulog_config = base_module_class.ulog_config
+        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts
+        self.process_log_review_result = base_module_class.process_log_review_result
         
-        if fault_count > 0: 
-            return False
-        else: 
-            return True
+        self.gps_data_dict = base_module_class.ulog_dict["vehicle_gps_position"]
+        self.vehicle_land_detected_ts = base_module_class.ulog_dict["vehicle_land_detected"]
+        
+        self.gps_status_dict = {}
+        self.log_output=base_module_class.log_output
 
-    def check_hor_acc(self, hdop_arr, gps_notlanded_indexes):
+    def check_satcount(self, gps_notlanded_indexes): 
+        # sat count must be > 20 all the time 
+        satcount_listdict = []
+        for index in gps_notlanded_indexes:
+            if self.gps_data_dict["satellites_used"][index] < self.ulog_config.get_threshold("gps_satellites_used"):
+                satcount_dict={}
+                satcount_dict[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["satellites_used"][index]
+                satcount_listdict.append(satcount_dict)
+        return satcount_listdict
+
+    def check_hor_acc(self, gps_notlanded_indexes):
         # gps horizontal accuracy < 0.5 m
         fault_count = 0
+        hor_acc_listdict=[]
         for index in gps_notlanded_indexes: 
-            if hdop_arr[index] > self.ulog_config.get_threshold("gps_min_horizontal_accuracy"):
-                fault_count+=1
+            if self.gps_data_dict["eph"][index] > self.ulog_config.get_threshold("gps_eph"):
+                hor_acc_dict[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["eph"][index]
+                hor_acc_listdict.append(hor_acc_dict)
         
-        if fault_count > 0: 
-            return False
-        else: 
-            return True
+        return hor_acc_listdict
     
-    def check_jamming(self, jamming_arr, gps_notlanded_indexes):
+    def check_jamming(self, gps_notlanded_indexes):
         # gps jamming should be less than 20 and no spikes above 80
         #TODO: determine spikes in this 
         # for jamming_val in jamming_arr:
         fault_count = 0
+        jamming_fault_listdict = []
         for index in gps_notlanded_indexes: 
-            if jamming_arr[index] > self.ulog_config.get_threshold("gps_jamming")[0]:
-                fault_count+=1 
+            if self.gps_data_dict["jamming_indicator"][index] > self.ulog_config.get_threshold("gps_jamming_indicator"):
+                jamming_fault = {}
+                jamming_fault[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["jamming_indicator"][index]
+                jamming_fault_listdict.append(jamming_fault)
         
-        if fault_count > 0: 
-            return False
-        else: 
-            return True
+        return jamming_fault_listdict
 
-    def gps_ok(self): 
-        gps_status_dict = {}
+    def _get_gps_notlanded_indexes(self):
         vehicle_land_detected_ts = []
-
         for index, value in enumerate(self.vehicle_land_detected_ts["landed"]):
             if value!=1:
                 vehicle_land_detected_ts.append(self.vehicle_land_detected_ts["timestamp"][index]/1000000) 
-                vehicle_motion_state_ts = GetVehicleMotionStateTS()
-                gps_notlanded_indexes = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.gps_data_dict["timestamp"], vehicle_land_detected_ts, "gps") 
-        # get timestamps of when the vehicle is not landed 
-
+                gps_notlanded_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.gps_data_dict["timestamp"], vehicle_land_detected_ts, "gps") 
+        return gps_notlanded_indexes
+    
+    def gps_ok(self): 
         # get closest timestamps from gps data when the vehicle is not landed  
-        satcount_status = self.check_satcount(self.gps_data_dict["satellites_used"], gps_notlanded_indexes)
-        hor_acc_status = self.check_hor_acc(self.gps_data_dict["eph"], gps_notlanded_indexes)
-        gps_jamming_status = self.check_jamming(self.gps_data_dict["jamming_indicator"], gps_notlanded_indexes)
+        gps_notlanded_indexes = self._get_gps_notlanded_indexes()
+        
+        # check the values 
+        gps_satellites_used_listdict = self.check_satcount(gps_notlanded_indexes)
+        gps_eph_listdict = self.check_hor_acc(gps_notlanded_indexes)
+        gps_jamming_indicator_listdict = self.check_jamming(gps_notlanded_indexes)
 
-        if (satcount_status and hor_acc_status and gps_jamming_status):
-            gps_status_dict["status"] = True
-        else:
-            gps_status_dict["status"] = False
-        
-        gps_status_dict["value_status"] = {
-            "Satellite count" : satcount_status,
-            "Horizontal accuracy": hor_acc_status,
-            "GPS jamming": gps_jamming_status
-        }
-        
-        gps_status_dict["value"] = {
-            "Satellite count" : satcount_status,
-            "Horizontal accuracy": hor_acc_status,
-            "GPS jamming": gps_jamming_status
-        }
+        log_fault_data={}
+        log_fault_data["gps_satellites_used"]=gps_satellites_used_listdict
+        log_fault_data["gps_eph"]=gps_eph_listdict
+        log_fault_data["gps_jamming_indicator"]=gps_jamming_indicator_listdict
+        self.log_output.append(log_fault_data)
+        # process results to display on UIAUTOS
+        gps_status_dict = {}        
+        gps_status_dict = self.process_log_review_result.display_to_ui(gps_satellites_used_listdict, "disp_gps_satellites_used", gps_status_dict)
+        gps_status_dict = self.process_log_review_result.display_to_ui(gps_eph_listdict, "disp_gps_eph", gps_status_dict)
+        gps_status_dict = self.process_log_review_result.display_to_ui(gps_jamming_indicator_listdict, "disp_gps_jamming_indicator", gps_status_dict)
+        gps_status_dict["status"] = len(gps_satellites_used_listdict) == 0 and len(gps_eph_listdict) == 0 and len(gps_jamming_indicator_listdict) == 0
 
         return gps_status_dict
-            
