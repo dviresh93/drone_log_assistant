@@ -1,5 +1,17 @@
 # Flight Data Analysis App
 
+## To run the application in a docker
+
+### for ubuntu (tested on Ubuntu 22)
+
+docker-compose up --build
+
+#### to install docker for the first time: 
+sudo apt-get install docker 
+sudo apt-get install docker-compose
+
+# Non-Docker setup instructions
+
 ## Fresh Install on a Windows Computer
 
 ### 1. Check for Python 3
