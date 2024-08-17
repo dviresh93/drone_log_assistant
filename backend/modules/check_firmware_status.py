@@ -1,8 +1,8 @@
 from utils.process_log_review_results import ProcessLogReviewResult
 
 class FirmwareInfo: 
-    def __init__(self, *args, **kwargs):
-        self.ulog_config = kwargs.get("ulog_config")
+    def __init__(self, base_module_class):
+        self.ulog_config = base_module_class.ulog_config
     
     def _check_fw(self):  
         fw_info_listdict = []  

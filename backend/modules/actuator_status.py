@@ -14,7 +14,7 @@ class ActuatorStatus:
         self.actuator_controls0_dict = base_module_class.ulog_dict['actuator_controls_0']
         self.vehicle_status_dict=base_module_class.ulog_dict["vehicle_status"]
         self.log_output = base_module_class.log_output
-    def actuator_thrust_hover_check(self): 
+    def _actuator_thrust_hover_check(self): 
         hover_check_listdict=[]
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
         closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
@@ -34,7 +34,7 @@ class ActuatorStatus:
             hover_check_listdict.append(hover_check_dict)
         return hover_check_listdict
 
-    def check_aux_main_start_value(self): 
+    def _check_aux_main_start_value(self): 
         #TODO improve the handling of this 
         aux_main_start_value_listdict=[]
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
@@ -93,7 +93,7 @@ class ActuatorStatus:
                 aux_main_start_value_listdict.append(aux_main_start_value_dict)
         return aux_main_start_value_listdict
 
-    def actuator_yaw_outputs_mean_at_hover(self):
+    def _actuator_yaw_outputs_mean_at_hover(self):
         actuator_mean_hover_listdict = []
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
         closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
@@ -109,11 +109,11 @@ class ActuatorStatus:
         
         return actuator_mean_hover_listdict
 
-    def check_actuator_outputs(self):
+    def process_data(self):
         
-        actuator_thrust_hover_listdict = self.actuator_thrust_hover_check()
-        actuator_yaw_outputs_mean_at_hover_listdict = self.actuator_yaw_outputs_mean_at_hover() 
-        actuator_aux_main_start_value_listdict = self.check_aux_main_start_value()
+        actuator_thrust_hover_listdict = self._actuator_thrust_hover_check()
+        actuator_yaw_outputs_mean_at_hover_listdict = self._actuator_yaw_outputs_mean_at_hover() 
+        actuator_aux_main_start_value_listdict = self._check_aux_main_start_value()
         
         log_fault_data={}
         log_fault_data["actuator_thrust_hover"]= actuator_thrust_hover_listdict

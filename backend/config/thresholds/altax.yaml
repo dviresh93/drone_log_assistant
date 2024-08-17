@@ -20,19 +20,19 @@ accel_noise_hover: &accel_noise_hover [-25, 25]
 accel_noise_fastforward: &accel_noise_fastforward [-150, 150]
 
 # GPS thresholds
-gps_satellites_used: 18
-gps_jamming_indicator: [20]
-gps_fix: 3
-gps_eph: 0.5
+gps_satellites_used: &gps_satellites_used 18
+gps_jamming_indicator: &gps_jamming_indicator [20]
+gps_fix: &gps_fix 3
+gps_eph: &gps_eph 0.5
 
 # CPU thresholds
 cpu_load: &cpu_load 95 # percentage
 cpu_ram_usage: &cpu_ram_usage 70 # percentage
 
-actuator_thrust_hover: [0.3, 0.6]
-actuator_yaw_outputs_mean_at_hover: 0.5
-actuator_aux_main_start_hw_iesc: [1225, 1150] # type 2
-actuator_aux_main_start_dji_iesc: 1300 # type 1 
+actuator_thrust_hover: &actuator_thrust_hover [0.3, 0.6]
+actuator_yaw_outputs_mean_at_hover: &actuator_yaw_outputs_mean_at_hover 0.5
+actuator_aux_main_start_hw_iesc: &actuator_aux_main_start_hw_iesc [1225, 1150] # type 2
+actuator_aux_main_start_dji_iesc: &actuator_aux_main_start_dji_iesc 1300 # type 1 
 # TODO: get value for this, actuator_aux_main_start_dji_noiesc
 
 # Battery thresholds
