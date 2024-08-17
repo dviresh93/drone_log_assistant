@@ -1,17 +1,28 @@
-# Use an official Node.js runtime as a parent image
+# Dockerfile for frontend
 FROM node:14
 
-# Set the working directory in the container
+# Set working directory
 WORKDIR /app
 
-# Copy the current directory contents into the container at /app
-COPY . /app
+RUN echo "Contents of /app:" && ls -la /app
 
-# Install any needed packages
+# Copy package.json and package-lock.json
+COPY package*.json ./
+
+# Install dependencies
 RUN npm install
 
-# Make port 3000 available to the world outside this container
+# Verify that node_modules is created
+RUN echo "Contents of /app/node_modules:" && ls -la /app/node_modules
+
+# Copy the rest of the application code
+COPY . .
+
+# Verify that the application code is copied
+RUN echo "Contents of /app:" && ls -la /app
+
+# Expose the port the app runs on
 EXPOSE 3000
 
-# Run npm start when the container launches
+# Start the application
 CMD ["npm", "start"]
