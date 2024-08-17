@@ -1,11 +1,14 @@
 # server.py
-from flask import Flask, request, jsonify
+import logging
+from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
-from flask import Response
 from pyulog import ULog
 from collections import OrderedDict
 
 from modules.process_ulog_data import ProcessUlogData
+
+# Configure logging
+logging.basicConfig(level=logging.DEBUG, format='%(asctime)s %(levelname)s %(message)s')
 
 app = Flask(__name__)
 CORS(app)
@@ -15,13 +18,31 @@ def display_results_to_webpage(output):
 
 @app.route('/upload', methods=['POST'])
 def main_function():
-    customer_log_file = request.files['customerLog']
-    customer_ulog_file_object = ULog(customer_log_file.stream)
-
-    process_ulog_data =  ProcessUlogData(ulog_file_object=customer_ulog_file_object)
-    results = process_ulog_data.get_results()
-    
-    return jsonify(results)
+    try:
+        print("hey there")
+        customer_log_file = request.files['customerLog']
+        logging.info('File received: %s', customer_log_file.filename)
+        
+        customer_ulog_file_object = ULog(customer_log_file.stream)
+        process_ulog_data = ProcessUlogData(ulog_file_object=customer_ulog_file_object)
+        results = process_ulog_data.get_results()
+        
+        logging.info('Processing completed successfully')
+        return jsonify(results)
+    except Exception as e:
+        logging.error('Error processing file: %s', e, exc_info=True)
+        return jsonify({'error': 'An error occurred while processing the file'}), 500
 
 if __name__ == '__main__':
-    app.run()
+    # specifying host=0.0.0.0 is important because, by default it listens to 127.0.0.1
+
+    # If you do not explicitly set the host address to 0.0.0.0 in your Flask application
+    # it will default to 127.0.0.1 (localhost).This means the application will only be 
+    # accessible from within the container itself and not from the host machine or any 
+    # other external network.
+    # 
+    # So i open application my browser, and backend is to listen at 127.0.0.1, it will never 
+    # get the file from my browser, because the application is running outside the docker container
+
+    # thats why its important to set host=0.0.0;0
+    app.run(host='0.0.0.0')

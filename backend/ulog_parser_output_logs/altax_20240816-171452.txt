@@ -1,6 +1,0 @@
-{'combined_accel_hover': [], 'combined_gyro_hover': [], 'combined_accel_ff': []}
-{'gps_satellites_used': [], 'gps_eph': [], 'gps_jamming_indicator': []}
-{'actuator_thrust_hover': [], 'actuator_yaw_outputs_mean_at_hover': [], 'actuator_aux_main_start_value': []}
-{'cpuload': [], 'ram_health': []}
-{'manual_control_setpoint_hover': [], 'manual_control_interval': []}
-{'combined_voltage': [], 'combined_current': [], 'combined_current_at_hover': [{99999999: 76.85729471842448}], 'combined_soc': []}
