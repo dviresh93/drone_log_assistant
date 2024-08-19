@@ -18,10 +18,10 @@ disp_manual_control_at_hover : Manual Control at Hover OK
 disp_manual_control_in_motion : Manual Control at Motion OK
 disp_manual_control_setpoint_interval: Manual Control Setpoint Interval OK
 # sensors status
-accel_noise_data_hover: RAW Accel Data - Hover
-gyro_noise_data_hover: RAW Gyro Data - Hover
-accel_noise_data_fastforward: RAW Accel Data - Fast Forward Flight
+disp_accel_noise_data_hover: RAW Accel Data - Hover
+disp_gyro_noise_data_hover: RAW Gyro Data - Hover
+disp_accel_noise_data_fastforward: RAW Accel Data - Fast Forward Flight
 #actuator
-actuator_thrust_hover: Actuator Thrust 0.5 at hover
-actuator_yaw_outputs_mean_at_hover: Actuator controls mean of yaw at hover
-actuator_aux_main_start_value:  Aux main starting value
+disp_actuator_thrust_hover: Actuator Thrust 0.5 at hover
+disp_actuator_yaw_outputs_mean_at_hover: Actuator controls mean of yaw at hover
+disp_actuator_aux_main_start_value:  Aux main starting value
