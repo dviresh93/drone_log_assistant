@@ -10,6 +10,8 @@ class ProcessLogReviewResult:
         with open(file_location, 'r') as file:
             return yaml.safe_load(file)
 
+    # I made this to improve the readability of timestamps in UI, but this is turning out to be more 
+    # confusing, so not using this anymore 
     def _usec_to_min(self, dictarr): 
         processed_dict = {}
         for dict_val in dictarr:
@@ -25,6 +27,8 @@ class ProcessLogReviewResult:
                 processed_dict[key_formatted] = value  # Ensure value is int
         return processed_dict 
 
+    # not really sure how is this getting used, keeping it here for now, but can obsolete 
+    # in the future i think 
     def _get_min_max(self, listdict):
         min_value = float('inf')
         max_value = float('-inf')
@@ -63,8 +67,7 @@ class ProcessLogReviewResult:
         # Aggregate values
         aggregated_values = []
         for d in listdict:
-            formatted_dict = self._usec_to_min([d])
-            for ts, value in formatted_dict.items():
+            for ts, value in d.items():
                 aggregated_values.append(f"  ts: {ts}, value: {value}")
         
         # Format aggregated values into a more readable format

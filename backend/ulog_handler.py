@@ -19,7 +19,6 @@ def display_results_to_webpage(output):
 @app.route('/upload', methods=['POST'])
 def main_function():
     try:
-        print("hey there")
         customer_log_file = request.files['customerLog']
         logging.info('File received: %s', customer_log_file.filename)
         

@@ -1,5 +1,5 @@
 # Firmware versions
-fw_version: &fw_version ["v1.3.6", "v1.4.0"]
+fw_version: &fw_version ["v1.3.6", "v1.4.0", "v1.3.111"]
 
 # Flight velocity thresholds
 fastfwd_flight_vel: &fastfwd_flight_vel [-10, 10]
@@ -7,9 +7,9 @@ hover_flight_vel: &hover_flight_vel [-0.2, 0.2]
 hover_flight_min_alt: &hover_flight_min_alt -2
 
 # Manual control setpoints thresholds
-manual_control_stick_center_x: &manual_control_stick_center_x [0.1, 0.2]
-manual_control_stick_center_y: &manual_control_stick_center_y [0.1, 0.2]
-manual_control_stick_center_z: &manual_control_stick_center_z [0.45, 0.55]
+manual_control_stick_center_x: &manual_control_stick_center_x [-0.1, 0.1]
+manual_control_stick_center_y: &manual_control_stick_center_y [-0.1, 0.1]
+manual_control_stick_center_z: &manual_control_stick_center_z [0.44, 0.55]
 manual_control_timeinverval_diff: &manual_control_timeinverval_diff 0.5 # in seconds
 
 # Gyro noise thresholds
@@ -30,7 +30,7 @@ cpu_load: &cpu_load 95 # percentage
 cpu_ram_usage: &cpu_ram_usage 70 # percentage
 
 actuator_thrust_hover: &actuator_thrust_hover [0.3, 0.6]
-actuator_yaw_outputs_mean_at_hover: &actuator_yaw_outputs_mean_at_hover 0.5
+actuator_yaw_outputs_mean_at_hover: &actuator_yaw_outputs_mean_at_hover [0.025, -0.04]
 actuator_aux_main_start_hw_iesc: &actuator_aux_main_start_hw_iesc [1225, 1150] # type 2
 actuator_aux_main_start_dji_iesc: &actuator_aux_main_start_dji_iesc 1300 # type 1 
 # TODO: get value for this, actuator_aux_main_start_dji_noiesc

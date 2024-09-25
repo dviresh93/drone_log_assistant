@@ -11,20 +11,25 @@ class ManualControlSetpoint:
         
     def manual_control_present(self):
         # get indexs for manual_control_setpoint topic, when the vehicle is hovering  
-        mc_hover_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.manual_control_setpoint_dict["timestamp"], self.hover_ts,"mc ip")
-        mc_motion_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.manual_control_setpoint_dict["timestamp"], self.in_motion_ts,"mc ip")
-        
+        tmp_ts = []
+
+        for idx, ts in enumerate(self.vehicle_status["timestamp"]):
+            if self.vehicle_status["nav_state"][idx] == 2 or self.vehicle_status["nav_state"][idx] == 3:
+                tmp_ts.append(ts)
+
+        auto_fltmode_hover_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(tmp_ts, self.hover_ts,"mc ip")
+        # vs_motion_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_status["timestamp"], self.in_motion_ts,"mc ip")
+
         # get timestamps for the corresponding indexes
-        hov_ts=[]
-        for idx in mc_hover_idx: 
-            hov_ts.append(self.manual_control_setpoint_dict["timestamp"][idx]/1000000)
-        
-        # get indexes for vehicle status -  corresponding to manual control setpoints, when the vehicle is hovering 
-        vs_mc_lp_hover_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_status["timestamp"], hov_ts,"mc ip")
-        
+        tmp_auto_fltmode_ts=[]
+        for idx in auto_fltmode_hover_idx: 
+            tmp_auto_fltmode_ts.append(self.vehicle_status["timestamp"][idx]/1000000)
+
+        mc_hover_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.manual_control_setpoint_dict["timestamp"], tmp_auto_fltmode_ts,"mc ip")        
         # check if the sticks are centered or not when the drone is hovering in position mode 
         # assumption is that - flights logs input to this tool will always contain sections of hover flight 
-        manual_control_setpoint_hover_listdict = self.check_manual_control_input(vs_mc_lp_hover_idx,"hover")
+
+        manual_control_setpoint_hover_listdict = self.check_manual_control_input(mc_hover_idx,"hover")
 
         # check interval between the consecutive timestamps of manual control setpoint, making sure there are no packet losses 
         manual_control_interval_check_listdict = self.check_interval_between_ts()
@@ -63,31 +68,32 @@ class ManualControlSetpoint:
 
     def check_manual_control_input(self, index_arr, motion_type): 
         manual_control_stick_fault_listdict = []
+        manual_control_setpoint_x_sum = 0.0
+        manual_control_setpoint_y_sum = 0.0
+        manual_control_setpoint_z_sum = 0.0
+        for index in index_arr:
+            manual_control_setpoint_x_sum += self.manual_control_setpoint_dict["x"][index]
+            manual_control_setpoint_y_sum += self.manual_control_setpoint_dict["y"][index]
+            manual_control_setpoint_z_sum += self.manual_control_setpoint_dict["z"][index]
 
-        for index in index_arr: 
-            if motion_type=="hover": 
-                if self.vehicle_status["nav_state"][index] == 2:
-                    # check if sticks are centered when hovering in position mode 
-                    if ((self.manual_control_setpoint_dict["x"][index] > self.ulog_config.get_threshold("manual_control_stick_center_x")[0] and self.manual_control_setpoint_dict["x"][index] < self.ulog_config.get_threshold("manual_control_stick_center_x")[1]) and 
-                        (self.manual_control_setpoint_dict["y"][index] > self.ulog_config.get_threshold("manual_control_stick_center_y")[0] and self.manual_control_setpoint_dict["y"][index] < self.ulog_config.get_threshold("manual_control_stick_center_y")[1]) and
-                        (self.manual_control_setpoint_dict["z"][index] > self.ulog_config.get_threshold("manual_control_stick_center_z")[0] and self.manual_control_setpoint_dict["z"][index] < self.ulog_config.get_threshold("manual_control_stick_center_z")[1])): 
-                        pass # sticks are centered, which is expected
-                    else:
-                        manual_control_stick_fault_dict={}
-                        manual_control_stick_fault_dict[self.manual_control_setpoint_dict["timestamp"][index]] = [self.manual_control_setpoint_dict["x"][index], self.manual_control_setpoint_dict["y"][index], self.manual_control_setpoint_dict["z"][index], self.manual_control_setpoint_dict["r"][index]]
-                        manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
-                
-                # elif motion_type=="motion": 
-                # TODO refine logic: 
-                # sticks centered - in this case astro will take time to stop (deaccelerate). Because of this the current logic stays - because in the window of 
-                # deacceleration - velocities remain non-zero and the sticks are centered 
-                #     if  ((self.manual_control_setpoint_dict["x"][index] > self.ulog_config.get_threshold("manual_control_stick_center_x")[0] and self.manual_control_setpoint_dict["x"][index] < self.ulog_config.get_threshold("manual_control_stick_center_x")[1]) and 
-                #         (self.manual_control_setpoint_dict["y"][index] > self.ulog_config.get_threshold("manual_control_stick_center_y")[0] and self.manual_control_setpoint_dict["y"][index] < self.ulog_config.get_threshold("manual_control_stick_center_y")[1]) and
-                #         (self.manual_control_setpoint_dict["z"][index] > self.ulog_config.get_threshold("manual_control_stick_center_z")[0] and self.manual_control_setpoint_dict["z"][index] < self.ulog_config.get_threshold("manual_control_stick_center_z")[1]) and 
-                #         self.vehicle_status["nav_state"][index] == 2): 
-                #             manual_control_stick_fault_dict={}
-                #             manual_control_stick_fault_dict[self.manual_control_setpoint_dict["timestamp"][index]] = [self.manual_control_setpoint_dict["x"][index], self.manual_control_setpoint_dict["y"][index], self.manual_control_setpoint_dict["z"][index], self.manual_control_setpoint_dict["r"][index]]
-                #             manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
+        manual_control_setpoint_x_mean_hover = manual_control_setpoint_x_sum/len(index_arr)
+        manual_control_setpoint_y_mean_hover = manual_control_setpoint_y_sum/len(index_arr)
+        manual_control_setpoint_z_mean_hover = manual_control_setpoint_z_sum/len(index_arr)
+
+        if motion_type=="hover": 
+            # check if sticks are centered when hovering in position mode 
+            manual_control_stick_fault_dict={}
+            if (manual_control_setpoint_x_mean_hover < self.ulog_config.get_threshold("manual_control_stick_center_x")[0] and manual_control_setpoint_x_mean_hover > self.ulog_config.get_threshold("manual_control_stick_center_x")[1]): 
+                manual_control_stick_fault_dict["99999999"] = manual_control_setpoint_x_mean_hover
+                manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
+
+            if (manual_control_setpoint_y_mean_hover < self.ulog_config.get_threshold("manual_control_stick_center_y")[0] and manual_control_setpoint_y_mean_hover > self.ulog_config.get_threshold("manual_control_stick_center_y")[1]): 
+                manual_control_stick_fault_dict["99999999"] = manual_control_setpoint_y_mean_hover
+                manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
+
+            if (manual_control_setpoint_z_mean_hover < self.ulog_config.get_threshold("manual_control_stick_center_z")[0] and manual_control_setpoint_z_mean_hover > self.ulog_config.get_threshold("manual_control_stick_center_z")[1]): 
+                manual_control_stick_fault_dict["99999999"] = manual_control_setpoint_z_mean_hover
+                manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
         return manual_control_stick_fault_listdict
     
     def process_data(self):

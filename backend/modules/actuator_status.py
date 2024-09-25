@@ -102,7 +102,11 @@ class ActuatorStatus:
         actuator_controls_yaw_sum = sum(self.actuator_controls0_dict["control[2]"][i] for i in closest_timestamps_to_hover_index)
         actuator_controls_yaw_mean = actuator_controls_yaw_sum/len(closest_timestamps_to_hover_index)
         
-        if actuator_controls_yaw_mean > self.ulog_config.get_threshold("actuator_yaw_outputs_mean_at_hover"): 
+        print("actuator_controls_yaw_mean", actuator_controls_yaw_mean)
+
+        if (actuator_controls_yaw_mean > self.ulog_config.get_threshold("actuator_yaw_outputs_mean_at_hover")[0]) or \
+            (actuator_controls_yaw_mean < self.ulog_config.get_threshold("actuator_yaw_outputs_mean_at_hover")[1]):
+
             actuator_mean_hover_dict = {}
             actuator_mean_hover_dict[99999999]=actuator_controls_yaw_mean
             actuator_mean_hover_listdict.append(actuator_mean_hover_dict)
