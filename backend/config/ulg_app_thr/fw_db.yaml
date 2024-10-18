@@ -1,8 +1,16 @@
+# get_fw_ver: 
 # git sha: [drone, fw_version] 
 4ad37ef91c1fd19ff01c2085c1ff528e271a8c60: [astro, v1.6.14]
 fb77b65957f2c2a6094e4ba966db163e9379fe50: [astro, v1.5.18]
 
 # alta 
 075ab7242ee99ada995d066334ed4743078fffaa: [altax, v1.3.6]
-0c99bac4da6590b32943d3e91fb76f9e189703bb: [altax, v1.3.111]
+0c99bac4da6590b32943d3e91fb76f9e189703bb: [altax-blue, v1.3.111]
 c6734d100c0d6efac395272b1d42904b81ea6c71: [altax, v1.4.0]
+
+# sysautostart value corresponding to drone type
+# get_drone_type:
+# 1002003: astro-black
+# 1002004: astro-blue
+# 4510: alta-black
+# 4511: alta-blue

@@ -24,9 +24,10 @@ sudo apt-get install docker-compose
 
 ## Upcoming Features
 
-1. Automate remaining checks.
-6. Perform a param diff 
-7. Make this whole thing asynchronous - to improve processing power 
+
+1. get drone_type using fw  
+2. Automate remaining checks.
+3. Make this whole thing asynchronous - to improve processing power 
 
 ## Project Documentation
 - [Project Definition (WIP)](https://docs.google.com/document/d/1pTCY0YA-20DkAHzHnJZbEh7n0wO2gGdwymcTZyWWrAE/edit?usp=sharing)

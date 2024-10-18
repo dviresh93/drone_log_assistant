@@ -5,9 +5,8 @@ class LoadConfig:
     def __init__(self, *args, **kwargs):
         self.ulog_file_object = kwargs.get("ulog_file_object")
         self.ulog_file_name = kwargs.get("ulog_file_name")
-        self.drone_type, self.fw_version = self._get_info()
-        
         self.params_from_ulog = self._get_params_from_ulog()
+        self.drone_type, self.fw_version = self._get_info()        
         self.log_threshold_db = self._load_thresholds()
         
     
@@ -29,7 +28,6 @@ class LoadConfig:
 
         fw_db = self._load_firmware_db()
         config_details=fw_db.get(key, None)
-
         if config_details is None: 
             return None, None
         

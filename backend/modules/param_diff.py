@@ -12,7 +12,10 @@ class ParamDiff():
     def _load_param_config(self):
         # Read YAML file
         data_loaded = None
-        with open("config/ulg_app_thr/param_diff_config.yaml", 'r') as stream:
+        directory = "config/ulg_app_thr/"
+        filename = self.ulog_config.drone_type+"_"+"param_diff_config.yaml"
+        
+        with open(directory+filename, 'r') as stream:
             data_loaded = yaml.safe_load(stream)
         self.param_diff_config_dict["ignore_params"] = data_loaded["ignore_params"]
         self.param_diff_config_dict["important_params"] = data_loaded["important_params"]
