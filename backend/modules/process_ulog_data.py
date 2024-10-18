@@ -58,7 +58,8 @@ class ProcessUlogData:
 
     def _log_ok(self, err_check): 
         if err_check=="drone_type":
-            if self.ulog_config.drone_type is None:    
+            if self.ulog_config.drone_type is None: 
+                msg_dict={}   
                 msg_dict["status"] = False
                 msg_dict["value_status"] = False
                 msg_dict["value"] = {"Invalid fw":"Please check if drone is on acceptable firmware"}
@@ -67,6 +68,7 @@ class ProcessUlogData:
         
         elif err_check=="hover_ts_present":
             if len(self.hover_ts) == 0: # log needs to contain both hover and fast forwards flights  
+                msg_dict={}
                 msg_dict["status"] = False
                 msg_dict["value_status"] = False
                 msg_dict["value"] = {"No hover timestamps preset":"Please upload log that contains some sections of hover flight"}

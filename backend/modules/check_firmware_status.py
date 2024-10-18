@@ -3,6 +3,7 @@ from utils.process_log_review_results import ProcessLogReviewResult
 class FirmwareInfo: 
     def __init__(self, base_module_class):
         self.ulog_config = base_module_class.ulog_config
+        self.process_log_review_result = base_module_class.process_log_review_result
     
     def _check_fw(self):  
         fw_info_listdict = []  
@@ -19,7 +20,7 @@ class FirmwareInfo:
         status, fw_info_listdict = self._check_fw()
         
         if not status: 
-            fw_dict.update(process_log_review_result.display_to_ui(fw_info_listdict, "fw_version"))
+            fw_dict.update(self.process_log_review_result.display_to_ui(fw_info_listdict, "fw_version"))
         else: 
             fw_dict["value_status"] =  status
             fw_dict["value"] =  {fw_info_listdict:"No action Needed"}
