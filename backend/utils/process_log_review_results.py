@@ -3,10 +3,10 @@ import yaml
 class ProcessLogReviewResult: 
     def __init__(self, *args, **kwargs):
         self.ulog_config = kwargs.get("ulog_config")
-        
+        self.param_diff_map = self._get_param_diff_map()
 
     def _load_firmware_db(self):
-        file_location = f"config/display_key_map.yaml"
+        file_location = f"config/ulg_app_thr/display_key_map.yaml"
         with open(file_location, 'r') as file:
             return yaml.safe_load(file)
 
@@ -78,3 +78,15 @@ class ProcessLogReviewResult:
             dict_to_display["value"].update({display_key : "values are within the thresholds"})
         
         return dict_to_display
+    
+    def _get_param_diff_map(self):
+        param_diff_status_dict={
+            "critical": "Flight critical params changed! Please review params in detail", 
+            "warning-underconfig-mods": "Flight critical params good. Only expected flight-params, userconfig-params changed", 
+            "warning": "Flight critical params good. Only expected flight-params changed",
+            "underconfig-mods": "Flight critical params good. Only userconfig-params changed",
+            "unknown-params-changed": "Not critical, but some params in current flight are not present in ff-prod params",
+            "identical": "Params in current log, are completely identical to production log"
+        }
+
+        return param_diff_status_dict

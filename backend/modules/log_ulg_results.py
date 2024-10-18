@@ -8,7 +8,7 @@ class LogUlgParsingResults:
 
     def log_data_to_txt(self):
         # lgos only the fault data
-        directory = "ulog_parser_output_logs/"
+        directory = "logs/ulog_parser_app_report/"
         # Create directory if it does not exist
         if not os.path.exists(directory):
             os.makedirs(directory)
