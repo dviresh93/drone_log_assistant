@@ -1,6 +1,8 @@
 from pyulog import ULog
 import os 
 import yaml
+import datetime
+
 class ParamDiff(): 
     def __init__(self,base_module_class):
         self.ulog_config = base_module_class.ulog_config
@@ -61,9 +63,13 @@ class ParamDiff():
     def _log_param_diff(self, param_diff_dict):
         # Write the changed and unchanged params to a text file
         output_dir = "logs/param_diff_log"
+        # Get the current datetime - this is using time from the server - so time is in GMT ( last part in file name)
+        datetime_now = datetime.datetime.now().strftime("%y-%m-%d-%H-%M")
+        file_name = "paramdiff_"+self.ulog_config.ulog_file_name+"_"+self.ulog_config.drone_type+"_"+self.ulog_config.fw_version + "_"+datetime_now+ ".txt"
+        
         os.makedirs(output_dir, exist_ok=True)
         
-        with open(f"{output_dir}/param_diff.txt", "w") as f:
+        with open(f"{output_dir}/{file_name}", "w") as f:
             for param_state in ["changed", "unchanged", "unknown"]:
                 f.write(f"{param_state.upper()} PARAMETERS:\n\n")
                 

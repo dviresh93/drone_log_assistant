@@ -17,10 +17,11 @@ from .base_module import BaseLogParserModule
 
 class ProcessUlogData:
     def __init__(self,*args, **kwargs):
-        self.ulog_file_object=kwargs.get("ulog_file_object")
-        self.ulog_config = LoadConfig(ulog_file_object=self.ulog_file_object)
+        self.ulog_file_object=kwargs.get("ulog_file_object") 
+        self.ulog_config = LoadConfig(ulog_file_object=self.ulog_file_object, ulog_file_name=kwargs.get("ulog_file_name"))
         self.hover_ts = None
         self.vehicle_motion_ts = None
+        
 
     def _ulog_to_dict(self, ulog_file_object, drone_type): 
         data_dict = {}
@@ -78,7 +79,7 @@ class ProcessUlogData:
             ulog_object = self.ulog_file_object, 
             hover_ts = self.hover_ts,
             vehicle_motion_ts = self.vehicle_motion_ts, 
-            ulog_dict = ulog_data_dict 
+            ulog_dict = ulog_data_dict
         )
 
         check_firmware_status_instance = FirmwareInfo(base_log_parser_module)
