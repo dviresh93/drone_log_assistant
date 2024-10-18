@@ -84,16 +84,36 @@ class ParamDiff():
 
         print(f"Parameter differences logged to {output_dir}/param_diff.txt")
 
+    def _process_computed_param_diff(self, param_diff_computed_dict): 
+        status=None
+        if len(param_diff_computed_dict["changed"]["critical"]) > 0:
+            status="critical"
+        elif len(param_diff_computed_dict["changed"]["noncritical"])>0 and\
+            len(param_diff_computed_dict["changed"]["userconfig"])>0:
+            status="warning-underconfig-mods"
+        elif len(param_diff_computed_dict["changed"]["noncritical"])>0:
+            status="warning"
+        elif len(param_diff_computed_dict["changed"]["userconfig"])>0: 
+            status="userconfig-mods"
+        elif len(param_diff_computed_dict["unknown"])>0: 
+            status="unknown-params-changed"
+        else: 
+            status="identical"
+        
+        return status
+
     def process_data(self):
         actuator_status_dict={} 
         self._load_param_config()
         param_diff_computed_dict = self._get_param_diff()
-        print(param_diff_computed_dict)
         self._log_param_diff(param_diff_computed_dict)
+
+        param_diff_status = self._process_computed_param_diff(param_diff_computed_dict)
 
         param_diff_ui_dict={}
         param_diff_ui_dict["status"] = len(param_diff_computed_dict["changed"]["critical"]) == 0
-        
-        # param_diff_dict = self.process_log_review_result.display_to_ui(param_diff_listdict, "disp_param_diff", param_diff_dict)
-    
+        param_diff_ui_dict["value-status"] = len(param_diff_computed_dict["changed"]["critical"]) == 0
+        param_diff_ui_dict["value"] = {
+            "Param diff (current vs ff-production)" : self.process_log_review_result.param_diff_map[param_diff_status]
+        }
         return param_diff_ui_dict
