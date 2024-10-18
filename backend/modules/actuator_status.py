@@ -55,8 +55,9 @@ class ActuatorStatus:
             type_of_motor = 3 # FF_IESC_TYPE 0,1,2 are taken byb alta already
 
         # DJI Motors with NO iESC board
-        if type_of_motor == 0: 
-            return False
+        if type_of_motor == 0:
+            #@TODO handle this better in the future: notify that no iesc board
+            pass # do nothing as it does not have an iesc board, so no esc data coming through
 
         # DJI Motors with iESC board
         elif type_of_motor == 1:
@@ -80,8 +81,7 @@ class ActuatorStatus:
                 aux_main_start_value_dict={}
                 aux_main_start_value_dict[99999999]=[self.actuator_output_main_dict["output[0]"][ts_index_first_armed], self.actuator_output_main_dict["output[1]"][ts_index_first_armed], self.actuator_output_main_dict["output[2]"][ts_index_first_armed], self.actuator_output_main_dict["output[3]"][ts_index_first_armed]]
                 aux_main_start_value_listdict.append(aux_main_start_value_dict)
-            
-        
+
         elif type_of_motor == 3: 
             thresholds = self.ulog_config.get_threshold("actuator_aux_main_start_astro")
             if not (self.actuator_output_main_dict["output[0]"][ts_index_first_armed] in thresholds) and\
@@ -118,7 +118,6 @@ class ActuatorStatus:
         actuator_thrust_hover_listdict = self._actuator_thrust_hover_check()
         actuator_yaw_outputs_mean_at_hover_listdict = self._actuator_yaw_outputs_mean_at_hover() 
         actuator_aux_main_start_value_listdict = self._check_aux_main_start_value()
-        
         log_fault_data={}
         log_fault_data["actuator_thrust_hover"]= actuator_thrust_hover_listdict
         log_fault_data["actuator_yaw_outputs_mean_at_hover"]=actuator_yaw_outputs_mean_at_hover_listdict

@@ -11,6 +11,7 @@ from modules.parse_logged_messages import LoggedMessages
 from modules.gps_status import GpsStatus
 from modules.cpuload_status import cpuLoadStatus
 from modules.log_ulg_results import LogUlgParsingResults
+from modules.param_diff import ParamDiff
 
 from .base_module import BaseLogParserModule
 
@@ -87,20 +88,22 @@ class ProcessUlogData:
         actuator_status_instance = ActuatorStatus(base_log_parser_module)
         sensor_status_instance = SensorStatus(base_log_parser_module)
         cpu_load_instance = cpuLoadStatus(base_log_parser_module)
-        logged_messages = LoggedMessages(base_log_parser_module)
+        logged_messages_instance = LoggedMessages(base_log_parser_module)
+        param_diff_instance = ParamDiff(base_log_parser_module)
 
         log_ulg_parsing_results = LogUlgParsingResults(base_log_parser_module)
 
         # print(check_firmware_status_instance.process_data())
         results = [
             {"key": "Validate FW version", "value": check_firmware_status_instance.process_data()},
-            {"key": "Validate logged messages", "value": logged_messages.process_data()},
+            {"key": "Validate logged messages", "value": logged_messages_instance.process_data()},
             {"key": "RAW sensor values (Accel and Gyro)", "value": sensor_status_instance.process_data()},
             {"key": "GPS status", "value": gps_status_instance.process_data()},
             {"key": "Actuator readings", "value": actuator_status_instance.process_data()},
             {"key": "Cpu and RAM Status", "value": cpu_load_instance.process_data()},
             {"key": "Manual control setpoint status", "value": manual_control_setpoints_instance.process_data()},
             {"key": "Battery status", "value": battery_status_instance.process_data()},
+            {"key": "Param Diff", "value": param_diff_instance.process_data()}
         ]
         
         log_ulg_parsing_results.log_data_to_txt()

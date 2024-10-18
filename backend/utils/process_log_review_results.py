@@ -6,7 +6,7 @@ class ProcessLogReviewResult:
         
 
     def _load_firmware_db(self):
-        file_location = f"config/display_key_map.yaml"
+        file_location = f"config/ulg_app_thr/display_key_map.yaml"
         with open(file_location, 'r') as file:
             return yaml.safe_load(file)
 

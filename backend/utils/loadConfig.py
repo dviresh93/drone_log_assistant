@@ -12,7 +12,7 @@ class LoadConfig:
         
     
     def _load_firmware_db(self):
-        file_location = f"config/fw_db.yaml"
+        file_location = f"config/ulg_app_thr/fw_db.yaml"
         with open(file_location, 'r') as file:
             return yaml.safe_load(file)
 
@@ -20,7 +20,7 @@ class LoadConfig:
         if self.drone_type is None: 
             return None
             
-        file_location = f"config/thresholds/{self.drone_type}.yaml"
+        file_location = f"config/drone_thresholds/{self.drone_type}.yaml"
         with open(file_location, 'r') as file:
             return yaml.safe_load(file)
     
