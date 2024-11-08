@@ -5,6 +5,15 @@
 # we need to flag then if they have invalid values
 important_params:
   - BAT_EMERGEN_THR
+  - BAT_A_PER_V
+  - BAT_CRIT_THR
+  - BAT_V_CHARGED
+  - CBRK_PARAMBLOCK
+  - COM_RC_OVERRIDE
+  - MPC_MAN_TILT_MAX
+  - MPC_TILTMAX_AIR
+  - MPC_YAW_EXPO
+  - MPC_Z_VEL_MAX_DN
   - BAT_LOW_THR
   - BAT_V_DIV
   - BAT_V_EMPTY
@@ -96,6 +105,7 @@ important_params:
   - RC16_TRIM
   - RC18_TRIM
   - SYS_AUTOSTART
+  - SER_TEL2_BAUD
   - TC_A0_TMAX
   - TC_A0_TMIN
   - TC_A0_TREF
@@ -130,6 +140,9 @@ important_params_userconfig:
   - MPC_VEL_MANUAL
   - MPC_XY_CRUISE
   - MPC_XY_VEL_MAX
+  - MPC_Z_VEL_MAX_UP
+  - GF_ACTION
+  - RC_RSSI_PWM_CHAN
   - MPC_YAWRAUTO_MAX
   - MPC_YAW_MODE
   - NAV_ACC_RAD
@@ -244,6 +257,7 @@ ignore_params:
   - RC_MAP_RETURN_SW
   - SENS_BOARD_X_OFF
   - SENS_BOARD_Y_OFF
+  - SYS_FMU_TASK
   - TC_A0_X0_0
   - TC_A0_X0_1
   - TC_A0_X0_2
