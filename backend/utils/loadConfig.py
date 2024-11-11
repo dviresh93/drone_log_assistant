@@ -4,7 +4,7 @@ import yaml
 class LoadConfig:
     def __init__(self, *args, **kwargs):
         self.ulog_file_object = kwargs.get("ulog_file_object")
-        self.ulog_file_name = kwargs.get("ulog_file_name")[::-4]
+        self.ulog_file_name = kwargs.get("ulog_file_name")
         self.params_from_ulog = self._get_params_from_ulog()
         self.drone_type, self.fw_version = self._get_info()        
         self.log_threshold_db = self._load_thresholds()

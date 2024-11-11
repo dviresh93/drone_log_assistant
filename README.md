@@ -16,7 +16,6 @@ sudo apt-get install docker-compose
 
 
 ```
-
 ## Using the Tool
 1. Upload a ulog file. Green tabs indicate a pass, and red tabs indicate a failed check.
 2. This tool generates a param diff report for every log file uploaded. 
@@ -31,11 +30,20 @@ It stores them at : ulog_parser_webapp/backend/ogs/ulog_parser_app_report
 
 
 ## Todo's
+
+### Bugs: 
+-incorrect file names for saved log file param diff 
+- check and make sure the param diff is fine 
+
+### Feature requests
 - Automate remaining checks.
 - Make this whole thing asynchronous - to improve processing power
 - Simplify UX:for updating thresholds and config files to support multiple drone variants 
 - Update documentation and usecases for how it can be used in different cases
-
+- check for missing values, if topics are publishing at the correct rate or not 
+- Check and make sure none of the uorb topics stopped publishing, espcially the important ones
+- unit tests, and git ci 
+ 
 ## Project Documentation
 - [Project Definition (WIP)](https://docs.google.com/document/d/1pTCY0YA-20DkAHzHnJZbEh7n0wO2gGdwymcTZyWWrAE/edit?usp=sharing)
 - [Project status](https://docs.google.com/spreadsheets/d/1vjbLrlLsgHv0u8WYT9we2FzjMH00Uf6mdTNBuoIc8QI/edit?gid=228814460#gid=228814460)
