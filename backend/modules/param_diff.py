@@ -69,7 +69,7 @@ class ParamDiff():
         output_dir = "logs/param_diff_log"
         # Get the current datetime - this is using time from the server - so time is in GMT ( last part in file name)
         datetime_now = self.ulog_config.drone_type+"_"+datetime.datetime.now().strftime("%y-%m-%d-%H-%M")
-        file_name = "paramdiff_"+self.ulog_config.ulog_file_name+"_"+self.ulog_config.drone_type+"_"+self.ulog_config.fw_version + "_"+datetime_now+ ".txt"
+        file_name = "paramdiff_"+self.ulog_config.ulog_file_name+"_"+self.ulog_config.drone_type+"_"+self.ulog_config.fw_version+"_"+datetime_now+".txt"
         
         os.makedirs(output_dir, exist_ok=True)
         
@@ -89,7 +89,6 @@ class ParamDiff():
                 else:  # unknown
                     for param, values in param_diff_dict[param_state].items():
                         f.write(f"- {param}: {values[0]}\n")
-                
                 f.write("\n")
 
         print(f"Parameter differences logged to {output_dir}/param_diff.txt")
