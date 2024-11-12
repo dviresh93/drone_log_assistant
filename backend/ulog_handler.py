@@ -23,7 +23,7 @@ def main_function():
         logging.info('File received: %s', customer_log_file.filename)
         
         customer_ulog_file_object = ULog(customer_log_file.stream)
-        process_ulog_data = ProcessUlogData(ulog_file_object=customer_ulog_file_object, ulog_file_name=customer_log_file.filename)
+        process_ulog_data = ProcessUlogData(ulog_file_object=customer_ulog_file_object, ulog_file_name=customer_log_file.filename[:-4])
         results = process_ulog_data.get_results()
         
         logging.info('Processing completed successfully')
