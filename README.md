@@ -32,17 +32,15 @@ It stores them at : ulog_parser_webapp/backend/ogs/ulog_parser_app_report
 ## Todo's
 
 ### Bugs: 
--incorrect file names for saved log file param diff 
-- check and make sure the param diff is fine 
 
 ### Feature requests
-- Automate remaining checks.
-- Make this whole thing asynchronous - to improve processing power
-- Simplify UX:for updating thresholds and config files to support multiple drone variants 
-- Update documentation and usecases for how it can be used in different cases
-- check for missing values, if topics are publishing at the correct rate or not 
-- Check and make sure none of the uorb topics stopped publishing, espcially the important ones
-- unit tests, and git ci 
+L3 - check for missing values, if topics are publishing at the correct rate or not 
+L3 - Check and make sure none of the uorb topics stopped publishing, espcially the important ones
+L3 - Simplify UX:for updating thresholds and config files to support multiple drone variants
+L3 - unit tests, and git ci
+L2 - Automate remaining checks.
+L2 Update documentation and usecases for how it can be used in different cases
+L1 - Make this whole thing asynchronous - to improve processing power 
  
 ## Project Documentation
 - [Project Definition (WIP)](https://docs.google.com/document/d/1pTCY0YA-20DkAHzHnJZbEh7n0wO2gGdwymcTZyWWrAE/edit?usp=sharing)
