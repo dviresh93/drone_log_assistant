@@ -1,0 +1,51 @@
+.key-value-table {
+    width: 100%;
+    border-radius: 4px;
+    overflow: hidden;
+    background-color: #2e2e2e;
+  }
+  
+  .table-row {
+    display: flex;
+    border-bottom: 1px solid #444;
+  }
+  
+  .table-row:last-child {
+    border-bottom: none;
+  }
+  
+  .table-cell {
+    padding: 12px 15px;
+  }
+  
+  .key {
+    width: 30%;
+    background-color: #1c1c1c;
+    font-weight: bold;
+    color: #f4f4f9;
+  }
+  
+  .value {
+    width: 70%;
+    background-color: #2e2e2e;
+    color: #f4f4f9;
+  }
+  
+  .download-button {
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.3s ease;
+  }
+  
+  .download-button:hover {
+    background-color: #45a049;
+  }
+  
+  .download-button:active {
+    background-color: #3d8b40;
+  }

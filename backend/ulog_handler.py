@@ -1,8 +1,9 @@
 # server.py
 import logging
-from flask import Flask, request, jsonify, Response
+from flask import Flask, request, jsonify, Response, send_file
 from flask_cors import CORS
 from pyulog import ULog
+import os
 from collections import OrderedDict
 
 from modules.process_ulog_data import ProcessUlogData
@@ -13,24 +14,63 @@ logging.basicConfig(level=logging.DEBUG, format='%(asctime)s %(levelname)s %(mes
 app = Flask(__name__)
 CORS(app)
 
+# Store the last processed data
+last_processed_data = None
+
 def display_results_to_webpage(output):
     return Response(output, content_type='text/plain')
 
 @app.route('/upload', methods=['POST'])
 def main_function():
+    global last_processed_data
     try:
         customer_log_file = request.files['customerLog']
         logging.info('File received: %s', customer_log_file.filename)
         
         customer_ulog_file_object = ULog(customer_log_file.stream)
-        process_ulog_data = ProcessUlogData(ulog_file_object=customer_ulog_file_object, ulog_file_name=customer_log_file.filename[:-4])
+        process_ulog_data = ProcessUlogData(
+            ulog_file_object=customer_ulog_file_object, 
+            ulog_file_name=customer_log_file.filename[:-4]
+        )
         results = process_ulog_data.get_results()
+        last_processed_data = process_ulog_data  # Store the processed data
         
         logging.info('Processing completed successfully')
         return jsonify(results)
     except Exception as e:
         logging.error('Error processing file: %s', e, exc_info=True)
         return jsonify({'error': 'An error occurred while processing the file'}), 500
+
+@app.route('/download_param_diff', methods=['GET'])
+def download_param_diff():
+    try:
+        if last_processed_data is None:
+            print("No data has been processed yet")  # Debug log
+            return jsonify({'error': 'No data has been processed yet'}), 400
+
+        print("Looking for Param Diff in results")  # Debug log
+        for result in last_processed_data.get_results():
+            print(f"Checking result with key: {result.get('key')}")  # Debug log
+            if result.get('key') == 'Param Diff':
+                file_path = result.get('value', {}).get('value', {}).get('Download Report')
+                print(f"Found file path: {file_path}")  # Debug log
+                
+                if file_path and os.path.exists(file_path):
+                    print(f"File exists, attempting to send: {file_path}")  # Debug log
+                    return send_file(
+                        file_path,
+                        as_attachment=True,
+                        download_name=os.path.basename(file_path)
+                    )
+                else:
+                    print(f"File path invalid or file doesn't exist: {file_path}")  # Debug log
+
+        print("Parameter difference file not found in results")  # Debug log
+        return jsonify({'error': 'Parameter difference file not found'}), 404
+
+    except Exception as e:
+        print(f"Error in download_param_diff: {str(e)}")  # Debug log
+        return jsonify({'error': f'An error occurred while downloading the file: {str(e)}'}), 500
 
 if __name__ == '__main__':
     # specifying host=0.0.0.0 is important because, by default it listens to 127.0.0.1
