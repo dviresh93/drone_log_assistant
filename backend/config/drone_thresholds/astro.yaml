@@ -39,6 +39,14 @@ actuator_yaw_outputs_mean_at_hover: &actuator_yaw_outputs_mean_at_hover [0.5, -0
 battery_count: &battery_count 2
 battery_current_hover: &battery_current_hover [12, 18]
 
+pos_estimate_err_x: &pos_estimate_err_x [1.5]
+pos_estimate_err_y: &pos_estimate_err_y [1.5]
+pos_estimate_err_z: &pos_estimate_err_z [1.5]
+
+vel_estimate_err_x: &vel_estimate_err_x [1.5]
+vel_estimate_err_y: &vel_estimate_err_y [1.5]
+vel_estimate_err_z: &vel_estimate_err_z [1.5]  
+
 # Known error messages
 known_error_messages: &known_error_messages ["com.auterion.video2ros.add-file"]
 
@@ -76,3 +84,11 @@ disp_accel_noise_data_fastforward: [*accel_noise_fastforward]
 disp_actuator_thrust_hover: [*actuator_thrust_hover]
 disp_actuator_yaw_outputs_mean_at_hover: [*actuator_yaw_outputs_mean_at_hover]
 disp_actuator_aux_main_start_value: [*actuator_aux_main_start_astro]
+
+disp_pos_estimate_err_x: [*pos_estimate_err_x] 
+disp_pos_estimate_err_y: [*pos_estimate_err_y]
+disp_pos_estimate_err_z: [*pos_estimate_err_z]
+
+disp_vel_estimate_err_x: [*vel_estimate_err_x] 
+disp_vel_estimate_err_y: [*vel_estimate_err_y]
+disp_vel_estimate_err_z: [*vel_estimate_err_z]

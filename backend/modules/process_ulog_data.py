@@ -12,6 +12,7 @@ from modules.gps_status import GpsStatus
 from modules.cpuload_status import cpuLoadStatus
 from modules.log_ulg_results import LogUlgParsingResults
 from modules.param_diff import ParamDiff
+from modules.pos_vel_estimate_status import PosVelEstimateStatus
 
 from .base_module import BaseLogParserModule
 
@@ -93,6 +94,7 @@ class ProcessUlogData:
         cpu_load_instance = cpuLoadStatus(base_log_parser_module)
         logged_messages_instance = LoggedMessages(base_log_parser_module)
         param_diff_instance = ParamDiff(base_log_parser_module)
+        posvel_estimate_status_instance = PosVelEstimateStatus(base_log_parser_module)
 
         log_ulg_parsing_results = LogUlgParsingResults(base_log_parser_module)
 
@@ -106,7 +108,8 @@ class ProcessUlogData:
             {"key": "Cpu and RAM Status", "value": cpu_load_instance.process_data()},
             {"key": "Manual control setpoint status", "value": manual_control_setpoints_instance.process_data()},
             {"key": "Battery status", "value": battery_status_instance.process_data()},
-            {"key": "Param Diff", "value": param_diff_instance.process_data()}
+            {"key": "Param Diff", "value": param_diff_instance.process_data()}, 
+            {"key": "Check Position & Velocity Tracking", "value": posvel_estimate_status_instance.process_data()}
         ]
         
         log_ulg_parsing_results.log_data_to_txt()

@@ -8,11 +8,16 @@ class GetVehicleMotionStateTS:
         self.ulog_config = kwargs.get('ulog_config')
 
     def get_motion_ts(self): 
-        #TODO: see if you can come up with a better solution
-        # issue i have here is, every time it is not landed, and veocity is not 0, I get a ts
-        # but this needs to be a more timewindow bases approach, where I need sections of ts where  
-        # it is hovering for atleast 5 sec 
-        # Get timestamps where the vehicle is not landed
+        """
+        Retrieves timestamps of the vehicle's motion state.
+
+        This function identifies:
+        1. Zero Velocity Timestamps: When the vehicle is not landed and hovering.
+        2. Non-Zero Velocity Timestamps: When the vehicle is not landed and in motion.
+
+        Returns:
+            tuple: A list of zero velocity timestamps and a list of non-zero velocity timestamps.
+        """
         vehicle_not_landed_ts = self.vehicle_land_detected['timestamp'][self.vehicle_land_detected['landed'] == 0] / 1_000_000
 
         # Get vehicle local position timestamps
@@ -49,35 +54,6 @@ class GetVehicleMotionStateTS:
         non_zero_vel_ts = self.vehicle_local_position['timestamp'][motion_indexes] / 1_000_000.0 
             
         return zero_vel_ts.tolist(), non_zero_vel_ts.tolist()
-
-    def get_fast_forward_flight_ts(self):
-        # Get timestamps where the vehicle is not landed
-        vehicle_not_landed_ts = self.vehicle_land_detected['timestamp'][self.vehicle_land_detected['landed'] == 0] / 1_000_000
-
-        # Get vehicle local position timestamps
-        tmp_vehicle_ts = np.array(self.vehicle_local_position['timestamp'])
-        
-        # Find closest timestamps
-        vehicle_not_landed_indexes = self.find_closest_timestamps_indexes(tmp_vehicle_ts, vehicle_not_landed_ts, "vehicle motion ts")
-
-        # Get thresholds
-        fastfwd_vel_min, fastfwd_vel_max = self.ulog_config.get_threshold("fastfwd_flight_vel")
-        hover_alt_max = self.ulog_config.get_threshold("hover_flight_min_alt")
-
-        # Create boolean masks for velocity and altitude conditions
-        vx_mask = (self.vehicle_local_position['vx'] < fastfwd_vel_min) | (self.vehicle_local_position['vx'] > fastfwd_vel_max)
-        vy_mask = (self.vehicle_local_position['vy'] < fastfwd_vel_min) | (self.vehicle_local_position['vy'] > fastfwd_vel_max)
-        vz_mask = (self.vehicle_local_position['vz'] < fastfwd_vel_min) | (self.vehicle_local_position['vz'] > fastfwd_vel_max)
-        z_mask = self.vehicle_local_position['z'] < hover_alt_max
-
-        # Combine all conditions
-        fastforward_mask = (vx_mask | vy_mask | vz_mask) & z_mask
-
-        # Apply mask to get fast forward timestamps
-        fastforward_indexes = np.array(vehicle_not_landed_indexes)[fastforward_mask[vehicle_not_landed_indexes]]
-        fastforward_ts = self.vehicle_local_position['timestamp'][fastforward_indexes] / 1_000_000.0
-
-        return np.round(fastforward_ts, 1).tolist()
 
     def find_closest_timestamps_indexes(self, target_timestamps, reference_timestamps_in_sec, component):
         """

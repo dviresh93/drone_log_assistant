@@ -42,6 +42,13 @@ battery_current_hover: &battery_current_hover [30, 50]
 # Known error messages
 known_error_messages: &known_error_messages ["param", "mavlink"] # empty for now, will populate this
 
+pos_estimate_err_x: &pos_estimate_err_x [1.5]
+pos_estimate_err_y: &pos_estimate_err_y [1.5]
+pos_estimate_err_z: &pos_estimate_err_z [1.5] 
+
+vel_estimate_err_x: &vel_estimate_err_x [1.5]
+vel_estimate_err_y: &vel_estimate_err_y [1.5]
+vel_estimate_err_z: &vel_estimate_err_z [1.5] 
 # Displayed thresholds on the UX
 # GPS
 disp_gps_satellites_used: ["sat count:", *gps_satellites_used]
@@ -75,3 +82,11 @@ disp_accel_noise_data_fastforward: [*accel_noise_fastforward]
 disp_actuator_thrust_hover: [*actuator_thrust_hover]
 disp_actuator_yaw_outputs_mean_at_hover: [*actuator_yaw_outputs_mean_at_hover]
 disp_actuator_aux_main_start_value: [*actuator_aux_main_start_hw_iesc, *actuator_aux_main_start_dji_iesc]
+
+disp_pos_estimate_err_x: [*pos_estimate_err_x] 
+disp_pos_estimate_err_y: [*pos_estimate_err_y]
+disp_pos_estimate_err_z: [*pos_estimate_err_z]
+
+disp_vel_estimate_err_x: [*vel_estimate_err_x] 
+disp_vel_estimate_err_y: [*vel_estimate_err_y]
+disp_vel_estimate_err_z: [*vel_estimate_err_z]

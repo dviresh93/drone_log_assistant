@@ -1,5 +1,3 @@
-from utils.process_log_review_results import ProcessLogReviewResult
-
 class FirmwareInfo: 
     def __init__(self, base_module_class):
         self.ulog_config = base_module_class.ulog_config

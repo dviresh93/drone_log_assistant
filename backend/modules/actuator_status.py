@@ -2,7 +2,6 @@ import numpy as np
 import bisect
 
 from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
-from utils.process_log_review_results import ProcessLogReviewResult
 
 class ActuatorStatus: 
     def __init__(self, base_module_class):

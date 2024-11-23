@@ -25,3 +25,11 @@ disp_accel_noise_data_fastforward: RAW Accel Data - Fast Forward Flight
 disp_actuator_thrust_hover: Actuator Thrust 0.5 at hover
 disp_actuator_yaw_outputs_mean_at_hover: Actuator controls mean of yaw at hover
 disp_actuator_aux_main_start_value:  Aux main starting value
+
+disp_pos_estimate_err_x: Position setpoint tracking on X  
+disp_pos_estimate_err_y: Position setpoint tracking on Y
+disp_pos_estimate_err_z: Position setpoint tracking on Z
+
+disp_vel_estimate_err_x: Velocity setpoint tracking on X  
+disp_vel_estimate_err_y: Velocity setpoint tracking on Y
+disp_vel_estimate_err_z: Velocity setpoint tracking on Z
