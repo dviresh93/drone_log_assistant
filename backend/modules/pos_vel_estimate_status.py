@@ -3,9 +3,9 @@ class PosVelEstimateStatus():
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts
         self.process_log_review_result = base_module_class.process_log_review_result
-        self.hover_ts = base_module_class.hover_ts
         self.log_output=base_module_class.log_output
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
+
         self.vehicle_local_position = base_module_class.ulog_dict["vehicle_local_position"]
         self.vehicle_local_position_setpoint = base_module_class.ulog_dict["vehicle_local_position_setpoint"]
     
@@ -18,8 +18,7 @@ class PosVelEstimateStatus():
             err_x = self.vehicle_local_position["x"][index] - self.vehicle_local_position_setpoint["x"][index]
             err_y = self.vehicle_local_position["y"][index] - self.vehicle_local_position_setpoint["y"][index]
             err_z = self.vehicle_local_position["z"][index] - self.vehicle_local_position_setpoint["z"][index] 
-            print(self.vehicle_local_position_setpoint["x"])
-            print(self.vehicle_local_position["x"][index], self.vehicle_local_position_setpoint["x"][index] , self.ulog_config.get_threshold("pos_estimate_err_x"))
+
             if abs(err_x) > self.ulog_config.get_threshold("pos_estimate_err_x"):
                 err_dict={}
                 err_dict[self.vehicle_local_position["timestamp"][index]] = err_x
