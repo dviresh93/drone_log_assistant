@@ -8,7 +8,7 @@ disp_cpu_load_instance : Cpu and RAM Status
 disp_manual_control_setpoints_instance: Manual control setpoint status
 disp_battery_status_instance: Battery status
 disp_param_diff_instance : Param Diff
-
+disp_posvel_estimate_instance: Pos Vel tracking status
 # SUB TABS - shows up when you click on the main tab 
 # gps
 disp_gps_satellites_used : Satellite count 
