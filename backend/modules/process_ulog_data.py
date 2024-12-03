@@ -203,7 +203,9 @@ class ProcessUlogData(threading.Thread):
         return self.processed_results_list
 
 
-
     def get_results(self):
         return self._process_ulog_data()
+    
+    def download_param_diff(self):
+        return self._download_param_diff()
         
