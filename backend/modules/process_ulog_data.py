@@ -1,3 +1,10 @@
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor  # Add this line
+
+import threading  
+import time
+import yaml
+
 from utils.loadConfig import LoadConfig
 from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
 # from utils.log_parser_output import logParserOutput 
@@ -15,12 +22,18 @@ from modules.param_diff import ParamDiff
 
 from .base_module import BaseLogParserModule
 
-class ProcessUlogData:
+class ProcessUlogData(threading.Thread):
     def __init__(self,*args, **kwargs):
         self.ulog_file_object=kwargs.get("ulog_file_object") 
         self.ulog_config = LoadConfig(ulog_file_object=self.ulog_file_object, ulog_file_name=kwargs.get("ulog_file_name"))
         self.hover_ts = None
         self.vehicle_motion_ts = None
+        self.processed_results_list=[]
+        self.display_key_map = self._load_firmware_db()
+        self.mutex_lock = threading.Lock()
+        self.total_checks_count = 9
+        self.log_processing_complete = False
+        self.processing_complete=False
         
 
     def _ulog_to_dict(self, ulog_file_object, drone_type): 
@@ -74,6 +87,19 @@ class ProcessUlogData:
                 msg_dict["value"] = {"No hover timestamps preset":"Please upload log that contains some sections of hover flight"}
             
                 return [{"key": "Error: Invalid flight log", "value": msg_dict}]
+    
+    def _load_firmware_db(self):
+        file_location = f"config/ulg_app_thr/display_key_map.yaml"
+        with open(file_location, 'r') as file:
+            return yaml.safe_load(file)
+
+    def _update_results(self, instance_name, instance_result): 
+        # Get display key mapping from config
+        display_key="disp_"+str(instance_name)
+        result={"key": self.display_key_map.get(display_key), "value": instance_result.process_data()}
+        
+        with self.mutex_lock:
+            self.processed_results_list.append(result)        
 
     def _process_ulog(self, ulog_data_dict): 
         base_log_parser_module = BaseLogParserModule(
@@ -84,34 +110,64 @@ class ProcessUlogData:
             ulog_dict = ulog_data_dict
         )
 
-        check_firmware_status_instance = FirmwareInfo(base_log_parser_module)
-        battery_status_instance = BatteryStatus(base_log_parser_module)        
-        manual_control_setpoints_instance = ManualControlSetpoint(base_log_parser_module)
-        gps_status_instance = GpsStatus(base_log_parser_module)
-        actuator_status_instance = ActuatorStatus(base_log_parser_module)
-        sensor_status_instance = SensorStatus(base_log_parser_module)
-        cpu_load_instance = cpuLoadStatus(base_log_parser_module)
-        logged_messages_instance = LoggedMessages(base_log_parser_module)
-        param_diff_instance = ParamDiff(base_log_parser_module)
+        # threading optimized implementation, for faster execution
+        with ThreadPoolExecutor() as executor:
+            futures = [
+                executor.submit(self._check_fw_status, base_log_parser_module),
+                executor.submit(self._check_battery_status, base_log_parser_module),
+                executor.submit(self._check_manual_control_setpoint_status, base_log_parser_module),
+                executor.submit(self._check_gps_status, base_log_parser_module),
+                executor.submit(self._check_actuator_status, base_log_parser_module),
+                executor.submit(self._check_sensor_status, base_log_parser_module),
+                executor.submit(self._check_cpu_load_status, base_log_parser_module),
+                executor.submit(self._check_logged_messages_status, base_log_parser_module),
+                executor.submit(self._check_param_diff_status, base_log_parser_module),
+                executor.submit(self._log_ulg_parsing_results, base_log_parser_module)
+            ]
 
-        log_ulg_parsing_results = LogUlgParsingResults(base_log_parser_module)
+        # Wait for all threads to complete
+        for future in futures:
+            future.result()  # This will also raise exceptions if any occurred
 
-        # print(check_firmware_status_instance.process_data())
-        results = [
-            {"key": "Validate FW version", "value": check_firmware_status_instance.process_data()},
-            {"key": "Validate logged messages", "value": logged_messages_instance.process_data()},
-            {"key": "RAW sensor values (Accel and Gyro)", "value": sensor_status_instance.process_data()},
-            {"key": "GPS status", "value": gps_status_instance.process_data()},
-            {"key": "Actuator readings", "value": actuator_status_instance.process_data()},
-            {"key": "Cpu and RAM Status", "value": cpu_load_instance.process_data()},
-            {"key": "Manual control setpoint status", "value": manual_control_setpoints_instance.process_data()},
-            {"key": "Battery status", "value": battery_status_instance.process_data()},
-            {"key": "Param Diff", "value": param_diff_instance.process_data()}
-        ]
+    def _check_fw_status(self, base_log_parser_module): 
+            check_firmware_status_instance = FirmwareInfo(base_log_parser_module)
+            self._update_results("check_firmware_status_instance", check_firmware_status_instance)
+
+    def _check_battery_status(self, base_log_parser_module): 
+            battery_status_instance = BatteryStatus(base_log_parser_module)
+            self._update_results("battery_status_instance", battery_status_instance)
         
-        log_ulg_parsing_results.log_data_to_txt()
+    def _check_manual_control_setpoint_status(self, base_log_parser_module):
+        manual_control_setpoints_instance = ManualControlSetpoint(base_log_parser_module)
+        self._update_results("manual_control_setpoints_instance", manual_control_setpoints_instance)
 
-        return results
+    def _check_gps_status(self, base_log_parser_module):
+        gps_status_instance = GpsStatus(base_log_parser_module)
+        self._update_results("gps_status_instance", gps_status_instance)
+
+    def _check_actuator_status(self, base_log_parser_module):
+        actuator_status_instance = ActuatorStatus(base_log_parser_module)
+        self._update_results("actuator_status_instance", actuator_status_instance)
+
+    def _check_sensor_status(self, base_log_parser_module):
+        sensor_status_instance = SensorStatus(base_log_parser_module)
+        self._update_results("sensor_status_instance", sensor_status_instance)
+
+    def _check_cpu_load_status(self, base_log_parser_module):
+        cpu_load_instance = cpuLoadStatus(base_log_parser_module)
+        self._update_results("cpu_load_instance", cpu_load_instance)
+
+    def _check_logged_messages_status(self, base_log_parser_module):
+        logged_messages_instance = LoggedMessages(base_log_parser_module)
+        self._update_results("logged_messages_instance", logged_messages_instance)
+
+    def _check_param_diff_status(self, base_log_parser_module):
+        param_diff_instance = ParamDiff(base_log_parser_module)
+        self._update_results("param_diff_instance", param_diff_instance)
+
+    def _log_ulg_parsing_results(self, base_log_parser_module):
+        log_ulg_parsing_results = LogUlgParsingResults(base_log_parser_module)
+        log_ulg_parsing_results.log_data_to_txt()
 
     def _process_ulog_data(self):
 
@@ -132,10 +188,16 @@ class ProcessUlogData:
         ulog_err = self._log_ok("hover_ts_present") # check if hover ts present 
         if ulog_err: 
             return ulog_err
+
+        # Create a new thread to run the _processed_results_state method
+        process_log_data_thread = threading.Thread(target=self._process_ulog, args=(ulog_data_dict,))
+        process_log_data_thread.start()
+        process_log_data_thread.join()
         
-        results = self._process_ulog(ulog_data_dict)
+        return self.processed_results_list
 
-        return results
 
-    def get_results(self): 
-            return self._process_ulog_data()
+
+    def get_results(self):
+        return self._process_ulog_data()
+        
