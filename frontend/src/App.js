@@ -21,7 +21,8 @@ function App() {
       setLoading(true); // Start loading
 
       try {
-        const response = await fetch('http://localhost:5000/upload', {
+        // Note how we're just using '/upload' instead of 'http://localhost:5000/upload'
+        const response = await fetch('/upload', {
           method: 'POST',
           body: formData,
         });
@@ -30,15 +31,15 @@ function App() {
 
         const data = await response.json();
         setResults(data);
-        setIsFileUploaded(true); // Set file uploaded state to true
-        setSelectedContentKey(null); // Reset selected content key to ensure re-render
+        setIsFileUploaded(true);
+        setSelectedContentKey(null);
       } catch (error) {
         console.error('Error during fetch:', error);
       } finally {
         setLoading(false); // Stop loading
       }
     }
-  };
+};
 
   const handleButtonClick = (contentKey) => {
     setSelectedContentKey(contentKey);

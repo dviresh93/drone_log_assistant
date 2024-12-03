@@ -1,5 +1,6 @@
 {
   "name": "react_ulogparser_webapp",
+  "proxy": "http://backend:5000",
   "version": "0.1.0",
   "private": true,
   "dependencies": {
