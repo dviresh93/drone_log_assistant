@@ -1,0 +1,12 @@
+.loader-container {
+  position: fixed; /* Use fixed positioning */
+  top: 0; /* Center vertically */
+  left: 0; /* Center horizontally */
+  width: 100vw; /* Full width of the viewport */
+  height: 100vh; /* Full height of the viewport */
+  background-color: rgba(46, 46, 46, 0.7); /* Dark grey with 70% opacity */
+  display: flex; /* Use flexbox for centering */
+  justify-content: center; /* Center horizontally */
+  align-items: center; /* Center vertically */
+  z-index: 1000; /* Ensure it appears above other content */
+}

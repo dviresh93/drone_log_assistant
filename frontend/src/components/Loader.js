@@ -1,5 +1,6 @@
 import React from 'react';
 import { RotatingLines } from 'react-loader-spinner';
+import './Loader.css'; // Import the CSS file for styling
 
 const Loader = () => {
   return (
