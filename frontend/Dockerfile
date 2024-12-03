@@ -11,6 +11,7 @@ COPY package*.json ./
 
 # Install dependencies
 RUN npm install
+RUN npm install react-loader-spinner
 
 # Verify that node_modules is created
 RUN echo "Contents of /app/node_modules:" && ls -la /app/node_modules
