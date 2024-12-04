@@ -19,7 +19,7 @@ from modules.gps_status import GpsStatus
 from modules.cpuload_status import cpuLoadStatus
 from modules.log_ulg_results import LogUlgParsingResults
 from modules.param_diff import ParamDiff
-from modules.pos_vel_estimate_status import PosVelEstimateStatus
+from modules.pos_vel_alt_estimate_status import PosVelAltEstimateStatus
 
 from .base_module import BaseLogParserModule
 
@@ -123,7 +123,7 @@ class ProcessUlogData(threading.Thread):
                 executor.submit(self._check_cpu_load_status, base_log_parser_module),
                 executor.submit(self._check_logged_messages_status, base_log_parser_module),
                 executor.submit(self._check_param_diff_status, base_log_parser_module),
-                executor.submit(self._check_posvel_estimate_status, base_log_parser_module),
+                executor.submit(self._check_posvelalt_estimate_status, base_log_parser_module),
                 executor.submit(self._log_ulg_parsing_results, base_log_parser_module)
             ]
 
@@ -167,9 +167,9 @@ class ProcessUlogData(threading.Thread):
         param_diff_instance = ParamDiff(base_log_parser_module)
         self._update_results("param_diff_instance", param_diff_instance)
 
-    def _check_posvel_estimate_status(self, base_log_parser_module):
-        posvel_estimate_instance = PosVelEstimateStatus(base_log_parser_module)
-        self._update_results("posvel_estimate_instance", posvel_estimate_instance)
+    def _check_posvelalt_estimate_status(self, base_log_parser_module):
+        posvelalt_estimate_instance = PosVelAltEstimateStatus(base_log_parser_module)
+        self._update_results("posvelalt_estimate_instance", posvelalt_estimate_instance)
 
     def _log_ulg_parsing_results(self, base_log_parser_module):
         log_ulg_parsing_results = LogUlgParsingResults(base_log_parser_module)

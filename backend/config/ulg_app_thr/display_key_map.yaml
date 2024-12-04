@@ -1,14 +1,14 @@
 # MAIN TABS - on the main webpage 
 disp_check_firmware_status_instance: Validate FW version
 disp_logged_messages_instance : Validate logged messages
-disp_sensor_status_instance: RAW sensor values (Accel and Gyro)
-disp_gps_status_instance : GPS status
-disp_actuator_status_instance : Actuator readings
-disp_cpu_load_instance : Cpu and RAM Status
-disp_manual_control_setpoints_instance: Manual control setpoint status
-disp_battery_status_instance: Battery status
-disp_param_diff_instance : Param Diff
-disp_posvel_estimate_instance: Pos Vel tracking status
+disp_sensor_status_instance: IMU data check (Accel/Gyro/Mag)
+disp_gps_status_instance : GPS data check
+disp_actuator_status_instance : Actuator data check
+disp_cpu_load_instance : Cpu & RAM usage check  
+disp_manual_control_setpoints_instance: Input RC data check (Manual control setpoints)
+disp_battery_status_instance: Battery health check
+disp_param_diff_instance : Param Diff check 
+disp_posvelalt_estimate_instance: Pos Vel Alt Tracking 
 # SUB TABS - shows up when you click on the main tab 
 # gps
 disp_gps_satellites_used : Satellite count 

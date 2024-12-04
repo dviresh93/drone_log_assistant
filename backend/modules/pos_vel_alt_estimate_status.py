@@ -1,4 +1,4 @@
-class PosVelEstimateStatus():
+class PosVelAltEstimateStatus():
     def __init__(self, base_module_class): 
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts
@@ -61,7 +61,7 @@ class PosVelEstimateStatus():
         return vel_estimate_err_listdict_x, vel_estimate_err_listdict_y, vel_estimate_err_listdict_z
 
     def process_data(self): 
-        posvel_estimate_status_dict={}
+        posvelalt_estimate_status_dict={}
         
         local_position_setpoint_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position_setpoint["timestamp"], self.vehicle_hover_ts, "pos_estimate_sp status")
 
@@ -84,16 +84,16 @@ class PosVelEstimateStatus():
         log_fault_data["vel_estimate_err_z"] = vel_estimate_err_listdict_z
         self.log_output.append(log_fault_data)
 
-        posvel_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_x, "disp_pos_estimate_err_x", posvel_estimate_status_dict)
-        posvel_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_y, "disp_pos_estimate_err_y", posvel_estimate_status_dict)
-        posvel_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_z, "disp_pos_estimate_err_z",posvel_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_x, "disp_pos_estimate_err_x", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_y, "disp_pos_estimate_err_y", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_z, "disp_pos_estimate_err_z",posvelalt_estimate_status_dict)
         
-        posvel_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_x, "disp_vel_estimate_err_x", posvel_estimate_status_dict)
-        posvel_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_y, "disp_vel_estimate_err_y", posvel_estimate_status_dict)
-        posvel_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_z, "disp_vel_estimate_err_z",posvel_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_x, "disp_vel_estimate_err_x", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_y, "disp_vel_estimate_err_y", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_z, "disp_vel_estimate_err_z",posvelalt_estimate_status_dict)
         
-        posvel_estimate_status_dict["status"] = len(pos_estimate_err_listdict_x) == 0 and len(pos_estimate_err_listdict_y) == 0 and len(pos_estimate_err_listdict_z) == 0 \
+        posvelalt_estimate_status_dict["status"] = len(pos_estimate_err_listdict_x) == 0 and len(pos_estimate_err_listdict_y) == 0 and len(pos_estimate_err_listdict_z) == 0 \
                                                 and len(vel_estimate_err_listdict_x) == 0 and len(vel_estimate_err_listdict_y) == 0 and len(vel_estimate_err_listdict_z) == 0
 
-        return posvel_estimate_status_dict
+        return posvelalt_estimate_status_dict
         
