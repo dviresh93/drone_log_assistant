@@ -45,4 +45,9 @@ disp_pos_estimate_err_z: Position setpoint tracking on Z
 disp_vel_estimate_err_x: Velocity setpoint tracking on X  
 disp_vel_estimate_err_y: Velocity setpoint tracking on Y
 disp_vel_estimate_err_z: Velocity setpoint tracking on Z
+
+disp_roll_tracking_err : Roll tracking
+disp_pitch_tracking_err : Pitch tracking
+disp_yaw_tracking_err : Yaw tracking
+
 disp_fusedgps_tracking_err : Fused vs GPS - alt tracking  

@@ -1,3 +1,5 @@
+import numpy as np
+
 class PosVelAltEstimateStatus():
     def __init__(self, base_module_class): 
         self.ulog_config = base_module_class.ulog_config
@@ -14,40 +16,48 @@ class PosVelAltEstimateStatus():
         self.vehicle_gps_position = base_module_class.ulog_dict["vehicle_gps_position"]
         self.vehicle_air_data = base_module_class.ulog_dict["vehicle_air_data"]
 
-    def _check_pos_estimate_tracking_err(self,  vehicle_local_position_index):
+        self.vehicle_attitude = base_module_class.ulog_dict["vehicle_attitude"]
+        self.vehicle_attitude_setpoint = base_module_class.ulog_dict["vehicle_attitude_setpoint"]
+
+    def _check_pos_estimate_tracking_err(self, local_position_indexes, local_position_setpoint_indexes):
         pos_estimate_err_listdict_x=[]
         pos_estimate_err_listdict_y=[]
         pos_estimate_err_listdict_z=[]
 
-        for index in vehicle_local_position_index:
-            err_x = self.vehicle_local_position["x"][index] - self.vehicle_local_position_setpoint["x"][index]
-            err_y = self.vehicle_local_position["y"][index] - self.vehicle_local_position_setpoint["y"][index]
-            err_z = self.vehicle_local_position["z"][index] - self.vehicle_local_position_setpoint["z"][index] 
+        for idx in range(len(local_position_indexes)):
+            lp_idx = local_position_indexes[idx]
+            lp_sp_idx = local_position_setpoint_indexes[idx]
+            err_x = self.vehicle_local_position["x"][lp_idx] - self.vehicle_local_position_setpoint["x"][lp_sp_idx]
+            err_y = self.vehicle_local_position["y"][lp_idx] - self.vehicle_local_position_setpoint["y"][lp_sp_idx]
+            err_z = self.vehicle_local_position["z"][lp_idx] - self.vehicle_local_position_setpoint["z"][lp_sp_idx] 
 
             if abs(err_x) > self.ulog_config.get_threshold("pos_estimate_err_x"):
                 err_dict={}
-                err_dict[self.vehicle_local_position["timestamp"][index]] = err_x
+                err_dict[self.vehicle_local_position["timestamp"][lp_idx]] = err_x
                 pos_estimate_err_listdict_x.append(err_dict)
             elif abs(err_y) > self.ulog_config.get_threshold("pos_estimate_err_y"):
                 err_dict={}
-                err_dict[self.vehicle_local_position["timestamp"][index]] = err_y
+                err_dict[self.vehicle_local_position["timestamp"][lp_idx]] = err_y
                 pos_estimate_err_listdict_y.append(err_dict)
             elif abs(err_z) > self.ulog_config.get_threshold("pos_estimate_err_z"):
                 err_dict={}
-                err_dict[self.vehicle_local_position["timestamp"][index]] = err_z
+                err_dict[self.vehicle_local_position["timestamp"][lp_idx]] = err_z
                 pos_estimate_err_listdict_z.append(err_dict)
 
         return pos_estimate_err_listdict_x, pos_estimate_err_listdict_y, pos_estimate_err_listdict_z
 
-    def _check_vel_estimate_tracking_err(self,  vehicle_local_position_index):
+    def _check_vel_estimate_tracking_err(self, local_position_indexes, local_position_setpoint_indexes):
         vel_estimate_err_listdict_x=[]
         vel_estimate_err_listdict_y=[]
         vel_estimate_err_listdict_z=[]
 
-        for index in vehicle_local_position_index:
-            err_x = self.vehicle_local_position["x"][index] - self.vehicle_local_position_setpoint["x"][index]
-            err_y = self.vehicle_local_position["y"][index] - self.vehicle_local_position_setpoint["y"][index]
-            err_z = self.vehicle_local_position["z"][index] - self.vehicle_local_position_setpoint["z"][index] 
+        for idx in range(len(local_position_indexes)):
+            lp_idx = local_position_indexes[idx]
+            lp_sp_idx = local_position_setpoint_indexes[idx]
+        
+            err_x = self.vehicle_local_position["x"][lp_idx] - self.vehicle_local_position_setpoint["x"][lp_sp_idx]
+            err_y = self.vehicle_local_position["y"][lp_idx] - self.vehicle_local_position_setpoint["y"][lp_sp_idx]
+            err_z = self.vehicle_local_position["z"][lp_idx] - self.vehicle_local_position_setpoint["z"][lp_sp_idx] 
             
             if abs(err_x) > self.ulog_config.get_threshold("vel_estimate_err_x"):
                 err_dict={}
@@ -87,11 +97,95 @@ class PosVelAltEstimateStatus():
                 alt_tracking_err_listdict.append(temp_dict)
 
         return alt_tracking_err_listdict
-
-    def _get_local_position_setpoint_indexes(self): 
-            local_position_setpoint_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position_setpoint["timestamp"], self.hover_ts)
-            return local_position_setpoint_indexes
     
+    def _vehicle_angle_tracking(self, vehicle_attitude_indexes, vehicle_attitude_sp_indexes): 
+        for idx in range(len(vehicle_attitude_indexes)): 
+            roll_tracking_err_listdict=[]
+            pitch_tracking_err_listdict=[]
+            yaw_tracking_err_listdict=[]
+
+            vehicle_attitude_idx =  vehicle_attitude_indexes[idx]
+            vehicle_attitude_sp_idx = vehicle_attitude_sp_indexes[idx]
+
+            q = [self.vehicle_attitude["q[0]"][vehicle_attitude_idx],
+                self.vehicle_attitude["q[1]"][vehicle_attitude_idx], 
+                self.vehicle_attitude["q[2]"][vehicle_attitude_idx], 
+                self.vehicle_attitude["q[3]"][vehicle_attitude_idx]]
+            
+            q_sp = [self.vehicle_attitude_setpoint["q_d[0]"][vehicle_attitude_sp_idx],
+                self.vehicle_attitude_setpoint["q_d[1]"][vehicle_attitude_sp_idx], 
+                self.vehicle_attitude_setpoint["q_d[2]"][vehicle_attitude_sp_idx], 
+                self.vehicle_attitude_setpoint["q_d[3]"][vehicle_attitude_sp_idx]]
+
+            roll, pitch, yaw = self._quat_to_rpy(q)
+            roll_sp, pitch_sp, yaw_sp = self._quat_to_rpy(q_sp)
+            
+            roll_tracking_err = abs(roll - roll_sp)
+            pitch_tracking_err = abs(pitch - pitch_sp)
+            yaw_tracking_err = abs(yaw - yaw_sp)
+
+            if (roll_tracking_err > self.ulog_config.get_threshold("roll_tracking_err")): 
+                temp_dict={}
+                temp_dict[self.vehicle_attitude["timestamp"][vehicle_attitude_idx]] = roll_tracking_err
+                roll_tracking_err_listdict.append(temp_dict)
+
+            if (pitch_tracking_err > self.ulog_config.get_threshold("pitch_tracking_err")): 
+                temp_dict={}
+                temp_dict[self.vehicle_attitude["timestamp"][vehicle_attitude_idx]] = pitch_tracking_err
+                pitch_tracking_err_listdict.append(temp_dict)
+
+            if (yaw_tracking_err > self.ulog_config.get_threshold("yaw_tracking_err")): 
+                temp_dict={}
+                temp_dict[self.vehicle_attitude["timestamp"][vehicle_attitude_idx]] = yaw_tracking_err
+                yaw_tracking_err_listdict.append(temp_dict)
+
+        return roll_tracking_err_listdict, pitch_tracking_err_listdict, yaw_tracking_err_listdict
+    
+    import numpy as np
+
+    def _quat_to_rpy(self, q):
+        """
+        Convert quaternion to roll, pitch, yaw angles in radians.
+        Input quaternion format: [w, x, y, z]
+        Returns: roll, pitch, yaw (in radians)
+        """
+        # Extract quaternion components
+        w, x, y, z = q
+        
+        # Roll (x-axis rotation)
+        sinr_cosp = 2 * (w * x + y * z)
+        cosr_cosp = 1 - 2 * (x * x + y * y)
+        roll = np.arctan2(sinr_cosp, cosr_cosp)
+        
+        # Pitch (y-axis rotation)
+        sinp = 2 * (w * y - z * x)
+        pitch = np.arcsin(sinp)
+        
+        # Yaw (z-axis rotation)
+        siny_cosp = 2 * (w * z + x * y)
+        cosy_cosp = 1 - 2 * (y * y + z * z)
+        yaw = np.arctan2(siny_cosp, cosy_cosp)
+        
+        return roll, pitch, yaw
+
+
+    def _get_local_position_setpoint_indexes(self):
+            local_position_setpoint_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position_setpoint["timestamp"], self.hover_ts)
+            tmp_ts = []
+            for idx in local_position_setpoint_indexes: 
+                tmp_ts.append(self.vehicle_local_position_setpoint["timestamp"][idx]/1000000)
+            local_position_indexs = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position["timestamp"], tmp_ts)
+            return local_position_indexs, local_position_setpoint_indexes
+    
+    def _get_vehicle_attitude_indexes(self):
+        vehicle_inair_ts = self.hover_ts + self.vehicle_motion_ts
+        vehicle_attitude_sp_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_attitude_setpoint["timestamp"], vehicle_inair_ts)
+        temp_ts = []
+        for idx in vehicle_attitude_sp_indexes: 
+            temp_ts.append(self.vehicle_attitude_setpoint["timestamp"][idx]/1000000)
+        vehicle_attitude_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_attitude["timestamp"], temp_ts)
+        return vehicle_attitude_indexes, vehicle_attitude_sp_indexes
+
     def _get_fused_gps_indexes(self): 
         temp_ts_arr=[]
         vehicle_inair_ts = self.hover_ts + self.vehicle_motion_ts
@@ -104,12 +198,15 @@ class PosVelAltEstimateStatus():
 
     def process_data(self): 
         posvelalt_estimate_status_dict={}
-        local_position_setpoint_indexes = self._get_local_position_setpoint_indexes() 
+        local_position_indexes, local_position_setpoint_indexes = self._get_local_position_setpoint_indexes() 
         global_position_indexes, gps_indexes = self._get_fused_gps_indexes()
-
-        pos_estimate_err_listdict_x, pos_estimate_err_listdict_y, pos_estimate_err_listdict_z = self._check_pos_estimate_tracking_err(local_position_setpoint_indexes)
-        vel_estimate_err_listdict_x, vel_estimate_err_listdict_y, vel_estimate_err_listdict_z = self._check_vel_estimate_tracking_err(local_position_setpoint_indexes)
+        vehicle_attitude_indexes, vehicle_attitude_sp_indexes = self._get_vehicle_attitude_indexes()
+        
+        pos_estimate_err_listdict_x, pos_estimate_err_listdict_y, pos_estimate_err_listdict_z = self._check_pos_estimate_tracking_err(local_position_indexes, local_position_setpoint_indexes)
+        vel_estimate_err_listdict_x, vel_estimate_err_listdict_y, vel_estimate_err_listdict_z = self._check_vel_estimate_tracking_err(local_position_indexes, local_position_setpoint_indexes)
+        roll_tracking_err_listdict, pitch_tracking_err_listdict, yaw_tracking_err_listdict = self._vehicle_angle_tracking(vehicle_attitude_indexes, vehicle_attitude_sp_indexes)
         fusedgps_err_listdict = self._fusedgps_alt_tracking(global_position_indexes, gps_indexes)
+
         log_fault_data={}
         log_fault_data["pos_estimate_err_x"] = pos_estimate_err_listdict_x
         log_fault_data["pos_estimate_err_y"] = pos_estimate_err_listdict_y
@@ -117,6 +214,9 @@ class PosVelAltEstimateStatus():
         log_fault_data["vel_estimate_err_x"] = vel_estimate_err_listdict_x
         log_fault_data["vel_estimate_err_y"] = vel_estimate_err_listdict_y
         log_fault_data["vel_estimate_err_z"] = vel_estimate_err_listdict_z
+        log_fault_data["roll_tracking_err"] = roll_tracking_err_listdict
+        log_fault_data["pitch_tracking_err"] = pitch_tracking_err_listdict
+        log_fault_data["yaw_tracking_err"] = yaw_tracking_err_listdict
         log_fault_data["alt_tracking_err"] = fusedgps_err_listdict
         self.log_output.append(log_fault_data)
 
@@ -128,10 +228,16 @@ class PosVelAltEstimateStatus():
         posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_y, "disp_vel_estimate_err_y", posvelalt_estimate_status_dict)
         posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_z, "disp_vel_estimate_err_z", posvelalt_estimate_status_dict)
 
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(roll_tracking_err_listdict, "disp_roll_tracking_err", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pitch_tracking_err_listdict, "disp_pitch_tracking_err", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(yaw_tracking_err_listdict, "disp_yaw_tracking_err", posvelalt_estimate_status_dict)
+
         posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(fusedgps_err_listdict, "disp_fusedgps_tracking_err", posvelalt_estimate_status_dict)
+        
         
         posvelalt_estimate_status_dict["status"] = len(pos_estimate_err_listdict_x) == 0 and len(pos_estimate_err_listdict_y) == 0 and len(pos_estimate_err_listdict_z) == 0 \
                                                     and len(vel_estimate_err_listdict_x) == 0 and len(vel_estimate_err_listdict_y) == 0 and len(vel_estimate_err_listdict_z) == 0 \
+                                                    and len(roll_tracking_err_listdict) == 0 and len(pitch_tracking_err_listdict) == 0 and len(yaw_tracking_err_listdict) == 0 \
                                                     and len(fusedgps_err_listdict) == 0
 
         return posvelalt_estimate_status_dict

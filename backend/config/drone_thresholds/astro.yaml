@@ -47,6 +47,10 @@ vel_estimate_err_x: &vel_estimate_err_x [1.5]
 vel_estimate_err_y: &vel_estimate_err_y [1.5]
 vel_estimate_err_z: &vel_estimate_err_z [1.5]  
 
+roll_tracking_err: &roll_tracking_err [5.0]
+pitch_tracking_err: &pitch_tracking_err [5.0]
+yaw_tracking_err: &yaw_tracking_err [5.0]
+
 fusedgps_tracking_err: &fusedgps_tracking_err [60.0] # in meters
 # Known error messages
 known_error_messages: &known_error_messages ["com.auterion.video2ros.add-file"]
@@ -93,4 +97,9 @@ disp_pos_estimate_err_z: [*pos_estimate_err_z]
 disp_vel_estimate_err_x: [*vel_estimate_err_x] 
 disp_vel_estimate_err_y: [*vel_estimate_err_y]
 disp_vel_estimate_err_z: [*vel_estimate_err_z]
+
+disp_roll_tracking_err : [*roll_tracking_err]
+disp_pitch_tracking_err : [*pitch_tracking_err]
+disp_yaw_tracking_err : [*yaw_tracking_err]
+
 disp_fusedgps_tracking_err: [*fusedgps_tracking_err]
