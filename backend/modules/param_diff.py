@@ -65,35 +65,6 @@ class ParamDiff():
 
     import os
 
-    # def _log_param_diff(self, param_diff_dict):
-    #     # Write the changed and unchanged params to a text file
-    #     output_dir = "logs/param_diff_log"
-    #     # Get the current datetime - this is using time from the server - so time is in GMT ( last part in file name)
-    #     datetime_now = self.ulog_config.drone_type+"_"+datetime.datetime.now().strftime("%y-%m-%d-%H-%M")
-    #     file_name = "paramdiff_"+self.ulog_config.ulog_file_name+"_"+self.ulog_config.drone_type+"_"+self.ulog_config.fw_version+"_"+datetime_now+".txt"
-        
-    #     os.makedirs(output_dir, exist_ok=True)
-        
-    #     with open(f"{output_dir}/{file_name}", "w") as f:
-    #         for param_state in ["changed", "unchanged", "unknown"]:
-    #             f.write(f"{param_state.upper()} PARAMETERS:\n\n")
-                
-    #             if param_state in ["changed", "unchanged"]:
-    #                 for category in ["critical", "noncritical", "userconfig"]:
-    #                     f.write(f"{param_state.capitalize()} {category} parameters:\n")
-    #                     for param, values in param_diff_dict[param_state][category].items():
-    #                         if param_state == "changed":
-    #                             f.write(f"- {param}: {values[0]} -> {values[1]}\n")
-    #                         else:  # unchanged
-    #                             f.write(f"- {param}: {values[0]}\n")
-    #                     f.write("\n")
-    #             else:  # unknown
-    #                 for param, values in param_diff_dict[param_state].items():
-    #                     f.write(f"- {param}: {values[0]}\n")
-    #             f.write("\n")
-
-    #     print(f"Parameter differences logged to {output_dir}/param_diff.txt")
-
     def _log_param_diff(self, param_diff_dict):
         try:
             output_dir = "logs/param_diff_log"

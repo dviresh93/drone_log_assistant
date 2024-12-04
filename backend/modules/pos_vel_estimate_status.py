@@ -5,6 +5,7 @@ class PosVelEstimateStatus():
         self.process_log_review_result = base_module_class.process_log_review_result
         self.log_output=base_module_class.log_output
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
+        self.vehicle_hover_ts = base_module_class.hover_ts
 
         self.vehicle_local_position = base_module_class.ulog_dict["vehicle_local_position"]
         self.vehicle_local_position_setpoint = base_module_class.ulog_dict["vehicle_local_position_setpoint"]
@@ -62,17 +63,17 @@ class PosVelEstimateStatus():
     def process_data(self): 
         posvel_estimate_status_dict={}
         
-        local_position_setpoint_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position_setpoint["timestamp"], self.vehicle_motion_ts, "pos_estimate_sp status")
+        local_position_setpoint_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position_setpoint["timestamp"], self.vehicle_hover_ts, "pos_estimate_sp status")
 
         setpoint_ts=[]
         for index in local_position_setpoint_indexes: 
             setpoint_ts.append(self.vehicle_local_position_setpoint["timestamp"])
 
 
-        local_postion_setpoint_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position["timestamp"], self.vehicle_motion_ts, "pos_estimate status")
+        local_position_setpoint_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position["timestamp"], self.vehicle_hover_ts, "pos_estimate status")
 
-        pos_estimate_err_listdict_x, pos_estimate_err_listdict_y, pos_estimate_err_listdict_z = self._check_pos_estimate_tracking_err(local_postion_setpoint_indexes)
-        vel_estimate_err_listdict_x, vel_estimate_err_listdict_y, vel_estimate_err_listdict_z = self._check_vel_estimate_tracking_err(local_postion_setpoint_indexes)
+        pos_estimate_err_listdict_x, pos_estimate_err_listdict_y, pos_estimate_err_listdict_z = self._check_pos_estimate_tracking_err(local_position_setpoint_indexes)
+        vel_estimate_err_listdict_x, vel_estimate_err_listdict_y, vel_estimate_err_listdict_z = self._check_vel_estimate_tracking_err(local_position_setpoint_indexes)
         
         log_fault_data={}
         log_fault_data["pos_estimate_err_x"] = pos_estimate_err_listdict_x

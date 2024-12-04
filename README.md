@@ -19,12 +19,12 @@ sudo apt-get install docker-compose
 ## Using the Tool
 1. Upload a ulog file. Green tabs indicate a pass, and red tabs indicate a failed check.
 2. This tool generates a param diff report for every log file uploaded. 
-It stroes them at: ulog_parser_webapp/backend/ogs/param_diff_log
+It stores them at: ulog_parser_webapp/backend/ogs/param_diff_log
 3. You tool also generates its owm log, that contains timestamps of the failed test items 
 It stores them at : ulog_parser_webapp/backend/ogs/ulog_parser_app_report
 4. For the checks that failed, inspect further using PlotJuggler, Suite, or [logs.px4.io](https://logs.px4.io).
 
-### Constraits
+### Constraints
 - Does not process logs without any hover sections of the flight.
 - Min support version for : astro: v1.5.18 altax: v1.3.6
 
@@ -39,8 +39,8 @@ L3 - Check and make sure none of the uorb topics stopped publishing, espcially t
 L3 - Simplify UX:for updating thresholds and config files to support multiple drone variants
 L3 - unit tests, and git ci
 L2 - Automate remaining checks.
-L2 Update documentation and usecases for how it can be used in different cases
-L1 - Make this whole thing asynchronous - to improve processing power 
+L2 - Update documentation and usecases for how it can be used in different cases
+L2 - Drone type and fw version on top of the webpage 
  
 ## Project Documentation
 - [Project Definition (WIP)](https://docs.google.com/document/d/1pTCY0YA-20DkAHzHnJZbEh7n0wO2gGdwymcTZyWWrAE/edit?usp=sharing)

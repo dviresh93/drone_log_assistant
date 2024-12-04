@@ -34,7 +34,7 @@ class BatteryStatus():
     def _check_current(self, bat0_dict, bat1_dict): 
         bat0_current_check_listdict=[]
         bat1_current_check_listdict=[]
- 
+
         # vehicle_motion_state_ts = GetVehicleMotionStateTS()
         bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts, "battery")
         bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts, "battery")

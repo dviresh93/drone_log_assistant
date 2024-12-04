@@ -37,7 +37,6 @@ class ActuatorStatus:
         #TODO improve the handling of this 
         aux_main_start_value_listdict=[]
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
-        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
         self.vehicle_status_dict["arming_state"]
         armed_ts = []
         counter = 10 # getting first 10 timestamps of drone when it was first armed
@@ -101,8 +100,6 @@ class ActuatorStatus:
         actuator_controls_yaw_sum = sum(self.actuator_controls0_dict["control[2]"][i] for i in closest_timestamps_to_hover_index)
         actuator_controls_yaw_mean = actuator_controls_yaw_sum/len(closest_timestamps_to_hover_index)
         
-        print("actuator_controls_yaw_mean", actuator_controls_yaw_mean)
-
         if (actuator_controls_yaw_mean > self.ulog_config.get_threshold("actuator_yaw_outputs_mean_at_hover")[0]) or \
             (actuator_controls_yaw_mean < self.ulog_config.get_threshold("actuator_yaw_outputs_mean_at_hover")[1]):
 
