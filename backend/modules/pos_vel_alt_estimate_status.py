@@ -100,7 +100,6 @@ class PosVelAltEstimateStatus():
         for index in global_position_indexes: 
             temp_ts_arr.append(self.vehicle_global_position["timestamp"][index]/1000000)
         gps_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_gps_position["timestamp"], temp_ts_arr)
-        print("indexes==>", len(gps_indexes), len(global_position_indexes))
         return global_position_indexes, gps_indexes
 
     def process_data(self): 
