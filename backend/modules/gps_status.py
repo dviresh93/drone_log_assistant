@@ -51,7 +51,7 @@ class GpsStatus:
         for index, value in enumerate(self.vehicle_land_detected_ts["landed"]):
             if value!=1:
                 vehicle_land_detected_ts.append(self.vehicle_land_detected_ts["timestamp"][index]/1000000) 
-                gps_notlanded_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.gps_data_dict["timestamp"], vehicle_land_detected_ts, "gps") 
+                gps_notlanded_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.gps_data_dict["timestamp"], vehicle_land_detected_ts) 
         return gps_notlanded_indexes
     
     def process_data(self): 

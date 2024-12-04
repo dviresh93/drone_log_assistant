@@ -85,8 +85,8 @@ class SensorStatus:
         return accel_fault_x_hover_listdict, accel_fault_y_hover_listdict, accel_fault_z_hover_listdict, gyro_fault_x_hover_listdict, gyro_fault_y_hover_listdict, gyro_fault_z_hover_listdict        
     
     def process_data(self): 
-        hover_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.hover_ts, "sensor status")
-        fastforward_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.fastforward_ts_arr, "sensor status")
+        hover_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.hover_ts)
+        fastforward_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.fastforward_ts_arr)
     
         accel_fault_x_hover_listdict, accel_fault_y_hover_listdict, accel_fault_z_hover_listdict, gyro_fault_x_hover_listdict, gyro_fault_y_hover_listdict, gyro_fault_z_hover_listdict = self._check_accel_gyro_data_hover(hover_ts_indexes)       
         accel_fault_x_ff_listdict, accel_fault_y_ff_listdict, accel_fault_z_ff_listdict = self._check_raw_accel_data_fastforward(fastforward_ts_indexes)

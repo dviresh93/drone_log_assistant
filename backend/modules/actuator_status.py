@@ -16,7 +16,7 @@ class ActuatorStatus:
     def _actuator_thrust_hover_check(self): 
         hover_check_listdict=[]
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
-        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
+        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts)
 
         actuator_hvr_status_dict = {}
         actuator_hvr_status = None
@@ -44,7 +44,7 @@ class ActuatorStatus:
             if self.vehicle_status_dict["arming_state"][index] == 2 and counter > 0: 
                 armed_ts.append(self.vehicle_status_dict["timestamp"][index]/1000000)
                 counter-=1
-        closest_timestamps_arming_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], armed_ts, "actuator")
+        closest_timestamps_arming_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], armed_ts)
         ts_index_first_armed = closest_timestamps_arming_indexes[0]
         
         if self.ulog_config.drone_type == "altax": 
@@ -94,7 +94,7 @@ class ActuatorStatus:
     def _actuator_yaw_outputs_mean_at_hover(self):
         actuator_mean_hover_listdict = []
         vehicle_motion_state_ts = GetVehicleMotionStateTS()
-        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts, "actuator")
+        closest_timestamps_to_hover_index = vehicle_motion_state_ts.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts)
         
         actuator_controls_yaw_sum=0
         actuator_controls_yaw_sum = sum(self.actuator_controls0_dict["control[2]"][i] for i in closest_timestamps_to_hover_index)

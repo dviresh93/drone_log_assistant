@@ -17,15 +17,14 @@ class ManualControlSetpoint:
             if self.vehicle_status["nav_state"][idx] == 2 or self.vehicle_status["nav_state"][idx] == 3:
                 tmp_ts.append(ts)
 
-        auto_fltmode_hover_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(tmp_ts, self.hover_ts,"mc ip")
-        # vs_motion_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_status["timestamp"], self.in_motion_ts,"mc ip")
+        auto_fltmode_hover_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(tmp_ts, self.hover_ts)
 
         # get timestamps for the corresponding indexes
         tmp_auto_fltmode_ts=[]
         for idx in auto_fltmode_hover_idx: 
             tmp_auto_fltmode_ts.append(self.vehicle_status["timestamp"][idx]/1000000)
 
-        mc_hover_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.manual_control_setpoint_dict["timestamp"], tmp_auto_fltmode_ts,"mc ip")        
+        mc_hover_idx = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.manual_control_setpoint_dict["timestamp"], tmp_auto_fltmode_ts)        
         # check if the sticks are centered or not when the drone is hovering in position mode 
         # assumption is that - flights logs input to this tool will always contain sections of hover flight 
 

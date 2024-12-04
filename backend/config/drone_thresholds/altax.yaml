@@ -49,6 +49,9 @@ pos_estimate_err_z: &pos_estimate_err_z [1.5]
 vel_estimate_err_x: &vel_estimate_err_x [1.5]
 vel_estimate_err_y: &vel_estimate_err_y [1.5]
 vel_estimate_err_z: &vel_estimate_err_z [1.5] 
+
+fusedgps_tracking_err: &fusedgps_tracking_err [60.0] # in meters
+
 # Displayed thresholds on the UX
 # GPS
 disp_gps_satellites_used: ["sat count:", *gps_satellites_used]
@@ -90,3 +93,4 @@ disp_pos_estimate_err_z: [*pos_estimate_err_z]
 disp_vel_estimate_err_x: [*vel_estimate_err_x] 
 disp_vel_estimate_err_y: [*vel_estimate_err_y]
 disp_vel_estimate_err_z: [*vel_estimate_err_z]
+disp_fusedgps_tracking_err: [*fusedgps_tracking_err]
