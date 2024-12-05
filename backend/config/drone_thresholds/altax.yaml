@@ -38,6 +38,7 @@ actuator_aux_main_start_dji_iesc: &actuator_aux_main_start_dji_iesc 1300 # type 
 # Battery thresholds
 battery_count: &battery_count 2
 battery_current_hover: &battery_current_hover [30, 50]
+battery_5V: &battery_5V [4.65]
 
 # Known error messages
 known_error_messages: &known_error_messages ["param", "mavlink"] # empty for now, will populate this
@@ -69,6 +70,7 @@ disp_battery_voltage_v: ["bool"]
 disp_battery_current_a: ["bool"]
 disp_battery_remaining: ["bool"]
 disp_battery_current_hover: ["in a:", *battery_current_hover]
+disp_battery_5V : ["in v", *battery_5V]
 
 # Firmware
 disp_fw_version: [*fw_version]

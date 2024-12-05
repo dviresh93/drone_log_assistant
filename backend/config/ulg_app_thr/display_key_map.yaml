@@ -20,6 +20,7 @@ disp_battery_voltage_v: Batteries voltages present
 disp_battery_current_a: Batteries current present
 disp_battery_remaining: Batteries SOC present
 disp_battery_current_hover: Batteries current check at hover
+disp_battery_5V: Battery 5V check 
 # fw
 disp_fw_version: Firmware version
 # cpu
