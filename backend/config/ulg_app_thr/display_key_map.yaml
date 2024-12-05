@@ -34,6 +34,7 @@ disp_manual_control_setpoint_interval: Manual Control Setpoint Interval OK
 disp_accel_noise_data_hover: RAW Accel Data - Hover
 disp_gyro_noise_data_hover: RAW Gyro Data - Hover
 disp_accel_noise_data_fastforward: RAW Accel Data - Fast Forward Flight
+disp_magnetometer_norm: Magnetometer Norm check 
 #actuator
 disp_actuator_thrust_hover: Actuator Thrust 0.5 at hover
 disp_actuator_yaw_outputs_mean_at_hover: Actuator controls mean of yaw at hover
