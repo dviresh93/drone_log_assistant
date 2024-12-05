@@ -21,7 +21,7 @@ class GpsStatus:
         return satcount_listdict
 
     def check_hor_acc(self, gps_notlanded_indexes):
-        # gps horizontal accuracy < 0.5 m
+        # check gps horizontal accuracy with and without rtk
         fault_count = 0
         hor_acc_listdict=[]
         for index in gps_notlanded_indexes: 
@@ -29,7 +29,11 @@ class GpsStatus:
                 hor_acc_dict={}
                 hor_acc_dict[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["eph"][index]
                 hor_acc_listdict.append(hor_acc_dict)
-        
+            if self.gps_data_dict["fix_type"][index] == 6 and \
+                self.gps_data_dict["eph"][index] > self.ulog_config.get_threshold("gps_eph_rtk"):
+                hor_acc_dict={}
+                hor_acc_dict[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["eph"][index]
+                hor_acc_listdict.append(hor_acc_dict)
         return hor_acc_listdict
     
     def check_jamming(self, gps_notlanded_indexes):

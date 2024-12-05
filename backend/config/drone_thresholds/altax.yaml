@@ -26,6 +26,8 @@ gps_satellites_used: &gps_satellites_used 18
 gps_jamming_indicator: &gps_jamming_indicator [20]
 gps_fix: &gps_fix 3
 gps_eph: &gps_eph 0.5
+gps_eph_rtk: &gps_eph_rtk 0.05
+
 
 # CPU thresholds
 cpu_load: &cpu_load 95 # percentage
@@ -63,7 +65,7 @@ fusedgps_tracking_err: &fusedgps_tracking_err [60.0] # in meters
 # Displayed thresholds on the UX
 # GPS
 disp_gps_satellites_used: ["sat count:", *gps_satellites_used]
-disp_gps_eph: ["accuracy:", *gps_eph]
+disp_gps_eph: ["accuracy (in m):", *gps_eph, "with rtk", *gps_eph_rtk]
 disp_gps_jamming_indicator: ["indicator:", *gps_jamming_indicator]
 disp_gps_fix: ["fix:", *gps_fix]
 
