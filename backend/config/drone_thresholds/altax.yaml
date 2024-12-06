@@ -111,3 +111,17 @@ disp_pitch_tracking_err : [*pitch_tracking_err]
 disp_yaw_tracking_err : [*yaw_tracking_err]
 
 disp_fusedgps_tracking_err: [*fusedgps_tracking_err]
+
+disp_mag_innov_x_err: ["std deviation"]
+disp_mag_innov_y_err: ["std deviation"] 
+disp_mag_innov_z_err: ["std deviation"]
+
+disp_pos_innov_x_err: ["std deviation"]
+disp_pos_innov_y_err: ["std deviation"]
+disp_pos_innov_z_err: ["std deviation"]
+
+disp_vel_innov_x_err: ["std deviation"]
+disp_vel_innov_y_err: ["std deviation"]
+disp_vel_innov_z_err: ["std deviation"]
+
+disp_heading_innov_err: ["std deviation"] 

@@ -1,3 +1,4 @@
+import math 
 class EKFInnovationsStatus: 
     def __init__(self, base_module_class): 
         self.ulog_config = base_module_class.ulog_config
@@ -24,19 +25,19 @@ class EKFInnovationsStatus:
     
     def _check_mag_innovations(self, innovation_indexes): 
         mag_innov_err_x_listdict, mag_innov_err_y_listdict, mag_innov_err_z_listdict = [], [], []
-        for idx in range(len(innovation_indexes)): 
-            if self.ekf2_innovations["mag_innov[0]"][idx] > self.ekf2_innovations["mag_innov_var[0]"][idx] or \
-                self.ekf2_innovations["mag_innov[0]"][idx] < -1*self.ekf2_innovations["mag_innov_var[0]"][idx]: 
+        for idx in innovation_indexes:
+            if self.ekf2_innovations["mag_innov[0]"][idx] > math.sqrt(self.ekf2_innovations["mag_innov_var[0]"][idx]) or \
+                self.ekf2_innovations["mag_innov[0]"][idx] < -1*math.sqrt(self.ekf2_innovations["mag_innov_var[0]"][idx]): 
                 tmp_dict={}
                 tmp_dict[self.ekf2_innovations["timestamp"][idx]]=self.ekf2_innovations["mag_innov[0]"][idx]
                 mag_innov_err_x_listdict.append(tmp_dict)
-            if self.ekf2_innovations["mag_innov[1]"][idx] > self.ekf2_innovations["mag_innov_var[1]"][idx] or \
-                self.ekf2_innovations["mag_innov[1]"][idx] < -1*self.ekf2_innovations["mag_innov_var[1]"][idx]: 
+            if self.ekf2_innovations["mag_innov[1]"][idx] > math.sqrt(self.ekf2_innovations["mag_innov_var[1]"][idx]) or \
+                self.ekf2_innovations["mag_innov[1]"][idx] < -1*math.sqrt(self.ekf2_innovations["mag_innov_var[1]"][idx]): 
                 tmp_dict={}
                 tmp_dict[self.ekf2_innovations["timestamp"][idx]]=self.ekf2_innovations["mag_innov[1]"][idx]
                 mag_innov_err_y_listdict.append(tmp_dict)
-            if self.ekf2_innovations["mag_innov[2]"][idx] > self.ekf2_innovations["mag_innov_var[2]"][idx] or \
-                self.ekf2_innovations["mag_innov[2]"][idx] < -1*self.ekf2_innovations["mag_innov_var[2]"][idx]: 
+            if self.ekf2_innovations["mag_innov[2]"][idx] > math.sqrt(self.ekf2_innovations["mag_innov_var[2]"][idx]) or \
+                self.ekf2_innovations["mag_innov[2]"][idx] < -1*math.sqrt(self.ekf2_innovations["mag_innov_var[2]"][idx]): 
                 tmp_dict={}
                 tmp_dict[self.ekf2_innovations["timestamp"][idx]]=self.ekf2_innovations["mag_innov[2]"][idx]
                 mag_innov_err_z_listdict.append(tmp_dict)
@@ -44,9 +45,9 @@ class EKFInnovationsStatus:
 
     def _check_heading_innovations(self, innovation_indexes): 
         heading_innov_err_listdict = []
-        for idx in range(len(innovation_indexes)): 
-            if self.ekf2_innovations["heading_innov"][idx] > self.ekf2_innovations["heading_innov_var"][idx] or \
-                self.ekf2_innovations["heading_innov"][idx] < -1*self.ekf2_innovations["heading_innov_var"][idx]: 
+        for idx in innovation_indexes: 
+            if self.ekf2_innovations["heading_innov"][idx] > math.sqrt(self.ekf2_innovations["heading_innov_var"][idx]) or \
+                self.ekf2_innovations["heading_innov"][idx] < -1*math.sqrt(self.ekf2_innovations["heading_innov_var"][idx]): 
                 tmp_dict={}
                 tmp_dict[self.ekf2_innovations["timestamp"][idx]]=self.ekf2_innovations["heading_innov"][idx]
                 heading_innov_err_listdict.append(tmp_dict)
@@ -54,19 +55,19 @@ class EKFInnovationsStatus:
 
     def _check_position_innovations(self, innovation_indexes): 
         pos_innov_err_x_listdict, pos_innov_err_y_listdict, pos_innov_err_z_listdict = [], [], []
-        for idx in range(len(innovation_indexes)): 
-            if self.ekf2_innovations["vel_pos_innov[3]"][idx] > self.ekf2_innovations["vel_pos_innov_var[3]"][idx] or \
-                self.ekf2_innovations["vel_pos_innov[3]"][idx] < -1*self.ekf2_innovations["vel_pos_innov_var[3]"][idx]: 
+        for idx in innovation_indexes: 
+            if self.ekf2_innovations["vel_pos_innov[3]"][idx] > math.sqrt(self.ekf2_innovations["vel_pos_innov_var[3]"][idx]) or \
+                self.ekf2_innovations["vel_pos_innov[3]"][idx] < -1*math.sqrt(self.ekf2_innovations["vel_pos_innov_var[3]"][idx]): 
                 tmp_dict={}
                 tmp_dict[self.ekf2_innovations["timestamp"][idx]]=self.ekf2_innovations["vel_pos_innov[3]"][idx]
                 pos_innov_err_x_listdict.append(tmp_dict)
-            if self.ekf2_innovations["vel_pos_innov[4]"][idx] > self.ekf2_innovations["vel_pos_innov_var[4]"][idx] or \
-                self.ekf2_innovations["vel_pos_innov[4]"][idx] < -1*self.ekf2_innovations["vel_pos_innov_var[4]"][idx]: 
+            if self.ekf2_innovations["vel_pos_innov[4]"][idx] > math.sqrt(self.ekf2_innovations["vel_pos_innov_var[4]"][idx]) or \
+                self.ekf2_innovations["vel_pos_innov[4]"][idx] < -1*math.sqrt(self.ekf2_innovations["vel_pos_innov_var[4]"][idx]): 
                 tmp_dict={}
                 tmp_dict[self.ekf2_innovations["timestamp"][idx]]=self.ekf2_innovations["vel_pos_innov[4]"][idx]
                 pos_innov_err_y_listdict.append(tmp_dict)
-            if self.ekf2_innovations["vel_pos_innov[5]"][idx] > self.ekf2_innovations["vel_pos_innov_var[5]"][idx] or \
-                self.ekf2_innovations["vel_pos_innov[5]"][idx] < -1*self.ekf2_innovations["vel_pos_innov_var[5]"][idx]: 
+            if self.ekf2_innovations["vel_pos_innov[5]"][idx] > math.sqrt(self.ekf2_innovations["vel_pos_innov_var[5]"][idx]) or \
+                self.ekf2_innovations["vel_pos_innov[5]"][idx] < -1*math.sqrt(self.ekf2_innovations["vel_pos_innov_var[5]"][idx]): 
                 tmp_dict={}
                 tmp_dict[self.ekf2_innovations["timestamp"][idx]]=self.ekf2_innovations["vel_pos_innov[5]"][idx]
                 pos_innov_err_z_listdict.append(tmp_dict)
@@ -74,19 +75,19 @@ class EKFInnovationsStatus:
     
     def _check_velocity_innovations(self, innovation_indexes): 
         vel_innov_err_x_listdict, vel_innov_err_y_listdict, vel_innov_err_z_listdict = [], [], []
-        for idx in range(len(innovation_indexes)): 
-            if self.ekf2_innovations["vel_pos_innov[0]"][idx] > self.ekf2_innovations["vel_pos_innov_var[0]"][idx] or \
-                self.ekf2_innovations["vel_pos_innov[0]"][idx] < -1*self.ekf2_innovations["vel_pos_innov_var[0]"][idx]: 
+        for idx in innovation_indexes: 
+            if self.ekf2_innovations["vel_pos_innov[0]"][idx] > math.sqrt(self.ekf2_innovations["vel_pos_innov_var[0]"][idx]) or \
+                self.ekf2_innovations["vel_pos_innov[0]"][idx] < -1*math.sqrt(self.ekf2_innovations["vel_pos_innov_var[0]"][idx]): 
                 tmp_dict={}
                 tmp_dict[self.ekf2_innovations["timestamp"][idx]]=self.ekf2_innovations["vel_pos_innov[0]"][idx]
                 vel_innov_err_x_listdict.append(tmp_dict)
-            if self.ekf2_innovations["vel_pos_innov[1]"][idx] > self.ekf2_innovations["vel_pos_innov_var[1]"][idx] or \
-                self.ekf2_innovations["vel_pos_innov[1]"][idx] < -1*self.ekf2_innovations["vel_pos_innov_var[1]"][idx]: 
+            if self.ekf2_innovations["vel_pos_innov[1]"][idx] > math.sqrt(self.ekf2_innovations["vel_pos_innov_var[1]"][idx]) or \
+                self.ekf2_innovations["vel_pos_innov[1]"][idx] < -1*math.sqrt(self.ekf2_innovations["vel_pos_innov_var[1]"][idx]): 
                 tmp_dict={}
                 tmp_dict[self.ekf2_innovations["timestamp"][idx]]=self.ekf2_innovations["vel_pos_innov[1]"][idx]
                 vel_innov_err_y_listdict.append(tmp_dict)
-            if self.ekf2_innovations["vel_pos_innov[2]"][idx] > self.ekf2_innovations["vel_pos_innov_var[2]"][idx] or \
-                self.ekf2_innovations["vel_pos_innov[2]"][idx] < -1*self.ekf2_innovations["vel_pos_innov_var[2]"][idx]: 
+            if self.ekf2_innovations["vel_pos_innov[2]"][idx] > math.sqrt(self.ekf2_innovations["vel_pos_innov_var[2]"][idx]) or \
+                self.ekf2_innovations["vel_pos_innov[2]"][idx] < -1*math.sqrt(self.ekf2_innovations["vel_pos_innov_var[2]"][idx]): 
                 tmp_dict={}
                 tmp_dict[self.ekf2_innovations["timestamp"][idx]]=self.ekf2_innovations["vel_pos_innov[2]"][idx]
                 vel_innov_err_z_listdict.append(tmp_dict)
@@ -95,8 +96,10 @@ class EKFInnovationsStatus:
     def _process_innov_data_altax(self): 
         ekf_innovations_status_dict={}
         vehicle_inair_ts = self.hover_ts
+        
         ekf2_innovations_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.ekf2_innovations["timestamp"], vehicle_inair_ts)
-
+        tmp_ts_arr=[]
+        
         mag_innov_x_err_listdict, mag_innov_y_err_listdict, mag_innov_z_err_listdict = self._check_mag_innovations(ekf2_innovations_indexes)
         heading_innov_err_listdict = self._check_heading_innovations(ekf2_innovations_indexes)
         pos_innov_x_err_listdict, pos_innov_y_err_listdict, pos_innov_z_err_listdict = self._check_position_innovations(ekf2_innovations_indexes)
