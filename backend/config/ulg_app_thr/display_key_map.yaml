@@ -8,7 +8,9 @@ disp_cpu_load_instance : Cpu & RAM usage check
 disp_manual_control_setpoints_instance: Input RC data check (Manual control setpoints)
 disp_battery_status_instance: Battery health check
 disp_param_diff_instance : Param Diff check 
-disp_posvelalt_estimate_instance: Pos Vel Alt Tracking 
+disp_posvelalt_estimate_instance: Pos Vel Alt Tracking
+disp_ekf_innovations_instance: EKF Innovations check  
+
 # SUB TABS - shows up when you click on the main tab 
 # gps
 disp_gps_satellites_used : Satellite count 
@@ -20,6 +22,7 @@ disp_battery_voltage_v: Batteries voltages present
 disp_battery_current_a: Batteries current present
 disp_battery_remaining: Batteries SOC present
 disp_battery_current_hover: Batteries current check at hover
+disp_battery_5V: Battery 5V check 
 # fw
 disp_fw_version: Firmware version
 # cpu
@@ -33,6 +36,7 @@ disp_manual_control_setpoint_interval: Manual Control Setpoint Interval OK
 disp_accel_noise_data_hover: RAW Accel Data - Hover
 disp_gyro_noise_data_hover: RAW Gyro Data - Hover
 disp_accel_noise_data_fastforward: RAW Accel Data - Fast Forward Flight
+disp_magnetometer_norm: Magnetometer Norm check 
 #actuator
 disp_actuator_thrust_hover: Actuator Thrust 0.5 at hover
 disp_actuator_yaw_outputs_mean_at_hover: Actuator controls mean of yaw at hover
@@ -45,3 +49,27 @@ disp_pos_estimate_err_z: Position setpoint tracking on Z
 disp_vel_estimate_err_x: Velocity setpoint tracking on X  
 disp_vel_estimate_err_y: Velocity setpoint tracking on Y
 disp_vel_estimate_err_z: Velocity setpoint tracking on Z
+
+disp_roll_tracking_err : Roll tracking
+disp_pitch_tracking_err : Pitch tracking
+disp_yaw_tracking_err : Yaw tracking
+
+disp_roll_rate_tracking_err : Roll rate tracking
+disp_pitch_rate_tracking_err : Pitch rate tracking
+disp_yaw_rate_tracking_err : Yaw rate tracking
+
+disp_fusedgps_tracking_err : Fused vs GPS - alt tracking  
+
+disp_mag_innov_x_err: Mag Innovation check - X
+disp_mag_innov_y_err: Mag Innovation check - Y 
+disp_mag_innov_z_err: Mag Innovation check - Z
+
+disp_pos_innov_x_err: Pos Innovation check - X
+disp_pos_innov_y_err: Pos Innovation check - Y
+disp_pos_innov_z_err: Pos Innovation check - Z
+
+disp_vel_innov_x_err: Vel Innovation check - X
+disp_vel_innov_y_err: Vel Innovation check - Y
+disp_vel_innov_z_err: Vel Innovation check - Z
+
+disp_heading_innov_err: Heading Innovation check 

@@ -24,7 +24,7 @@ class GetVehicleMotionStateTS:
         tmp_vehicle_ts = np.array(self.vehicle_local_position['timestamp'])
         
         # Find closest timestamps
-        vehicle_not_landed_indexes = self.find_closest_timestamps_indexes(tmp_vehicle_ts, vehicle_not_landed_ts, "vehicle motion ts")
+        vehicle_not_landed_indexes = self.find_closest_timestamps_indexes(tmp_vehicle_ts, vehicle_not_landed_ts)
 
         # Get thresholds
         hover_vel_min, hover_vel_max = self.ulog_config.get_threshold("hover_flight_vel")
@@ -55,7 +55,7 @@ class GetVehicleMotionStateTS:
             
         return zero_vel_ts.tolist(), non_zero_vel_ts.tolist()
 
-    def find_closest_timestamps_indexes(self, target_timestamps, reference_timestamps_in_sec, component):
+    def find_closest_timestamps_indexes(self, target_timestamps, reference_timestamps_in_sec):
         """
         Finds the indexes of the closest timestamps in 'reference_timestamps' for each timestamp in 'target_timestamps'.
 

@@ -20,6 +20,7 @@ from modules.cpuload_status import cpuLoadStatus
 from modules.log_ulg_results import LogUlgParsingResults
 from modules.param_diff import ParamDiff
 from modules.pos_vel_alt_estimate_status import PosVelAltEstimateStatus
+from modules.ekf_innovations_status import EKFInnovationsStatus
 
 from .base_module import BaseLogParserModule
 
@@ -124,6 +125,7 @@ class ProcessUlogData(threading.Thread):
                 executor.submit(self._check_logged_messages_status, base_log_parser_module),
                 executor.submit(self._check_param_diff_status, base_log_parser_module),
                 executor.submit(self._check_posvelalt_estimate_status, base_log_parser_module),
+                executor.submit(self._check_ekf_innovations_status, base_log_parser_module),
                 executor.submit(self._log_ulg_parsing_results, base_log_parser_module)
             ]
 
@@ -170,6 +172,10 @@ class ProcessUlogData(threading.Thread):
     def _check_posvelalt_estimate_status(self, base_log_parser_module):
         posvelalt_estimate_instance = PosVelAltEstimateStatus(base_log_parser_module)
         self._update_results("posvelalt_estimate_instance", posvelalt_estimate_instance)
+
+    def _check_ekf_innovations_status(self, base_log_parser_module):
+        ekf_innovations_instance = EKFInnovationsStatus(base_log_parser_module)
+        self._update_results("ekf_innovations_instance", ekf_innovations_instance)
 
     def _log_ulg_parsing_results(self, base_log_parser_module):
         log_ulg_parsing_results = LogUlgParsingResults(base_log_parser_module)
