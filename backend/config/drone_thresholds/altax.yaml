@@ -65,28 +65,28 @@ rate_tracking_err: &rate_tracking_err [20.0] # in %
 
 # Displayed thresholds on the UX
 # GPS
-disp_gps_satellites_used: ["sat count:", *gps_satellites_used]
-disp_gps_eph: ["accuracy (in m):", *gps_eph, "with rtk", *gps_eph_rtk]
-disp_gps_jamming_indicator: ["indicator:", *gps_jamming_indicator]
-disp_gps_fix: ["fix:", *gps_fix]
+disp_gps_satellites_used: [sat count, *gps_satellites_used]
+disp_gps_eph: [accuracy (in m), *gps_eph, "with RtK", *gps_eph_rtk]
+disp_gps_jamming_indicator: [indicator, *gps_jamming_indicator]
+disp_gps_fix: [fix, *gps_fix]
 
 # Battery
-disp_battery_voltage_v: ["bool"]
-disp_battery_current_a: ["bool"]
-disp_battery_remaining: ["bool"]
-disp_battery_current_hover: ["in a:", *battery_current_hover]
-disp_battery_5V : ["in v", *battery_5V]
+disp_battery_voltage_v: [bool]
+disp_battery_current_a: [bool]
+disp_battery_remaining: [bool]
+disp_battery_current_hover: [in a, *battery_current_hover]
+disp_battery_5V : [in v, *battery_5V]
 
 # Firmware
 disp_fw_version: [*fw_version]
 
 # CPU
-disp_cpu_load: ["%", *cpu_load]
-disp_cpu_ram_usage: ["%", *cpu_ram_usage]
+disp_cpu_load: [(%), *cpu_load]
+disp_cpu_ram_usage: [(%), *cpu_ram_usage]
 
 # Manual control
-disp_manual_control_at_hover: ["x,y centered:", *manual_control_stick_center_x, "z centered:", *manual_control_stick_center_z]
-disp_manual_control_setpoint_interval: ["ts interval diff:", *manual_control_timeinverval_diff]
+disp_manual_control_at_hover: [x,y centered, *manual_control_stick_center_x, z centered, *manual_control_stick_center_z]
+disp_manual_control_setpoint_interval: [ts interval diff, *manual_control_timeinverval_diff]
 
 # Sensors status
 disp_accel_noise_data_hover: [*accel_noise_hover]
@@ -111,22 +111,22 @@ disp_roll_tracking_err : [*roll_tracking_err]
 disp_pitch_tracking_err : [*pitch_tracking_err]
 disp_yaw_tracking_err : [*yaw_tracking_err]
 
-disp_roll_rate_tracking_err : ["overshoot %", *rate_tracking_err]
-disp_pitch_rate_tracking_err : ["overshoot %", *rate_tracking_err]
-disp_yaw_rate_tracking_err : ["overshoot %", *rate_tracking_err]
+disp_roll_rate_tracking_err : [overshoot %, *rate_tracking_err]
+disp_pitch_rate_tracking_err : [overshoot %, *rate_tracking_err]
+disp_yaw_rate_tracking_err : [overshoot %, *rate_tracking_err]
 
 disp_fusedgps_tracking_err: [*fusedgps_tracking_err]
 
-disp_mag_innov_x_err: ["std deviation"]
-disp_mag_innov_y_err: ["std deviation"] 
-disp_mag_innov_z_err: ["std deviation"]
+disp_mag_innov_x_err: [std deviation]
+disp_mag_innov_y_err: [std deviation] 
+disp_mag_innov_z_err: [std deviation]
 
-disp_pos_innov_x_err: ["std deviation"]
-disp_pos_innov_y_err: ["std deviation"]
-disp_pos_innov_z_err: ["std deviation"]
+disp_pos_innov_x_err: [std deviation]
+disp_pos_innov_y_err: [std deviation]
+disp_pos_innov_z_err: [std deviation]
 
-disp_vel_innov_x_err: ["std deviation"]
-disp_vel_innov_y_err: ["std deviation"]
-disp_vel_innov_z_err: ["std deviation"]
+disp_vel_innov_x_err: [std deviation]
+disp_vel_innov_y_err: [std deviation]
+disp_vel_innov_z_err: [std deviation]
 
-disp_heading_innov_err: ["std deviation"] 
+disp_heading_innov_err: [std deviation] 

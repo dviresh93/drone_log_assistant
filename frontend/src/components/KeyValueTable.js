@@ -13,13 +13,19 @@ const renderRows = (data, valueStatus) => {
         traverse(value, fullKey);
       } else {
         const hasRedDot = valueStatus && valueStatus[fullKey] === false;
+        // KeyValueTable.js
+        // Only change this part in the renderRows function where the table cell is rendered:
         rows.push(
           <tr key={fullKey} className={value === false ? 'needs-attention' : ''}>
             <td>
               {displayKey}
               {hasRedDot && <span className="status-indicator"></span>}
             </td>
-            <td>{String(value)}</td>
+            <td>
+              <div className="value-wrapper">
+                {String(value)}
+              </div>
+            </td>
           </tr>
         );
       }
