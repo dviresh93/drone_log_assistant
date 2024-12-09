@@ -56,6 +56,8 @@ pitch_tracking_err: &pitch_tracking_err [5.0]
 yaw_tracking_err: &yaw_tracking_err [5.0]
 
 fusedgps_tracking_err: &fusedgps_tracking_err [60.0] # in meters
+rate_tracking_err: &rate_tracking_err [20.0] # in %
+
 # Known error messages
 known_error_messages: &known_error_messages ["com.auterion.video2ros.add-file"]
 
@@ -107,5 +109,9 @@ disp_vel_estimate_err_z: [*vel_estimate_err_z]
 disp_roll_tracking_err : [*roll_tracking_err]
 disp_pitch_tracking_err : [*pitch_tracking_err]
 disp_yaw_tracking_err : [*yaw_tracking_err]
+
+disp_roll_rate_tracking_err : ["overshoot %", *rate_tracking_err]
+disp_pitch_rate_tracking_err : ["overshoot %", *rate_tracking_err]
+disp_yaw_rate_tracking_err : ["overshoot %", *rate_tracking_err]
 
 disp_fusedgps_tracking_err: [*fusedgps_tracking_err]

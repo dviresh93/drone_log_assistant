@@ -54,6 +54,10 @@ disp_roll_tracking_err : Roll tracking
 disp_pitch_tracking_err : Pitch tracking
 disp_yaw_tracking_err : Yaw tracking
 
+disp_roll_rate_tracking_err : Roll rate tracking
+disp_pitch_rate_tracking_err : Pitch rate tracking
+disp_yaw_rate_tracking_err : Yaw rate tracking
+
 disp_fusedgps_tracking_err : Fused vs GPS - alt tracking  
 
 disp_mag_innov_x_err: Mag Innovation check - X
