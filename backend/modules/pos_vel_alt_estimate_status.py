@@ -126,17 +126,17 @@ class PosVelAltEstimateStatus():
 
             if (roll_tracking_err > self.ulog_config.get_threshold("roll_tracking_err")): 
                 temp_dict={}
-                temp_dict[self.vehicle_attitude["timestamp"][vehicle_attitude_idx]] = roll_tracking_err
+                temp_dict[round(self.vehicle_attitude["timestamp"][vehicle_attitude_idx]/1000,2)] = roll_tracking_err
                 roll_tracking_err_listdict.append(temp_dict)
 
             if (pitch_tracking_err > self.ulog_config.get_threshold("pitch_tracking_err")): 
                 temp_dict={}
-                temp_dict[self.vehicle_attitude["timestamp"][vehicle_attitude_idx]] = pitch_tracking_err
+                temp_dict[round(self.vehicle_attitude["timestamp"][vehicle_attitude_idx],2)] = pitch_tracking_err
                 pitch_tracking_err_listdict.append(temp_dict)
 
             if (yaw_tracking_err > self.ulog_config.get_threshold("yaw_tracking_err")): 
                 temp_dict={}
-                temp_dict[self.vehicle_attitude["timestamp"][vehicle_attitude_idx]] = yaw_tracking_err
+                temp_dict[round(self.vehicle_attitude["timestamp"][vehicle_attitude_idx],2)] = yaw_tracking_err
                 yaw_tracking_err_listdict.append(temp_dict)
 
         return roll_tracking_err_listdict, pitch_tracking_err_listdict, yaw_tracking_err_listdict

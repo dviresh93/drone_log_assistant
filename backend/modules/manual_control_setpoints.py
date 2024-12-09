@@ -60,7 +60,7 @@ class ManualControlSetpoint:
 
             if diff > self.ulog_config.get_threshold("manual_control_timeinverval_diff"): 
                 manual_control_setpoint_interval_fault_dict={}
-                manual_control_setpoint_interval_fault_dict[self.manual_control_setpoint_dict["timestamp"][index]] = diff
+                manual_control_setpoint_interval_fault_dict[self.manual_control_setpoint_dict["timestamp"][index]/1000000] = diff
                 manual_control_setpoint_interval_fault_listdict.append(manual_control_setpoint_interval_fault_dict)
         
         return manual_control_setpoint_interval_fault_listdict

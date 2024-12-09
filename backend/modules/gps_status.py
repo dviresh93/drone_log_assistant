@@ -16,7 +16,7 @@ class GpsStatus:
         for index in gps_notlanded_indexes:
             if self.gps_data_dict["satellites_used"][index] < self.ulog_config.get_threshold("gps_satellites_used"):
                 satcount_dict={}
-                satcount_dict[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["satellites_used"][index]
+                satcount_dict[self.gps_data_dict["timestamp"][index]/1000000] = self.gps_data_dict["satellites_used"][index]
                 satcount_listdict.append(satcount_dict)
         return satcount_listdict
 
@@ -27,12 +27,12 @@ class GpsStatus:
         for index in gps_notlanded_indexes: 
             if self.gps_data_dict["eph"][index] > self.ulog_config.get_threshold("gps_eph"):
                 hor_acc_dict={}
-                hor_acc_dict[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["eph"][index]
+                hor_acc_dict[round(self.gps_data_dict["timestamp"][index]/1000000,2)] = self.gps_data_dict["eph"][index]
                 hor_acc_listdict.append(hor_acc_dict)
             if self.gps_data_dict["fix_type"][index] == 6 and \
                 self.gps_data_dict["eph"][index] > self.ulog_config.get_threshold("gps_eph_rtk"):
                 hor_acc_dict={}
-                hor_acc_dict[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["eph"][index]
+                hor_acc_dict[round(self.gps_data_dict["timestamp"][index]/1000000,2)] = self.gps_data_dict["eph"][index]
                 hor_acc_listdict.append(hor_acc_dict)
         return hor_acc_listdict
     
@@ -45,7 +45,7 @@ class GpsStatus:
         for index in gps_notlanded_indexes: 
             if self.gps_data_dict["jamming_indicator"][index] > self.ulog_config.get_threshold("gps_jamming_indicator"):
                 jamming_fault = {}
-                jamming_fault[self.gps_data_dict["timestamp"][index]] = self.gps_data_dict["jamming_indicator"][index]
+                jamming_fault[round(self.gps_data_dict["timestamp"][index]/1000000,2)] = self.gps_data_dict["jamming_indicator"][index]
                 jamming_fault_listdict.append(jamming_fault)
         
         return jamming_fault_listdict
@@ -54,7 +54,7 @@ class GpsStatus:
         vehicle_land_detected_ts = []
         for index, value in enumerate(self.vehicle_land_detected_ts["landed"]):
             if value!=1:
-                vehicle_land_detected_ts.append(self.vehicle_land_detected_ts["timestamp"][index]/1000000) 
+                vehicle_land_detected_ts.append(round(self.vehicle_land_detected_ts["timestamp"][index]/1000000,2)) 
                 gps_notlanded_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.gps_data_dict["timestamp"], vehicle_land_detected_ts) 
         return gps_notlanded_indexes
     
