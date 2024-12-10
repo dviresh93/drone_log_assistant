@@ -227,17 +227,17 @@ class PosVelAltEstimateStatus():
     #         # roll_rate.append(delta_angle/dt)
 
 
-        for i in range(1, len(roll_arr)-1):
-            delta_angle = roll_arr[i] - roll_arr[i-1] 
-            dt = (self.vehicle_attitude['timestamp'][vehicle_attitude_indexes[i]] - self.vehicle_attitude['timestamp'][vehicle_attitude_indexes[i-1]])/1000000
-            roll_rate.append(delta_angle/dt)
+        # for i in range(1, len(roll_arr)-1):
+        #     delta_angle = roll_arr[i] - roll_arr[i-1] 
+        #     dt = (self.vehicle_attitude['timestamp'][vehicle_attitude_indexes[i]] - self.vehicle_attitude['timestamp'][vehicle_attitude_indexes[i-1]])/1000000
+        #     roll_rate.append(delta_angle/dt)
             
-        for i in range(1, len(roll_rate)-1): 
-            thr = roll_rate[i-1]+(roll_rate[i-1]*0.2)
-            if (roll_rate[i] > thr):
-                print(roll_rate[i-1], roll_rate[i], roll_rate[i+1])
+        # for i in range(1, len(roll_rate)-1): 
+        #     thr = roll_rate[i-1]+(roll_rate[i-1]*0.2)
+        #     if (roll_rate[i] > thr):
+        #         print(roll_rate[i-1], roll_rate[i], roll_rate[i+1])
 
-        return roll_rate_err_listdict, pitch_rate_err_listdict, yaw_rate_err_listdict
+        # return roll_rate_err_listdict, pitch_rate_err_listdict, yaw_rate_err_listdict
 
     def process_data(self): 
         posvelalt_estimate_status_dict={}
@@ -289,7 +289,7 @@ class PosVelAltEstimateStatus():
         posvelalt_estimate_status_dict["status"] = len(pos_estimate_err_listdict_x) == 0 and len(pos_estimate_err_listdict_y) == 0 and len(pos_estimate_err_listdict_z) == 0 \
                                                     and len(vel_estimate_err_listdict_x) == 0 and len(vel_estimate_err_listdict_y) == 0 and len(vel_estimate_err_listdict_z) == 0 \
                                                     and len(roll_tracking_err_listdict) == 0 and len(pitch_tracking_err_listdict) == 0 and len(yaw_tracking_err_listdict) == 0 \
-                                                    and len(fusedgps_err_listdict) 
+                                                    and len(fusedgps_err_listdict) == 0
                                                     # and len(yaw_rate_tracking_err_listdict) and len(roll_rate_tracking_err_listdict) == 0 and len(pitch_rate_tracking_err_listdict) \
                                                     
 
