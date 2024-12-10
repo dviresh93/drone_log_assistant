@@ -68,37 +68,65 @@ class ParamDiff():
     def _log_param_diff(self, param_diff_dict):
         try:
             output_dir = "logs/param_diff_log"
-            datetime_now = self.ulog_config.drone_type+"_"+datetime.datetime.now().strftime("%y-%m-%d-%H-%M")
-            file_name = "paramdiff_"+self.ulog_config.ulog_file_name+"_"+self.ulog_config.drone_type+"_"+self.ulog_config.fw_version+"_"+datetime_now+".txt"
+            datetime_now = self.ulog_config.drone_type + "_" + datetime.datetime.now().strftime("%y-%m-%d-%H-%M")
+            file_name = "paramdiff_" + self.ulog_config.ulog_file_name + "_" + self.ulog_config.drone_type + "_" + self.ulog_config.fw_version + "_" + datetime_now + ".txt"
             
             os.makedirs(output_dir, exist_ok=True)
-            
             file_path = os.path.join(output_dir, file_name)
-            print(f"Attempting to write to file: {file_path}")  # Debug log
+            print(f"Attempting to write to file: {file_path}")
+            
+            def create_header(title, char='='):
+                return f"\n{title}\n{char * len(title)}\n"
+                
+            def create_changed_table_header():
+                return (f"{'Parameter':<30} | {'Current Value':<20} | {'Default Value':<20}\n"
+                    f"{'-' * 30} | {'-' * 20} | {'-' * 20}\n")
+                    
+            def create_unchanged_table_header():
+                return (f"{'Parameter':<30} | {'Value':<20}\n"
+                    f"{'-' * 30} | {'-' * 20}\n")
             
             with open(file_path, "w") as f:
-                for param_state in ["changed", "unchanged", "unknown"]:
-                    f.write(f"{param_state.upper()} PARAMETERS:\n\n")
-                    if param_state in ["changed", "unchanged"]:
-                        for category in ["critical", "noncritical", "userconfig"]:
-                            f.write(f"{param_state.capitalize()} {category} parameters:\n")
-                            for param, values in param_diff_dict[param_state][category].items():
-                                if param_state == "changed":
-                                    f.write(f"- {param}: {values[0]} -> {values[1]}\n")
-                                else:  # unchanged
-                                    f.write(f"- {param}: {values[0]}\n")
-                            f.write("\n")
-                    else:  # unknown
-                        for param, values in param_diff_dict[param_state].items():
-                            f.write(f"- {param}: {values[0]}\n")
+                # Write Changed Parameters
+                f.write(create_header("CHANGED PARAMETERS"))
+                
+                for category in ["critical", "noncritical", "userconfig"]:
+                    if param_diff_dict["changed"][category]:
+                        f.write(create_header(f"Changed {category} parameters", '-'))
+                        f.write(create_changed_table_header())
+                        
+                        for param, values in sorted(param_diff_dict["changed"][category].items()):
+                            current_val, default_val = values
+                            f.write(f"{param:<30} | {str(current_val):<20} | {str(default_val):<20}\n")
+                        f.write("\n")
+                
+                # Write Unchanged Parameters
+                f.write(create_header("UNCHANGED PARAMETERS"))
+                
+                for category in ["critical", "noncritical", "userconfig"]:
+                    if param_diff_dict["unchanged"][category]:
+                        f.write(create_header(f"Unchanged {category} parameters", '-'))
+                        f.write(create_unchanged_table_header())
+                        
+                        for param, values in sorted(param_diff_dict["unchanged"][category].items()):
+                            f.write(f"{param:<30} | {str(values[0]):<20}\n")
+                        f.write("\n")
+                
+                # Write Unknown Parameters
+                if param_diff_dict["unknown"]:
+                    f.write(create_header("UNKNOWN PARAMETERS"))
+                    f.write(create_unchanged_table_header())
+                    
+                    for param, values in sorted(param_diff_dict["unknown"].items()):
+                        f.write(f"{param:<30} | {str(values[0]):<20}\n")
                     f.write("\n")
 
-            print(f"Successfully wrote parameter differences to {file_path}")  # Debug log
+            print(f"Successfully wrote parameter differences to {file_path}")
             self.last_generated_file = file_path
             return file_path
             
         except Exception as e:
-            print(f"Error in _log_param_diff: {str(e)}")  # Debug log
+            print(f"Error in _log_param_diff: {str(e)}")
             return None
 
 
