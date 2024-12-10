@@ -178,7 +178,7 @@ class PosVelAltEstimateStatus():
             return local_position_indexs, local_position_setpoint_indexes
     
     def _get_vehicle_attitude_indexes(self):
-        vehicle_inair_ts = self.hover_ts # + self.vehicle_motion_ts
+        vehicle_inair_ts = self.hover_ts + self.vehicle_motion_ts
         vehicle_attitude_sp_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_attitude_setpoint["timestamp"], vehicle_inair_ts)
         temp_ts = []
         for idx in vehicle_attitude_sp_indexes: 
