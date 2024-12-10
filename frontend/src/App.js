@@ -66,6 +66,8 @@ function App() {
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
+      console.log('isFileUploaded:', isFileUploaded);
+      console.log('hasParamDiff:', hasParamDiff);
     } catch (error) {
       console.error('Error downloading file:', error);
       alert('Failed to download the parameter difference file: ' + error.message);
@@ -81,10 +83,42 @@ function App() {
   };
 
   const hasParamDiff = results.some(item => 
-    item.key === 'Param Diff' && 
+    item.key === 'Param Diff check' && 
     item.value?.value?.['Download Report']
   );
-
+  // Add the missing handler function
+  const handleDownloadAppLog = async () => {
+    try {
+      const response = await fetch('/download_app_log');
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to download application log');
+      }
+      
+      const contentDisposition = response.headers.get('Content-Disposition');
+      let filename = 'ulog_parser_app_report';
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (filenameMatch && filenameMatch[1]) {
+          filename = filenameMatch[1].replace(/['"]/g, '');
+        }
+      }
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Error downloading application log:', error);
+      alert('Failed to download the application log: ' + error.message);
+    }
+  };
+  
   return (
     <div className="App">
       <div className="top-section">
@@ -95,6 +129,7 @@ function App() {
           >
             Upload and Process ULog File
           </button>
+          
           <input 
             type="file" 
             id="fileInput" 
@@ -102,11 +137,22 @@ function App() {
             style={{ display: 'none' }} 
           />
           {isFileUploaded && hasParamDiff && (
+            
             <button 
               onClick={handleDownload}
               className="download-button"
             >
               Download Parameter Difference
+            </button>
+            
+          )}
+
+          {isFileUploaded && (
+            <button 
+              onClick={handleDownloadAppLog}
+              className="download-button"
+            >
+              Download Application Log
             </button>
           )}
         </div>
@@ -118,7 +164,7 @@ function App() {
             <Loader />
           </div>
         ) : (
-          isFileUploaded && (
+          isFileUploaded && hasParamDiff && (
             <>
               <div className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
                 <button className="toggle-button" onClick={toggleSidebar}>

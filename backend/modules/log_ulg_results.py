@@ -19,10 +19,11 @@ class LogUlgParsingResults:
         current_datetime = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
         file_name = directory + self.drone_type + "_" + current_datetime + ".txt"
         print(f"File will be created: {file_name}")
-        
+        # print(self.log_output)
         try:
             with open(file_name, 'a') as file:  
                 for data in self.log_output: 
+                    
                     file.write(str(data))
                     file.write('\n')
             print(f"File created successfully: {file_name}")

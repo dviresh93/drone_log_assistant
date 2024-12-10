@@ -1,5 +1,5 @@
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor  # Add this line
+from concurrent.futures import ThreadPoolExecutor, wait  # Add this line
 
 import threading  
 import time
@@ -114,6 +114,7 @@ class ProcessUlogData(threading.Thread):
 
         # threading optimized implementation, for faster execution
         with ThreadPoolExecutor() as executor:
+            # Submit all tasks except the logging task
             futures = [
                 executor.submit(self._check_fw_status, base_log_parser_module),
                 executor.submit(self._check_battery_status, base_log_parser_module),
@@ -125,9 +126,14 @@ class ProcessUlogData(threading.Thread):
                 executor.submit(self._check_logged_messages_status, base_log_parser_module),
                 executor.submit(self._check_param_diff_status, base_log_parser_module),
                 executor.submit(self._check_posvelalt_estimate_status, base_log_parser_module),
-                executor.submit(self._check_ekf_innovations_status, base_log_parser_module),
-                executor.submit(self._log_ulg_parsing_results, base_log_parser_module)
+                executor.submit(self._check_ekf_innovations_status, base_log_parser_module)
             ]
+
+            # Wait for all the above tasks to complete
+            wait(futures)
+
+            # Now submit the logging task
+            executor.submit(self._log_ulg_parsing_results, base_log_parser_module)
 
         # Wait for all threads to complete
         for future in futures:
