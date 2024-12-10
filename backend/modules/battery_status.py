@@ -21,13 +21,13 @@ class BatteryStatus():
         for index in bat0_not_landed_and_hovering_ts_indexes:  
             if self.bat0_dict['voltage_v'][index] == 0: 
                 tmp_dict={}
-                tmp_dict[round(self.bat0_dict['timestamp'][index]/1000000, 2)] = self.bat0_dict['voltage_v'][index]
+                tmp_dict[self.bat0_dict['timestamp'][index]] = self.bat0_dict['voltage_v'][index]
                 bat0_voltage_check_listdict.append(tmp_dict)
 
         for index in bat1_not_landed_and_hovering_ts_indexes: 
             if self.bat1_dict['voltage_v'][index] == 0:
                 tmp_dict={}
-                tmp_dict[round(self.bat1_dict['timestamp'][index]/1000000, 2)] = self.bat1_dict['voltage_v'][index]
+                tmp_dict[self.bat1_dict['timestamp'][index]] = self.bat1_dict['voltage_v'][index]
                 bat1_voltage_check_listdict.append(tmp_dict)
 
         return bat0_voltage_check_listdict, bat1_voltage_check_listdict
@@ -43,13 +43,13 @@ class BatteryStatus():
         for index in bat0_not_landed_and_hovering_ts_indexes: 
             if self.bat0_dict['current_a'][index] == 0: 
                 tmp_dict={}
-                tmp_dict[round(self.bat0_dict['timestamp'][index]/1000000, 2)]=self.bat0_dict['current_a'][index]
+                tmp_dict[self.bat0_dict['timestamp'][index]]=self.bat0_dict['current_a'][index]
                 bat0_current_check_listdict.append(tmp_dict)
 
         for index in bat1_not_landed_and_hovering_ts_indexes:
             if self.bat1_dict['current_a'][index] == 0: 
                 tmp_dict={}
-                tmp_dict[round(self.bat1_dict['timestamp'][index]/1000000, 2)]=self.bat1_dict['current_a'][index]
+                tmp_dict[self.bat1_dict['timestamp'][index]]=self.bat1_dict['current_a'][index]
                 bat1_current_check_listdict.append(tmp_dict)
 
         return bat0_current_check_listdict, bat1_current_check_listdict
@@ -65,12 +65,12 @@ class BatteryStatus():
         for index in bat0_not_landed_and_hovering_ts_indexes: 
             if self.bat0_dict['remaining'][index] == 0: 
                 tmp_dict={}
-                tmp_dict[round(self.bat0_dict['timestamp'][index]/1000000,2)]=self.bat0_dict['remaining'][index]
+                tmp_dict[self.bat0_dict['timestamp'][index]]=self.bat0_dict['remaining'][index]
                 bat0_soc_check_listdict.append(tmp_dict)
         for index in bat1_not_landed_and_hovering_ts_indexes: 
             if self.bat1_dict['remaining'][index] == 0:  
                 tmp_dict={}
-                tmp_dict[round(self.bat1_dict['timestamp'][index]/1000000, 2)]=self.bat1_dict['remaining'][index]
+                tmp_dict[self.bat1_dict['timestamp'][index]]=self.bat1_dict['remaining'][index]
                 bat1_soc_check_listdict.append(tmp_dict)
 
         return bat0_soc_check_listdict, bat1_soc_check_listdict
@@ -114,7 +114,7 @@ class BatteryStatus():
         for idx in range(len(system_power["voltage5v_v"])):  
             if system_power["voltage5v_v"][idx] < self.ulog_config.get_threshold("battery_5V"): 
                 tmp_dict={}
-                tmp_dict[round(system_power["timestamp"][idx]/1000000,2)]=system_power["voltage5v_v"][idx]
+                tmp_dict[system_power["timestamp"][idx]]=system_power["voltage5v_v"][idx]
                 bat_5V_err_listdict.append(tmp_dict)
         return bat_5V_err_listdict
 

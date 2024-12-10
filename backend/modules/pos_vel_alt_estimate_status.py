@@ -33,7 +33,7 @@ class PosVelAltEstimateStatus():
 
             if abs(err_x) > self.ulog_config.get_threshold("pos_estimate_err_x"):
                 err_dict={}
-                err_dict[self.vehicle_local_position["timestamp"][lp_idx]] = err_x
+                err_dict[self.vehicle_local_position["timestamp"][lp_idx]] = err_x0
                 pos_estimate_err_listdict_x.append(err_dict)
             elif abs(err_y) > self.ulog_config.get_threshold("pos_estimate_err_y"):
                 err_dict={}
@@ -93,7 +93,7 @@ class PosVelAltEstimateStatus():
 
             alt_tracking_err = abs(fused_alt - gps_alt)
             if alt_tracking_err > self.ulog_config.get_threshold("fusedgps_tracking_err"): 
-                temp_dict[int(self.vehicle_global_position["timestamp"][fused_alt])]=alt_tracking_err
+                temp_dict[self.vehicle_global_position["timestamp"][fused_alt_idx]]=alt_tracking_err
                 alt_tracking_err_listdict.append(temp_dict)
 
         return alt_tracking_err_listdict
@@ -126,17 +126,17 @@ class PosVelAltEstimateStatus():
 
             if (roll_tracking_err > self.ulog_config.get_threshold("roll_tracking_err")): 
                 temp_dict={}
-                temp_dict[round(self.vehicle_attitude["timestamp"][vehicle_attitude_idx]/1000,2)] = roll_tracking_err
+                temp_dict[self.vehicle_attitude["timestamp"][vehicle_attitude_idx]] = roll_tracking_err
                 roll_tracking_err_listdict.append(temp_dict)
 
             if (pitch_tracking_err > self.ulog_config.get_threshold("pitch_tracking_err")): 
                 temp_dict={}
-                temp_dict[round(self.vehicle_attitude["timestamp"][vehicle_attitude_idx],2)] = pitch_tracking_err
+                temp_dict[self.vehicle_attitude["timestamp"][vehicle_attitude_idx]] = pitch_tracking_err
                 pitch_tracking_err_listdict.append(temp_dict)
 
             if (yaw_tracking_err > self.ulog_config.get_threshold("yaw_tracking_err")): 
                 temp_dict={}
-                temp_dict[round(self.vehicle_attitude["timestamp"][vehicle_attitude_idx],2)] = yaw_tracking_err
+                temp_dict[self.vehicle_attitude["timestamp"][vehicle_attitude_idx]] = yaw_tracking_err
                 yaw_tracking_err_listdict.append(temp_dict)
 
         return roll_tracking_err_listdict, pitch_tracking_err_listdict, yaw_tracking_err_listdict
