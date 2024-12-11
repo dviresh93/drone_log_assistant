@@ -134,6 +134,7 @@ important_params:
   - TC_G2_TREF
 
 important_params_userconfig:
+  - MAV_1_FORWARD
   - MPC_ACC_HOR
   - MPC_ACC_HOR-
   - MPC_AUTO_MODE

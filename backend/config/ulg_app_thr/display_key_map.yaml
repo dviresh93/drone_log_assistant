@@ -16,7 +16,7 @@ disp_ekf_innovations_instance: EKF Innovations check
 disp_gps_satellites_used : Satellite count 
 disp_gps_eph: Horizontal accuracy
 disp_gps_jamming_indicator: GPS jamming
-disp_gps_fix: GPS Fix
+disp_gps_fix: GPS Fix Err
 # battery
 disp_battery_voltage_v: Batteries voltages present
 disp_battery_current_a: Batteries current present

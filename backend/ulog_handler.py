@@ -60,8 +60,6 @@ def download_param_diff():
 
         print("Looking for Param Diff in results")  # Debug log
         for result in last_processed_data:
-            print(f"Checking result with key: {result.get('key')}")  # Debug log
-            print(result.get('key'))
             if result.get('key') == 'Param Diff check':
                 file_path = result.get('value', {}).get('value', {}).get('Download Report')
                 print(f"Found file path: {file_path}")  # Debug log

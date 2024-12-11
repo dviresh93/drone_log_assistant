@@ -58,6 +58,8 @@ class ParamDiff():
                     param_diff_dict["changed"][category][key] = [current_params[key], ff_prod_params[key]]
                     if category == "noncritical" and current_params[key] == 0.0:
                         param_diff_dict["changed"]["critical"][key] = param_diff_dict["changed"][category].pop(key)
+                    elif key=="MAV_1_CONFIG" and current_params[key] in (0, 102): 
+                        param_diff_dict["changed"]["noncritical"][key] = param_diff_dict["changed"][category].pop(key)
                 else:
                     param_diff_dict["unchanged"][category][key] = [current_params[key]]
 

@@ -1,36 +1,41 @@
 .key-value-table {
   width: 100%;
   border-collapse: collapse;
-  background-color: #2d2d2d;  /* Dark background */
+  background-color: #2d2d2d;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   table-layout: fixed;
+  border: 2px solid #666666;  /* Lighter and thicker outer border */
+  border-radius: 4px;
+  overflow: hidden;
 }
 
 .key-value-table th,
 .key-value-table td {
   padding: 12px 16px;
   text-align: left;
-  border-bottom: 1px solid #404040;  /* Darker border */
+  border: 1px solid #666666;  /* Lighter border color for better visibility */
   word-wrap: break-word;
 }
 
 .key-value-table th {
-  background-color: #363636;  /* Slightly lighter than table background */
+  background-color: #363636;
   font-weight: 600;
-  color: #ffffff;  /* White text */
+  color: #ffffff;
+  border-bottom: 2px solid #666666;  /* Thicker and lighter bottom border for header */
 }
 
 .key-value-table td:first-child {
   font-weight: 500;
-  color: #e0e0e0;  /* Light grey text */
+  color: #e0e0e0;
   width: 25%;
-  background-color: #333333;  /* Slightly different shade for key column */
+  background-color: #333333;
+  border-right: 2px solid #666666;  /* Thicker and lighter border between key and value */
 }
 
 .key-value-table td:last-child {
-  color: #cccccc;  /* Light grey text for values */
+  color: #cccccc;
   padding: 0;
-  background-color: #2d2d2d;  /* Match table background */
+  background-color: #2d2d2d;
 }
 
 .value-wrapper {
@@ -45,16 +50,16 @@
 }
 
 .value-wrapper::-webkit-scrollbar-track {
-  background: #363636;  /* Dark scrollbar track */
+  background: #363636;
 }
 
 .value-wrapper::-webkit-scrollbar-thumb {
-  background: #505050;  /* Darker thumb */
+  background: #505050;
   border-radius: 3px;
 }
 
 .value-wrapper::-webkit-scrollbar-thumb:hover {
-  background: #606060;  /* Even darker on hover */
+  background: #606060;
 }
 
 .status-indicator {
@@ -67,5 +72,5 @@
 }
 
 .needs-attention {
-  background-color: rgba(239, 68, 68, 0.1);  /* Slightly transparent red */
+  background-color: rgba(239, 68, 68, 0.1);
 }

@@ -68,7 +68,7 @@ class ProcessLogReviewResult:
         aggregated_values = []
         for d in listdict:
             for ts, value in d.items():
-                aggregated_values.append(f"  ts: {ts}, value: {value}")
+                aggregated_values.append(f"  ts: {round(ts/1000000,2)}, value: {value}")
         
         # Format aggregated values into a more readable format
         if aggregated_values:
