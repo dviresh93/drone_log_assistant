@@ -30,6 +30,7 @@ class ProcessUlogData(threading.Thread):
         self.ulog_config = LoadConfig(ulog_file_object=self.ulog_file_object, ulog_file_name=kwargs.get("ulog_file_name"))
         self.hover_ts = None
         self.vehicle_motion_ts = None
+        self.vehicle_not_landed_indexes = None
         self.processed_results_list=[]
         self.display_key_map = self._load_firmware_db()
         self.mutex_lock = threading.Lock()
@@ -87,6 +88,15 @@ class ProcessUlogData(threading.Thread):
                 msg_dict["status"] = False
                 msg_dict["value_status"] = False
                 msg_dict["value"] = {"No hover timestamps preset":"Please upload log that contains some sections of hover flight"}
+            
+                return [{"key": "Error: Invalid flight log", "value": msg_dict}]
+        
+        elif err_check=="vehicle_never_tookoff":
+            if len(self.vehicle_not_landed_indexes) == 0: # log needs to contain both hover and fast forwards flights  
+                msg_dict={}
+                msg_dict["status"] = False
+                msg_dict["value_status"] = False
+                msg_dict["value"] = {"Drone never tookoff":"Please upload log where drone was flying"}
             
                 return [{"key": "Error: Invalid flight log", "value": msg_dict}]
     
@@ -201,8 +211,12 @@ class ProcessUlogData(threading.Thread):
             ulog_config=self.ulog_config
         )
         
-        self.hover_ts, self.vehicle_motion_ts = vehicle_motion_state_ts.get_motion_ts()
+        self.hover_ts, self.vehicle_motion_ts, self.vehicle_not_landed_indexes = vehicle_motion_state_ts.get_motion_ts()
             
+        ulog_err = self._log_ok("vehicle_never_tookoff") # check if hover ts present 
+        if ulog_err: 
+            return ulog_err
+        
         ulog_err = self._log_ok("hover_ts_present") # check if hover ts present 
         if ulog_err: 
             return ulog_err
@@ -216,6 +230,7 @@ class ProcessUlogData(threading.Thread):
 
 
     def get_results(self):
+        print(self._process_ulog_data())
         return self._process_ulog_data()
     
     def download_param_diff(self):

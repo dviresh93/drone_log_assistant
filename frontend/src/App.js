@@ -136,7 +136,7 @@ function App() {
             onChange={handleFileUpload} 
             style={{ display: 'none' }} 
           />
-          {isFileUploaded && hasParamDiff && (
+          {isFileUploaded && (
             
             <button 
               onClick={handleDownload}
@@ -164,7 +164,7 @@ function App() {
             <Loader />
           </div>
         ) : (
-          isFileUploaded && hasParamDiff && (
+          isFileUploaded && (
             <>
               <div className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
                 <button className="toggle-button" onClick={toggleSidebar}>

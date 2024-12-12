@@ -61,15 +61,15 @@ class PosVelAltEstimateStatus():
             
             if abs(err_x) > self.ulog_config.get_threshold("vel_estimate_err_x"):
                 err_dict={}
-                err_dict[self.vehicle_local_position["timestamp"][index]] = err_x
+                err_dict[self.vehicle_local_position["timestamp"][lp_idx]] = err_x
                 vel_estimate_err_listdict_x.append(err_dict)
             elif abs(err_y) > self.ulog_config.get_threshold("vel_estimate_err_y"):
                 err_dict={}
-                err_dict[self.vehicle_local_position["timestamp"][index]] = err_y
+                err_dict[self.vehicle_local_position["timestamp"][lp_idx]] = err_y
                 vel_estimate_err_listdict_y.append(err_dict)
             elif abs(err_z) > self.ulog_config.get_threshold("vel_estimate_err_z"):
                 err_dict={}
-                err_dict[self.vehicle_local_position["timestamp"][index]] = err_z
+                err_dict[self.vehicle_local_position["timestamp"][lp_idx]] = err_z
                 vel_estimate_err_listdict_z.append(err_dict)
 
         return vel_estimate_err_listdict_x, vel_estimate_err_listdict_y, vel_estimate_err_listdict_z

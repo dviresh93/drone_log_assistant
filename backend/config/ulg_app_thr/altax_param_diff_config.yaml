@@ -241,6 +241,8 @@ important_params_userconfig:
   - BOOM3_COLOR
   - BOOM4_COLOR
   - BOOM_BRT
+  - RTL_MIN_DIST
+  - RTL_TYPE
 # these values are going to be different all the time, between every done, and not critical
 ignore_params:
   - COM_FLIGHT_UUID
