@@ -132,6 +132,7 @@ important_params:
   - TC_G2_TREF
 
 important_params_userconfig:
+  - COM_ARM_WO_GPS
   - COM_RC_STICK_OV
   - MAV_1_FORWARD
   - MPC_ACC_HOR

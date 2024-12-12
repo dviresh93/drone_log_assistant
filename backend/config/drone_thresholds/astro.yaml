@@ -96,7 +96,7 @@ disp_magnetometer_norm: [*magnetometer_norm]
 # Actuator
 disp_actuator_thrust_hover: [*actuator_thrust_hover]
 disp_actuator_yaw_outputs_mean_at_hover: [*actuator_yaw_outputs_mean_at_hover]
-disp_actuator_aux_main_start_value: [*actuator_aux_main_start_hw_iesc, *actuator_aux_main_start_dji_iesc]
+disp_actuator_aux_main_start_value: [*actuator_aux_main_start_astro]
 
 disp_pos_estimate_err_x: [*pos_estimate_err_x] 
 disp_pos_estimate_err_y: [*pos_estimate_err_y]
