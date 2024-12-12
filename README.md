@@ -17,12 +17,28 @@ sudo apt-get install docker-compose
 
 ```
 ## Using the Tool
+This is currently getting hosted on my personal aws, to access it visit: 
+http://54.86.22.182:3000/
+
+
 1. Upload a ulog file. Green tabs indicate a pass, and red tabs indicate a failed check.
 2. This tool generates a param diff report for every log file uploaded. 
 It stores them at: ulog_parser_webapp/backend/ogs/param_diff_log
 3. You tool also generates its owm log, that contains timestamps of the failed test items 
 It stores them at : ulog_parser_webapp/backend/ogs/ulog_parser_app_report
 4. For the checks that failed, inspect further using PlotJuggler, Suite, or [logs.px4.io](https://logs.px4.io).
+
+## To update aws with new code, issue command: 
+rsync -av -e "ssh -i vdapps.pem"     --exclude=".*/"     --exclude="*/.*/"     ulog_parser_webapp/     ec2-user@ec2-54-86-22-182.compute-1.amazonaws.com:/home/ec2-user/repo/
+
+once the folder is copied over, you will need to stop existing docker container, then run the one you just 
+uploaded 
+
+to stop the existing container:
+run "sudo ./docker-reset.sh"
+
+to start the docker container: run: 
+docker-compose up --build
 
 ### Constraints
 - Does not process logs without any hover sections of the flight.

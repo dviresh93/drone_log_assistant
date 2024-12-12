@@ -70,7 +70,8 @@ class ParamDiff():
     def _log_param_diff(self, param_diff_dict):
         try:
             output_dir = "logs/param_diff_log"
-            datetime_now = self.ulog_config.drone_type + "_" + datetime.datetime.now().strftime("%y-%m-%d-%H-%M")
+            datetime_now = datetime.datetime.now().strftime("%y-%m-%d-%H-%M")
+
             file_name = "paramdiff_" + self.ulog_config.ulog_file_name + "_" + self.ulog_config.drone_type + "_" + self.ulog_config.fw_version + "_" + datetime_now + ".txt"
             
             os.makedirs(output_dir, exist_ok=True)
@@ -164,14 +165,15 @@ class ParamDiff():
         
         changed_params=[]
         for key in param_diff_computed_dict["changed"]["critical"].keys(): 
-            changed_params.append(key) 
+            tmp_dict={}
+            tmp_dict[key] = param_diff_computed_dict["changed"]["critical"][key]
+            changed_params.append(tmp_dict) 
 
         
         param_diff_ui_dict["value"] = {
             "Param diff (current vs ff-production)" : self.process_log_review_result.param_diff_map[param_diff_status]+" "+str(changed_params)
         }
 
-        # Only add the download option if we have a file
         if self.last_generated_file:
             param_diff_ui_dict["value"]["Download Report"] = self.last_generated_file
 
