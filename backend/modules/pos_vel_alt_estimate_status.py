@@ -252,16 +252,16 @@ class PosVelAltEstimateStatus():
         fusedgps_err_listdict = self._fusedgps_alt_tracking(global_position_indexes, gps_indexes)
 
         log_fault_data={}
-        log_fault_data["pos_estimate_err_x"] = pos_estimate_err_listdict_x
-        log_fault_data["pos_estimate_err_y"] = pos_estimate_err_listdict_y
-        log_fault_data["pos_estimate_err_z"] = pos_estimate_err_listdict_z
-        log_fault_data["vel_estimate_err_x"] = vel_estimate_err_listdict_x
-        log_fault_data["vel_estimate_err_y"] = vel_estimate_err_listdict_y
-        log_fault_data["vel_estimate_err_z"] = vel_estimate_err_listdict_z
-        log_fault_data["roll_tracking_err"] = roll_tracking_err_listdict
-        log_fault_data["pitch_tracking_err"] = pitch_tracking_err_listdict
-        log_fault_data["yaw_tracking_err"] = yaw_tracking_err_listdict
-        log_fault_data["alt_tracking_err"] = fusedgps_err_listdict
+        log_fault_data["log_pos_estimate_err_x"] = pos_estimate_err_listdict_x
+        log_fault_data["log_pos_estimate_err_y"] = pos_estimate_err_listdict_y
+        log_fault_data["log_pos_estimate_err_z"] = pos_estimate_err_listdict_z
+        log_fault_data["log_vel_estimate_err_x"] = vel_estimate_err_listdict_x
+        log_fault_data["log_vel_estimate_err_y"] = vel_estimate_err_listdict_y
+        log_fault_data["log_vel_estimate_err_z"] = vel_estimate_err_listdict_z
+        log_fault_data["log_roll_tracking_err"] = roll_tracking_err_listdict
+        log_fault_data["log_pitch_tracking_err"] = pitch_tracking_err_listdict
+        log_fault_data["log_yaw_tracking_err"] = yaw_tracking_err_listdict
+        log_fault_data["log_fusedgps_tracking_err"] = fusedgps_err_listdict
         # log_fault_data["roll_rate_tracking_err"] = roll_rate_tracking_err_listdict
         # log_fault_data["pitch_rate_tracking_err"] = pitch_rate_tracking_err_listdict
         # log_fault_data["yaw_rate_tracking_err"] = yaw_rate_tracking_err_listdict

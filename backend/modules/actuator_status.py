@@ -115,9 +115,9 @@ class ActuatorStatus:
         actuator_yaw_outputs_mean_at_hover_listdict = self._actuator_yaw_outputs_mean_at_hover() 
         actuator_aux_main_start_value_listdict = self._check_aux_main_start_value()
         log_fault_data={}
-        log_fault_data["actuator_thrust_hover"]= actuator_thrust_hover_listdict
-        log_fault_data["actuator_yaw_outputs_mean_at_hover"]=actuator_yaw_outputs_mean_at_hover_listdict
-        log_fault_data["actuator_aux_main_start_value"]=actuator_aux_main_start_value_listdict
+        log_fault_data["log_actuator_thrust_hover"]= actuator_thrust_hover_listdict
+        log_fault_data["log_actuator_yaw_outputs_mean_at_hover"]=actuator_yaw_outputs_mean_at_hover_listdict
+        log_fault_data["log_actuator_aux_main_start_value"]=actuator_aux_main_start_value_listdict
         self.log_output.append(log_fault_data)
 
         actuator_status_dict={}

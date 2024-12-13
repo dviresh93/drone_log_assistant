@@ -78,10 +78,10 @@ class GpsStatus:
         gps_fix_err_listdict = self._check_gps_fix(gps_notlanded_indexes)
 
         log_fault_data={}
-        log_fault_data["gps_satellites_used"]=gps_satellites_used_listdict
-        log_fault_data["gps_eph"]=gps_eph_listdict
-        log_fault_data["gps_jamming_indicator"]=gps_jamming_indicator_listdict
-        log_fault_data["gps_fix_type"]=gps_fix_err_listdict
+        log_fault_data["log_gps_satellites_used"]=gps_satellites_used_listdict
+        log_fault_data["log_gps_eph"]=gps_eph_listdict
+        log_fault_data["log_gps_jamming_indicator"]=gps_jamming_indicator_listdict
+        log_fault_data["log_gps_fix"]=gps_fix_err_listdict
         self.log_output.append(log_fault_data)
         # process results to display on UIAUTOS
         gps_status_dict = {}        

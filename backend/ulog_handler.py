@@ -114,4 +114,4 @@ if __name__ == '__main__':
     # get the file from my browser, because the application is running outside the docker container
 
     # thats why its important to set host=0.0.0;0
-    app.run(host='0.0.0.0')
+    app.run(host='0.0.0.0', debug=True)

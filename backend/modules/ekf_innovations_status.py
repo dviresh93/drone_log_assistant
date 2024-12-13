@@ -176,16 +176,16 @@ class EKFInnovationsStatus:
         vel_innov_x_err_listdict, vel_innov_y_err_listdict, vel_innov_z_err_listdict = self._check_velocity_innovations_altax(ekf2_innovations_indexes)
 
         log_fault_data={}
-        log_fault_data["mag_innov_x_err"] = mag_innov_x_err_listdict
-        log_fault_data["mag_innov_y_err"] = mag_innov_y_err_listdict
-        log_fault_data["mag_innov_z_err"] = mag_innov_z_err_listdict
-        log_fault_data["pos_innov_x_err"] = pos_innov_x_err_listdict
-        log_fault_data["pos_innov_y_err"] = pos_innov_y_err_listdict
-        log_fault_data["pos_innov_z_err"] = pos_innov_z_err_listdict
-        log_fault_data["vel_innov_x_err"] = vel_innov_x_err_listdict
-        log_fault_data["vel_innov_y_err"] = vel_innov_y_err_listdict
-        log_fault_data["vel_innov_z_err"] = vel_innov_z_err_listdict
-        log_fault_data["heading_innov_err"] = heading_innov_err_listdict
+        log_fault_data["log_mag_innov_x_err"] = mag_innov_x_err_listdict
+        log_fault_data["log_mag_innov_y_err"] = mag_innov_y_err_listdict
+        log_fault_data["log_mag_innov_z_err"] = mag_innov_z_err_listdict
+        log_fault_data["log_pos_innov_x_err"] = pos_innov_x_err_listdict
+        log_fault_data["log_pos_innov_y_err"] = pos_innov_y_err_listdict
+        log_fault_data["Log_pos_innov_z_err"] = pos_innov_z_err_listdict
+        log_fault_data["log_vel_innov_x_err"] = vel_innov_x_err_listdict
+        log_fault_data["log_vel_innov_y_err"] = vel_innov_y_err_listdict
+        log_fault_data["log_vel_innov_z_err"] = vel_innov_z_err_listdict
+        log_fault_data["log_heading_innov_err"] = heading_innov_err_listdict
         self.log_output.append(log_fault_data)
 
         ekf_innovations_status_dict = self.process_log_review_result.display_to_ui(mag_innov_x_err_listdict, "disp_mag_innov_x_err", ekf_innovations_status_dict)
@@ -226,15 +226,15 @@ class EKFInnovationsStatus:
         vel_innov_x_err_listdict, vel_innov_y_err_listdict, vel_innov_z_err_listdict = self._check_velocity_innovations_astro(estimator_innovations_indexes,estimator_innovations_variance_indexes)
 
         log_fault_data={}
-        log_fault_data["mag_innov_x_err"] = mag_innov_x_err_listdict
-        log_fault_data["mag_innov_y_err"] = mag_innov_y_err_listdict
-        log_fault_data["mag_innov_z_err"] = mag_innov_z_err_listdict
-        log_fault_data["pos_innov_x_err"] = pos_innov_x_err_listdict
-        log_fault_data["pos_innov_y_err"] = pos_innov_y_err_listdict
-        log_fault_data["vel_innov_x_err"] = vel_innov_x_err_listdict
-        log_fault_data["vel_innov_y_err"] = vel_innov_y_err_listdict
-        log_fault_data["vel_innov_z_err"] = vel_innov_z_err_listdict
-        log_fault_data["heading_innov_err"] = heading_innov_err_listdict
+        log_fault_data["log_mag_innov_x_err"] = mag_innov_x_err_listdict
+        log_fault_data["log_mag_innov_y_err"] = mag_innov_y_err_listdict
+        log_fault_data["log_mag_innov_z_err"] = mag_innov_z_err_listdict
+        log_fault_data["log_pos_innov_x_err"] = pos_innov_x_err_listdict
+        log_fault_data["log_pos_innov_y_err"] = pos_innov_y_err_listdict
+        log_fault_data["log_vel_innov_x_err"] = vel_innov_x_err_listdict
+        log_fault_data["log_vel_innov_y_err"] = vel_innov_y_err_listdict
+        log_fault_data["log_vel_innov_z_err"] = vel_innov_z_err_listdict
+        log_fault_data["log_heading_innov_err"] = heading_innov_err_listdict
         self.log_output.append(log_fault_data)
 
         ekf_innovations_status_dict = self.process_log_review_result.display_to_ui(mag_innov_x_err_listdict, "disp_mag_innov_x_err", ekf_innovations_status_dict)

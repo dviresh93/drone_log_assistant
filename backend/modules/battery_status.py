@@ -167,11 +167,11 @@ class BatteryStatus():
             combined_soc_check_listdict = bat0_soc_check_listdict + bat1_soc_check_listdict
 
             log_fault_data = {}
-            log_fault_data["combined_voltage"]=combined_voltage_check_listdict
-            log_fault_data["combined_current"]=combined_current_check_listdict
-            log_fault_data["combined_current_at_hover"]=combined_current_at_hover_check_listdict
-            log_fault_data["combined_soc"] = combined_soc_check_listdict
-            log_fault_data["battery_5V"] = bat_5V_err_listdict
+            log_fault_data["log_battery_voltage_v"]=combined_voltage_check_listdict
+            log_fault_data["log_battery_current_a"]=combined_current_check_listdict
+            log_fault_data["log_battery_current_hover"]=combined_current_at_hover_check_listdict
+            log_fault_data["log_battery_remaining"] = combined_soc_check_listdict
+            log_fault_data["log_battery_5V"] = bat_5V_err_listdict
             self.log_output.append(log_fault_data)
             
             bat_status_dict = self.process_log_review_result.display_to_ui(combined_voltage_check_listdict, "disp_battery_voltage_v", bat_status_dict)

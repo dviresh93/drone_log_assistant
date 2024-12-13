@@ -35,8 +35,8 @@ class cpuLoadStatus:
         ram_health_listdict = self._ram_health_check()
 
         log_fault_data={}
-        log_fault_data['cpuload']=cpuload_health_listdict
-        log_fault_data["ram_health"]=ram_health_listdict
+        log_fault_data['log_cpu_load']=cpuload_health_listdict
+        log_fault_data["log_cpu_ram_usage"]=ram_health_listdict
         self.log_output.append(log_fault_data)
 
         # display on UI

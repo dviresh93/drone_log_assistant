@@ -130,10 +130,10 @@ class SensorStatus:
         combined_accel_ff = accel_fault_x_ff_listdict + accel_fault_y_ff_listdict + accel_fault_z_ff_listdict
 
         log_fault_data={}
-        log_fault_data["combined_accel_hover"] = combined_accel_hover
-        log_fault_data["combined_gyro_hover"] = combined_gyro_hover
-        log_fault_data["combined_accel_ff"] = combined_accel_ff
-        log_fault_data["magnetometer_norm"] = mag_norm_err_listdict
+        log_fault_data["log_accel_noise_data_hover"] = combined_accel_hover
+        log_fault_data["log_gyro_noise_data_hover"] = combined_gyro_hover
+        log_fault_data["log_accel_noise_data_fastforward"] = combined_accel_ff
+        log_fault_data["log_magnetometer_norm"] = mag_norm_err_listdict
         self.log_output.append(log_fault_data)
 
         sensor_status_dict = self.process_log_review_result.display_to_ui(combined_accel_hover, "disp_accel_noise_data_hover", sensor_status_dict)

@@ -22,6 +22,39 @@ important_params:
   - COM_DISARM_LAND
   - COM_DISARM_PRFLT
   - COM_DL_LOSS_T
+  - CAL_ACC0_XOFF                   
+  - CAL_ACC0_XSCALE                   
+  - CAL_ACC0_YOFF                   
+  - CAL_ACC0_YSCALE                
+  - CAL_ACC0_ZOFF                  
+  - CAL_ACC0_ZSCALE                  
+  - CAL_ACC1_XOFF                    
+  - CAL_ACC1_XSCALE                  
+  - CAL_ACC1_YOFF                  
+  - CAL_ACC1_YSCALE                   
+  - CAL_ACC1_ZOFF                  
+  - CAL_ACC1_ZSCALE                  
+  - CAL_ACC2_XOFF                  
+  - CAL_ACC2_XSCALE                  
+  - CAL_ACC2_YOFF                  
+  - CAL_ACC2_YSCALE                  
+  - CAL_ACC2_ZOFF                  
+  - CAL_ACC2_ZSCALE                  
+  - CAL_GYRO0_XOFF                  
+  - CAL_GYRO0_YOFF                 
+  - CAL_GYRO0_ZOFF                 
+  - CAL_GYRO1_XOFF                 
+  - CAL_GYRO1_YOFF                 
+  - CAL_GYRO1_ZOFF                 
+  - CAL_GYRO2_XOFF                 
+  - CAL_GYRO2_YOFF                 
+  - CAL_GYRO2_ZOFF                 
+  - CAL_MAG0_XODIAG                
+  - CAL_MAG0_YODIAG                
+  - CAL_MAG0_ZODIAG                
+  - CAL_MAG1_XODIAG                
+  - CAL_MAG1_YODIAG                
+  - CAL_MAG1_ZODIAG                 
   - CAL_MAG0_XOFF
   - CAL_MAG0_XSCALE
   - CAL_MAG0_YOFF
@@ -231,6 +264,7 @@ important_params_userconfig:
   - MIS_TAKEOFF_REQ
   - MIS_YAW_ERR
   - MIS_YAW_TMT
+  - MPC_THR_HOVER
   - GF_ALTMODE
   - GF_COUNT
   - GF_MAX_HOR_DIST

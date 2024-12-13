@@ -101,13 +101,13 @@ class ManualControlSetpoint:
         # manual_control_setpoint_hover_listdict, manual_control_setpoint_motion_listdict, manual_control_interval_check_listdict = self.manual_control_present()
         manual_control_setpoint_hover_listdict, manual_control_interval_check_listdict = self.manual_control_present()
 
+        log_fault_data={}
+        log_fault_data["log_manual_control_at_hover"]=manual_control_setpoint_hover_listdict
+        log_fault_data["log_manual_control_setpoint_interval"]=manual_control_interval_check_listdict
+        self.log_output.append(log_fault_data)
+
         manual_control_status_dict = self.process_log_review_result.display_to_ui(manual_control_setpoint_hover_listdict, "disp_manual_control_at_hover", manual_control_status_dict)
         manual_control_status_dict = self.process_log_review_result.display_to_ui(manual_control_interval_check_listdict, "disp_manual_control_setpoint_interval", manual_control_status_dict)
-        
-        log_fault_data={}
-        log_fault_data["manual_control_setpoint_hover"]=manual_control_setpoint_hover_listdict
-        log_fault_data["manual_control_interval"]=manual_control_interval_check_listdict
-        self.log_output.append(log_fault_data)
         
         # -- yet to implement
         # manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_setpoint_motion_listdict, ""))
