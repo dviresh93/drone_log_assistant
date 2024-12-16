@@ -6,7 +6,7 @@ class BatteryStatus():
         self.hover_ts = base_module_class.hover_ts
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_land_detected_dict = base_module_class.ulog_dict["vehicle_land_detected"]
-        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts  
+        self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance  
         self.process_log_review_result = base_module_class.process_log_review_result
         self.bat_status_dict = {}
         self.log_output = base_module_class.log_output
@@ -15,8 +15,8 @@ class BatteryStatus():
         bat0_voltage_check_listdict = []
         bat1_voltage_check_listdict = []
 
-        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
-        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
+        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
+        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
         
         for index in bat0_not_landed_and_hovering_ts_indexes:  
             if self.bat0_dict['voltage_v'][index] == 0: 
@@ -36,9 +36,9 @@ class BatteryStatus():
         bat0_current_check_listdict=[]
         bat1_current_check_listdict=[]
 
-        # vehicle_motion_state_ts = GetVehicleMotionStateTS()
-        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
-        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
+        # vehicle_motion_state_instance = GetVehicleMotionStateTS()
+        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
+        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
 
         for index in bat0_not_landed_and_hovering_ts_indexes: 
             if self.bat0_dict['current_a'][index] == 0: 
@@ -58,9 +58,9 @@ class BatteryStatus():
         bat0_soc_check_listdict=[]
         bat1_soc_check_listdict=[]
         
-        # vehicle_motion_state_ts = GetVehicleMotionStateTS()
-        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
-        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
+        # vehicle_motion_state_instance = GetVehicleMotionStateTS()
+        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
+        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
 
         for index in bat0_not_landed_and_hovering_ts_indexes: 
             if self.bat0_dict['remaining'][index] == 0: 
@@ -81,9 +81,9 @@ class BatteryStatus():
         bat0_current_sum=0
         bat1_current_sum=0
 
-        # vehicle_motion_state_ts = GetVehicleMotionStateTS()        
-        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
-        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
+        # vehicle_motion_state_instance = GetVehicleMotionStateTS()        
+        bat0_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.bat0_dict["timestamp"], self.hover_ts)
+        bat1_not_landed_and_hovering_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.bat1_dict["timestamp"], self.hover_ts)
 
         for index in bat0_not_landed_and_hovering_ts_indexes: 
             bat0_current_sum+=self.bat0_dict["current_a"][index]

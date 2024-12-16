@@ -2,7 +2,7 @@ import math
 class EKFInnovationsStatus: 
     def __init__(self, base_module_class): 
         self.ulog_config = base_module_class.ulog_config
-        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts
+        self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
         self.log_output=base_module_class.log_output
         self.hover_ts = base_module_class.hover_ts
@@ -167,7 +167,7 @@ class EKFInnovationsStatus:
         ekf_innovations_status_dict={}
         vehicle_inair_ts = self.hover_ts
         
-        ekf2_innovations_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.ekf2_innovations["timestamp"], vehicle_inair_ts)
+        ekf2_innovations_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.ekf2_innovations["timestamp"], vehicle_inair_ts)
         tmp_ts_arr=[]
         
         mag_innov_x_err_listdict, mag_innov_y_err_listdict, mag_innov_z_err_listdict = self._check_mag_innovations_altax(ekf2_innovations_indexes)
@@ -213,12 +213,12 @@ class EKFInnovationsStatus:
         ekf_innovations_status_dict={}
         vehicle_inair_ts = self.hover_ts
         
-        estimator_innovations_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.estimator_innovations["timestamp"], vehicle_inair_ts)
+        estimator_innovations_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.estimator_innovations["timestamp"], vehicle_inair_ts)
         tmp_ts_arr=[]
         for idx in estimator_innovations_indexes:
             tmp_ts_arr.append(round(self.estimator_innovations["timestamp"][idx]/1000000,2))
 
-        estimator_innovations_variance_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.estimator_innovation_variances["timestamp"], tmp_ts_arr)
+        estimator_innovations_variance_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.estimator_innovation_variances["timestamp"], tmp_ts_arr)
         
         mag_innov_x_err_listdict, mag_innov_y_err_listdict, mag_innov_z_err_listdict = self._check_mag_innovations_astro(estimator_innovations_indexes,estimator_innovations_variance_indexes)
         heading_innov_err_listdict = self._check_heading_innovations_astro(estimator_innovations_indexes,estimator_innovations_variance_indexes)

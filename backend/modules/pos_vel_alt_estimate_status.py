@@ -3,7 +3,7 @@ import numpy as np
 class PosVelAltEstimateStatus():
     def __init__(self, base_module_class): 
         self.ulog_config = base_module_class.ulog_config
-        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts
+        self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
         self.log_output=base_module_class.log_output
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
@@ -171,28 +171,28 @@ class PosVelAltEstimateStatus():
 
 
     def _get_local_position_setpoint_indexes(self, timestamps):
-            local_position_setpoint_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position_setpoint["timestamp"], timestamps)
+            local_position_setpoint_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_local_position_setpoint["timestamp"], timestamps)
             tmp_ts = []
             for idx in local_position_setpoint_indexes: 
                 tmp_ts.append(self.vehicle_local_position_setpoint["timestamp"][idx]/1000000)
-            local_position_indexs = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position["timestamp"], tmp_ts)
+            local_position_indexs = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_local_position["timestamp"], tmp_ts)
             return local_position_indexs, local_position_setpoint_indexes
     
     def _get_vehicle_attitude_indexes(self, timestamps):
-        vehicle_attitude_sp_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_attitude_setpoint["timestamp"], timestamps)
+        vehicle_attitude_sp_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_attitude_setpoint["timestamp"], timestamps)
         temp_ts = []
         for idx in vehicle_attitude_sp_indexes: 
             temp_ts.append(self.vehicle_attitude_setpoint["timestamp"][idx]/1000000)
-        vehicle_attitude_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_attitude["timestamp"], temp_ts)
+        vehicle_attitude_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_attitude["timestamp"], temp_ts)
         return vehicle_attitude_indexes, vehicle_attitude_sp_indexes
 
     def _get_fused_gps_indexes(self, timestamps): 
         temp_ts_arr=[]
-        global_position_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_global_position["timestamp"], timestamps)
+        global_position_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_global_position["timestamp"], timestamps)
     
         for index in global_position_indexes: 
             temp_ts_arr.append(self.vehicle_global_position["timestamp"][index]/1000000)
-        gps_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_gps_position["timestamp"], temp_ts_arr)
+        gps_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_gps_position["timestamp"], temp_ts_arr)
         return global_position_indexes, gps_indexes
 
     # @TODO: need to implement: Roll/pitch/yaw rates tracking, no more than ~20% overshoot.

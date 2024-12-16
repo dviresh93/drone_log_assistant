@@ -217,14 +217,14 @@ class ProcessUlogData(threading.Thread):
             return ulog_err
         
         ulog_data_dict = self._ulog_to_dict(self.ulog_file_object, self.ulog_config.drone_type)
-        vehicle_motion_state_ts = GetVehicleMotionStateTS(
+        vehicle_motion_state_instance = GetVehicleMotionStateTS(
             vehicle_local_position=ulog_data_dict['vehicle_local_position'],
             vehicle_land_detected=ulog_data_dict["vehicle_land_detected"],
             manual_control_setpoint=ulog_data_dict['manual_control_setpoint'],
             ulog_config=self.ulog_config
         )
         
-        self.hover_ts, self.vehicle_motion_ts, self.vehicle_not_landed_indexes = vehicle_motion_state_ts.get_motion_ts()
+        self.hover_ts, self.vehicle_motion_ts, self.fastforward_ts, self.vehicle_not_landed_indexes = vehicle_motion_state_instance.get_motion_ts()
             
         ulog_err = self._log_ok("vehicle_never_tookoff") # check if hover ts present 
         if ulog_err: 
