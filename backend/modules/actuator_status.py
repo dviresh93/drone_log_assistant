@@ -110,20 +110,20 @@ class ActuatorStatus:
         return actuator_mean_hover_listdict
 
     def process_data(self):
-        
-        actuator_thrust_hover_listdict = self._actuator_thrust_hover_check()
-        actuator_yaw_outputs_mean_at_hover_listdict = self._actuator_yaw_outputs_mean_at_hover() 
-        actuator_aux_main_start_value_listdict = self._check_aux_main_start_value()
-        log_fault_data={}
-        log_fault_data["log_actuator_thrust_hover"]= actuator_thrust_hover_listdict
-        log_fault_data["log_actuator_yaw_outputs_mean_at_hover"]=actuator_yaw_outputs_mean_at_hover_listdict
-        log_fault_data["log_actuator_aux_main_start_value"]=actuator_aux_main_start_value_listdict
-        self.log_output.append(log_fault_data)
+        if self.hover_ts is not None:
+            actuator_thrust_hover_listdict = self._actuator_thrust_hover_check()
+            actuator_yaw_outputs_mean_at_hover_listdict = self._actuator_yaw_outputs_mean_at_hover() 
+            actuator_aux_main_start_value_listdict = self._check_aux_main_start_value()
+            log_fault_data={}
+            log_fault_data["log_actuator_thrust_hover"]= actuator_thrust_hover_listdict
+            log_fault_data["log_actuator_yaw_outputs_mean_at_hover"]=actuator_yaw_outputs_mean_at_hover_listdict
+            log_fault_data["log_actuator_aux_main_start_value"]=actuator_aux_main_start_value_listdict
+            self.log_output.append(log_fault_data)
 
-        actuator_status_dict={}
-        actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_thrust_hover_listdict, "disp_actuator_thrust_hover", actuator_status_dict)
-        actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_yaw_outputs_mean_at_hover_listdict, "disp_actuator_yaw_outputs_mean_at_hover", actuator_status_dict)
-        actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_aux_main_start_value_listdict, "disp_actuator_aux_main_start_value", actuator_status_dict)
-        actuator_status_dict["status"] = len(actuator_thrust_hover_listdict) == 0 and len(actuator_yaw_outputs_mean_at_hover_listdict)==0 and len(actuator_aux_main_start_value_listdict)==0
+            actuator_status_dict={}
+            actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_thrust_hover_listdict, "disp_actuator_thrust_hover", actuator_status_dict)
+            actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_yaw_outputs_mean_at_hover_listdict, "disp_actuator_yaw_outputs_mean_at_hover", actuator_status_dict)
+            actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_aux_main_start_value_listdict, "disp_actuator_aux_main_start_value", actuator_status_dict)
+            actuator_status_dict["status"] = len(actuator_thrust_hover_listdict) == 0 and len(actuator_yaw_outputs_mean_at_hover_listdict)==0 and len(actuator_aux_main_start_value_listdict)==0
 
-        return actuator_status_dict
+            return actuator_status_dict

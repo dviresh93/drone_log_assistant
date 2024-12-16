@@ -66,8 +66,6 @@ function App() {
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-      console.log('isFileUploaded:', isFileUploaded);
-      console.log('hasParamDiff:', hasParamDiff);
     } catch (error) {
       console.error('Error downloading file:', error);
       alert('Failed to download the parameter difference file: ' + error.message);
@@ -82,11 +80,6 @@ function App() {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
-  const hasParamDiff = results.some(item => 
-    item.key === 'Param Diff check' && 
-    item.value?.value?.['Download Report']
-  );
-  // Add the missing handler function
   const handleDownloadAppLog = async () => {
     try {
       const response = await fetch('/download_app_log');
@@ -119,6 +112,14 @@ function App() {
     }
   };
   
+  // Filter out items with value === None
+  const filteredResults = results.filter(item => item.value !== null);
+
+  const hasParamDiff = filteredResults.some(item => 
+    item.key === 'Param Diff check' && 
+    item.value?.value?.['Download Report']
+  );
+  
   return (
     <div className="App">
       <div className="top-section">
@@ -137,14 +138,12 @@ function App() {
             style={{ display: 'none' }} 
           />
           {isFileUploaded && (
-            
             <button 
               onClick={handleDownload}
               className="download-button"
             >
               Download Parameter Difference
             </button>
-            
           )}
 
           {isFileUploaded && (
@@ -173,7 +172,7 @@ function App() {
                   <span className="hamburger-icon"></span>
                 </button>
                 <div className="sidebar-content">
-                  {isSidebarOpen && results.map((item) => (
+                  {isSidebarOpen && filteredResults.map((item) => (
                     <button
                       key={item.key}
                       onClick={() => handleButtonClick(item.key)}
@@ -190,7 +189,7 @@ function App() {
               <div className="content">
                 {selectedContentKey && (
                   <KeyValueTable 
-                    data={results.find(item => item.key === selectedContentKey).value} 
+                    data={filteredResults.find(item => item.key === selectedContentKey).value} 
                   />
                 )}
               </div>

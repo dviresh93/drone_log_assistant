@@ -258,9 +258,10 @@ class EKFInnovationsStatus:
         return ekf_innovations_status_dict
 
     def process_data(self): 
-        ekf_innovations_status_dict={}
-        if self.ulog_config.drone_type=="altax":
-            ekf_innovations_status_dict = self._process_innov_data_altax()
-        elif self.ulog_config.drone_type=="astro":
-            ekf_innovations_status_dict = self._process_innov_data_astro()
-        return ekf_innovations_status_dict
+        if self.hover_ts is not None:
+            ekf_innovations_status_dict={}
+            if self.ulog_config.drone_type=="altax":
+                ekf_innovations_status_dict = self._process_innov_data_altax()
+            elif self.ulog_config.drone_type=="astro":
+                ekf_innovations_status_dict = self._process_innov_data_astro()
+            return ekf_innovations_status_dict

@@ -112,6 +112,16 @@ class ProcessUlogData(threading.Thread):
         
         with self.mutex_lock:
             self.processed_results_list.append(result)        
+    
+    def _process_ulog_no_hover_ts(self, ulog_data_dict):
+        base_log_parser_module = BaseLogParserModule(
+            ulog_config=self.ulog_config, 
+            ulog_object = self.ulog_file_object, 
+            hover_ts = None,
+            vehicle_motion_ts = self.vehicle_motion_ts, 
+            ulog_dict = ulog_data_dict
+        )
+        self._process_ulog_and_get_results(base_log_parser_module)
 
     def _process_ulog(self, ulog_data_dict): 
         base_log_parser_module = BaseLogParserModule(
@@ -121,7 +131,10 @@ class ProcessUlogData(threading.Thread):
             vehicle_motion_ts = self.vehicle_motion_ts, 
             ulog_dict = ulog_data_dict
         )
+        self._process_ulog_and_get_results(base_log_parser_module)
 
+
+    def _process_ulog_and_get_results(self, base_log_parser_module):
         # threading optimized implementation, for faster execution
         with ThreadPoolExecutor() as executor:
             # Submit all tasks except the logging task
@@ -148,7 +161,7 @@ class ProcessUlogData(threading.Thread):
         # Wait for all threads to complete
         for future in futures:
             future.result()  # This will also raise exceptions if any occurred
-
+        
     def _check_fw_status(self, base_log_parser_module): 
             check_firmware_status_instance = FirmwareInfo(base_log_parser_module)
             self._update_results("check_firmware_status_instance", check_firmware_status_instance)
@@ -217,21 +230,20 @@ class ProcessUlogData(threading.Thread):
         if ulog_err: 
             return ulog_err
         
-        ulog_err = self._log_ok("hover_ts_present") # check if hover ts present 
-        if ulog_err: 
-            return ulog_err
+        if len(self.hover_ts) == 0: 
+            self._process_ulog_no_hover_ts(ulog_data_dict)
+        else: 
+            self._process_ulog(ulog_data_dict)       
 
-        # Create a new thread to run the _processed_results_state method
-        process_log_data_thread = threading.Thread(target=self._process_ulog, args=(ulog_data_dict,))
-        process_log_data_thread.start()
-        process_log_data_thread.join()
+        print("self.processed_results_list", self.processed_results_list)
+        # ulog_err = self._log_ok("hover_ts_present") # check if hover ts present 
+        # if ulog_err: 
+        #     return ulog_err
         
         return self.processed_results_list
 
 
     def get_results(self):
         return self._process_ulog_data()
-    
-    def download_param_diff(self):
-        return self._download_param_diff()
+
         

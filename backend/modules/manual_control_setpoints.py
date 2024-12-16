@@ -96,22 +96,24 @@ class ManualControlSetpoint:
         return manual_control_stick_fault_listdict
     
     def process_data(self):
-        manual_control_status_dict={}
-        
-        # manual_control_setpoint_hover_listdict, manual_control_setpoint_motion_listdict, manual_control_interval_check_listdict = self.manual_control_present()
-        manual_control_setpoint_hover_listdict, manual_control_interval_check_listdict = self.manual_control_present()
 
-        log_fault_data={}
-        log_fault_data["log_manual_control_at_hover"]=manual_control_setpoint_hover_listdict
-        log_fault_data["log_manual_control_setpoint_interval"]=manual_control_interval_check_listdict
-        self.log_output.append(log_fault_data)
+        if self.hover_ts is not None: 
+            manual_control_status_dict={}
+            
+            # manual_control_setpoint_hover_listdict, manual_control_setpoint_motion_listdict, manual_control_interval_check_listdict = self.manual_control_present()
+            manual_control_setpoint_hover_listdict, manual_control_interval_check_listdict = self.manual_control_present()
 
-        manual_control_status_dict = self.process_log_review_result.display_to_ui(manual_control_setpoint_hover_listdict, "disp_manual_control_at_hover", manual_control_status_dict)
-        manual_control_status_dict = self.process_log_review_result.display_to_ui(manual_control_interval_check_listdict, "disp_manual_control_setpoint_interval", manual_control_status_dict)
-        
-        # -- yet to implement
-        # manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_setpoint_motion_listdict, ""))
-        # manual_control_status_dict["status"] = len(manual_control_setpoint_hover_listdict)==0 and len(manual_control_setpoint_motion_listdict)==0 and len(manual_control_interval_check_listdict)==0 
-        manual_control_status_dict["status"] = len(manual_control_setpoint_hover_listdict)==0 and len(manual_control_interval_check_listdict)==0 
+            log_fault_data={}
+            log_fault_data["log_manual_control_at_hover"]=manual_control_setpoint_hover_listdict
+            log_fault_data["log_manual_control_setpoint_interval"]=manual_control_interval_check_listdict
+            self.log_output.append(log_fault_data)
 
-        return manual_control_status_dict
+            manual_control_status_dict = self.process_log_review_result.display_to_ui(manual_control_setpoint_hover_listdict, "disp_manual_control_at_hover", manual_control_status_dict)
+            manual_control_status_dict = self.process_log_review_result.display_to_ui(manual_control_interval_check_listdict, "disp_manual_control_setpoint_interval", manual_control_status_dict)
+            
+            # -- yet to implement
+            # manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_setpoint_motion_listdict, ""))
+            # manual_control_status_dict["status"] = len(manual_control_setpoint_hover_listdict)==0 and len(manual_control_setpoint_motion_listdict)==0 and len(manual_control_interval_check_listdict)==0 
+            manual_control_status_dict["status"] = len(manual_control_setpoint_hover_listdict)==0 and len(manual_control_interval_check_listdict)==0 
+
+            return manual_control_status_dict
