@@ -234,11 +234,6 @@ class ProcessUlogData(threading.Thread):
             self._process_ulog_no_hover_ts(ulog_data_dict)
         else: 
             self._process_ulog(ulog_data_dict)       
-
-        print("self.processed_results_list", self.processed_results_list)
-        # ulog_err = self._log_ok("hover_ts_present") # check if hover ts present 
-        # if ulog_err: 
-        #     return ulog_err
         
         return self.processed_results_list
 
