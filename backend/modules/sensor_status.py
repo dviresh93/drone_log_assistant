@@ -118,16 +118,17 @@ class SensorStatus:
         return mag_norm_err_listdict
     
     def _process_data_with_hover_ts(self, hover_ts_indexes, fastforward_ts_indexes): 
+        sensor_status_dict={}
+        log_fault_data={}
+        
         accel_fault_x_hover_listdict, accel_fault_y_hover_listdict, accel_fault_z_hover_listdict, gyro_fault_x_hover_listdict, gyro_fault_y_hover_listdict, gyro_fault_z_hover_listdict = self._check_accel_gyro_data_hover(hover_ts_indexes)
         accel_fault_x_ff_listdict, accel_fault_y_ff_listdict, accel_fault_z_ff_listdict = self._check_raw_accel_data_fastforward(fastforward_ts_indexes)
         mag_norm_err_listdict = self._check_mag_norm(self.vehicle_magnetometer)
 
-        sensor_status_dict={}
         combined_accel_hover = accel_fault_x_hover_listdict + accel_fault_y_hover_listdict + accel_fault_z_hover_listdict
         combined_gyro_hover = gyro_fault_x_hover_listdict + gyro_fault_y_hover_listdict + gyro_fault_z_hover_listdict
         combined_accel_ff = accel_fault_x_ff_listdict + accel_fault_y_ff_listdict + accel_fault_z_ff_listdict
 
-        log_fault_data={}
         log_fault_data["log_accel_noise_data_hover"] = combined_accel_hover
         log_fault_data["log_gyro_noise_data_hover"] = combined_gyro_hover
         log_fault_data["log_accel_noise_data_fastforward"] = combined_accel_ff
@@ -143,19 +144,21 @@ class SensorStatus:
         return sensor_status_dict
 
     def _process_data_with_no_hover_ts(self, fastforward_ts_indexes): 
+        sensor_status_dict={}
+        log_fault_data={}
+
         accel_fault_x_ff_listdict, accel_fault_y_ff_listdict, accel_fault_z_ff_listdict = self._check_raw_accel_data_fastforward(fastforward_ts_indexes)
         mag_norm_err_listdict = self._check_mag_norm(self.vehicle_magnetometer)
 
-        sensor_status_dict={}
         combined_accel_ff = accel_fault_x_ff_listdict + accel_fault_y_ff_listdict + accel_fault_z_ff_listdict
-        log_fault_data={}
+        
         log_fault_data["log_accel_noise_data_fastforward"] = combined_accel_ff
         log_fault_data["log_magnetometer_norm"] = mag_norm_err_listdict
         self.log_output.append(log_fault_data)
 
         sensor_status_dict = self.process_log_review_result.display_to_ui(combined_accel_ff, "disp_accel_noise_data_fastforward",sensor_status_dict)
         sensor_status_dict = self.process_log_review_result.display_to_ui(mag_norm_err_listdict, "disp_magnetometer_norm",sensor_status_dict)
-        sensor_status_dict["status"] = len(combined_accel_hover) == 0 and len(combined_gyro_hover) == 0 and len(combined_accel_ff) == 0 and len(mag_norm_err_listdict)==0
+        sensor_status_dict["status"] = len(combined_accel_ff) == 0 and len(mag_norm_err_listdict)==0
     
         return sensor_status_dict
 
