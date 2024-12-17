@@ -16,7 +16,8 @@ class GetVehicleMotionStateTS:
         2. Non-Zero Velocity Timestamps: When the vehicle is not landed and in motion.
 
         Returns:
-            tuple: A list of zero velocity timestamps and a list of non-zero velocity timestamps.
+            tuple: Lists of zero velocity timestamps, non-zero velocity timestamps, 
+            fastforward timestamps, and vehicle not landed indexes.
         """
         vehicle_not_landed_ts = self.vehicle_land_detected['timestamp'][self.vehicle_land_detected['landed'] == 0] / 1_000_000
 
@@ -25,45 +26,51 @@ class GetVehicleMotionStateTS:
         
         # Find closest timestamps
         vehicle_not_landed_indexes = np.array(self.find_closest_timestamps_indexes(tmp_vehicle_ts, vehicle_not_landed_ts))
-        if len(vehicle_not_landed_indexes) == 0: # if the vehicle is always landed, never tookoff, throw an error 
-            return [], [], []
+        if len(vehicle_not_landed_indexes) == 0:  # if the vehicle is always landed, never took off
+            return [], [], [], []
+
         # Get thresholds
         hover_vel_min, hover_vel_max = self.ulog_config.get_threshold("hover_flight_vel")
         hover_alt_max = self.ulog_config.get_threshold("hover_flight_min_alt")
-        fastfwd_flight_vel_max = self.ulog_config.get_threshold("fastfwd_flight_vel")
+        fastfwd_vel_min, fastfwd_vel_max = self.ulog_config.get_threshold("fastfwd_flight_vel")
 
         # Create boolean masks for velocity and altitude conditions
-        hover_vx_mask = (hover_vel_min < self.vehicle_local_position['vx']) & (self.vehicle_local_position['vx'] < hover_vel_max) 
-        hover_vy_mask = (hover_vel_min < self.vehicle_local_position['vy']) & (self.vehicle_local_position['vy'] < hover_vel_max)
-        hover_vz_mask = (hover_vel_min < self.vehicle_local_position['vz']) & (self.vehicle_local_position['vz'] < hover_vel_max)
-        hover_z_mask = np.abs(self.vehicle_local_position['z']) > hover_alt_max # because z is -ve
+        hover_vx_mask = (hover_vel_min <= self.vehicle_local_position['vx']) & (self.vehicle_local_position['vx'] <= hover_vel_max) 
+        hover_vy_mask = (hover_vel_min <= self.vehicle_local_position['vy']) & (self.vehicle_local_position['vy'] <= hover_vel_max)
+        hover_vz_mask = (hover_vel_min <= self.vehicle_local_position['vz']) & (self.vehicle_local_position['vz'] <= hover_vel_max)
+        hover_z_mask = np.abs(self.vehicle_local_position['z']) > hover_alt_max  # because z is -ve
         
-        motion_vx_mask = (hover_vel_min > self.vehicle_local_position['vx'].any()) or (self.vehicle_local_position['vx'].any() > hover_vel_max and self.vehicle_local_position['vx'].any() < fastfwd_flight_vel_max)
-        motion_vy_mask = (hover_vel_min > self.vehicle_local_position['vy'].any()) or (self.vehicle_local_position['vy'].any() > hover_vel_max and self.vehicle_local_position['vy'].any() < fastfwd_flight_vel_max)
-        motion_vz_mask = (hover_vel_min > self.vehicle_local_position['vz'].any()) or (self.vehicle_local_position['vz'].any() > hover_vel_max and self.vehicle_local_position['vxz'].any() < fastfwd_flight_vel_max)
-        motion_z_mask = np.abs(self.vehicle_local_position['z']) > hover_alt_max # because z is -ve
-        
-        fastforward_motion_vx_mask = (np.abs(self.vehicle_local_position['vx'])) > fastfwd_flight_vel_max 
-        fastforward_motion_vy_mask = (np.abs(self.vehicle_local_position['vy'])) > fastfwd_flight_vel_max 
-        fastforward_motion_vz_mask = (np.abs(self.vehicle_local_position['vz'])) > fastfwd_flight_vel_max
-        fastforward_motion_z_mask = np.abs(self.vehicle_local_position['z']) > hover_alt_max # because z is -ve
+        # Motion mask checks if velocity is outside hover range
+        motion_vx_mask = (self.vehicle_local_position['vx'] < hover_vel_min) | (self.vehicle_local_position['vx'] > hover_vel_max)
+        motion_vy_mask = (self.vehicle_local_position['vy'] < hover_vel_min) | (self.vehicle_local_position['vy'] > hover_vel_max)
+        motion_vz_mask = (self.vehicle_local_position['vz'] < hover_vel_min) | (self.vehicle_local_position['vz'] > hover_vel_max)
+        motion_z_mask = np.abs(self.vehicle_local_position['z']) > hover_alt_max
+
+        # Fast forward mask checks if velocity is outside fast forward range
+        fastforward_motion_vx_mask = (self.vehicle_local_position['vx'] < fastfwd_vel_min) | (self.vehicle_local_position['vx'] > fastfwd_vel_max)
+        fastforward_motion_vy_mask = (self.vehicle_local_position['vy'] < fastfwd_vel_min) | (self.vehicle_local_position['vy'] > fastfwd_vel_max)
+        fastforward_motion_vz_mask = (self.vehicle_local_position['vz'] < fastfwd_vel_min) | (self.vehicle_local_position['vz'] > fastfwd_vel_max)
+        fastforward_motion_z_mask = np.abs(self.vehicle_local_position['z']) > hover_alt_max
 
         # Combine all conditions
         hover_mask = hover_vx_mask & hover_vy_mask & hover_vz_mask & hover_z_mask
-        motion_mask = motion_vx_mask & motion_vy_mask & motion_vz_mask & motion_z_mask
-        fastforward_motion_mask = motion_vx_mask & motion_vy_mask & motion_vz_mask & motion_z_mask
+        motion_mask = motion_vx_mask | motion_vy_mask | motion_vz_mask  # Changed to OR operation
+        fastforward_motion_mask = fastforward_motion_vx_mask | fastforward_motion_vy_mask | fastforward_motion_vz_mask  # Changed to OR operation
 
-        # Apply mask to get hover timestamps
+        # Apply masks to get timestamps
         hover_indexes = np.array(vehicle_not_landed_indexes)[hover_mask[vehicle_not_landed_indexes]]
         zero_vel_ts = self.vehicle_local_position['timestamp'][hover_indexes] / 1_000_000.0
-        # Apply mask to get hover timestamps
+
         motion_indexes = np.array(vehicle_not_landed_indexes)[motion_mask[vehicle_not_landed_indexes]]
         non_zero_vel_ts = self.vehicle_local_position['timestamp'][motion_indexes] / 1_000_000.0 
-        # Apply mask to get hover timestamps
+
         fastforward_motion_indexes = np.array(vehicle_not_landed_indexes)[fastforward_motion_mask[vehicle_not_landed_indexes]]
-        fastforward_non_zero_vel_ts = self.vehicle_local_position['timestamp'][motion_indexes] / 1_000_000.0 
-            
-        return zero_vel_ts.tolist(), non_zero_vel_ts.tolist(), fastforward_non_zero_vel_ts.tolist(), vehicle_not_landed_indexes.tolist()
+        fastforward_non_zero_vel_ts = self.vehicle_local_position['timestamp'][fastforward_motion_indexes] / 1_000_000.0 
+
+        return (zero_vel_ts.tolist(), 
+                non_zero_vel_ts.tolist(), 
+                fastforward_non_zero_vel_ts.tolist(), 
+                vehicle_not_landed_indexes.tolist())
 
     def find_closest_timestamps_indexes(self, target_timestamps, reference_timestamps_in_sec):
         """
