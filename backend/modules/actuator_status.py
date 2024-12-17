@@ -24,7 +24,7 @@ class ActuatorStatus:
         for index in timestamp_indexes:
             mean_sum+=self.actuator_controls0_dict["control[3]"][index]
         
-        actuator_thrust_hover_mean = mean_sum/len(closest_timestamps_to_hover_index)
+        actuator_thrust_hover_mean = mean_sum/len(timestamp_indexes)
 
         if actuator_thrust_hover_mean < self.ulog_config.get_threshold("actuator_thrust_hover")[0] or \
             actuator_thrust_hover_mean > self.ulog_config.get_threshold("actuator_thrust_hover")[1]: 
@@ -110,7 +110,7 @@ class ActuatorStatus:
         actuator_status_dict={}
         log_fault_data={}
 
-        actuator_aux_main_start_value_listdict = self._check_aux_main_start_value(timestamp_indexes)
+        actuator_aux_main_start_value_listdict = self._check_aux_main_start_value()
 
         log_fault_data["log_actuator_aux_main_start_value"]=actuator_aux_main_start_value_listdict
         
@@ -127,7 +127,7 @@ class ActuatorStatus:
 
         actuator_thrust_hover_listdict = self._actuator_thrust_hover_check(timestamp_indexes)
         actuator_yaw_outputs_mean_at_hover_listdict = self._actuator_yaw_outputs_mean_at_hover(timestamp_indexes) 
-        actuator_aux_main_start_value_listdict = self._check_aux_main_start_value(timestamp_indexes)
+        actuator_aux_main_start_value_listdict = self._check_aux_main_start_value()
 
         log_fault_data["log_actuator_thrust_hover"]= actuator_thrust_hover_listdict
         log_fault_data["log_actuator_yaw_outputs_mean_at_hover"]=actuator_yaw_outputs_mean_at_hover_listdict
@@ -142,8 +142,7 @@ class ActuatorStatus:
 
         return actuator_status_dict
             
-    def process_data(self):
-        vehicle_motion_state_instance = GetVehicleMotionStateTS()
+    def process_data(self):        
         
         if self.hover_ts is not None:
             hover_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts)

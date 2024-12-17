@@ -162,13 +162,15 @@ class SensorStatus:
     
         return sensor_status_dict
 
-    def process_data(self): 
-        if self.hover_ts is not None and (self.fastforward_ts is not None or self.vehicle_motion_ts is not None):
+    def process_data(self):
+        if self.hover_ts is not None and self.fastforward_ts is not None and  self.vehicle_motion_ts is not None:
             hover_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.hover_ts)
             fastforward_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.fastforward_ts)
             sensor_status_dict = self._process_data_with_hover_ts(hover_ts_indexes, fastforward_ts_indexes)
-        else: 
-            fastforward_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.fastforward_ts)
+        
+        if self.hover_ts is None and self.fastforward_ts is None and  self.vehicle_motion_ts is not None:
+
+            fastforward_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.vehicle_motion_ts)
             sensor_status_dict = self._process_data_with_no_hover_ts(fastforward_ts_indexes)
 
             return sensor_status_dict

@@ -31,6 +31,9 @@ It stores them at : ulog_parser_webapp/backend/ogs/ulog_parser_app_report
 ## To update aws with new code, issue command: 
 rsync -av -e "ssh -i vdapps.pem"     --exclude=".*/"     --exclude="*/.*/"     ulog_parser_webapp/     ec2-user@ec2-54-86-22-182.compute-1.amazonaws.com:/home/ec2-user/repo/ulog_parser_webapp
 
+### To ssh into aws: 
+ssh -i "vdapps.pem" ec2-user@ec2-54-86-22-182.compute-1.amazonaws.com
+
 once the folder is copied over, you will need to stop existing docker container, then run the one you just 
 uploaded 
 

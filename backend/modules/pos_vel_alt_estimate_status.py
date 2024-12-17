@@ -323,7 +323,6 @@ class PosVelAltEstimateStatus():
 
     def process_data(self): 
         log_fault_data={}
-        posvelalt_estimate_status_dict = self._process_data_with_no_hover_ts()
 
         if self.hover_ts is not None:
             timestamps = self.hover_ts + self.vehicle_motion_ts
