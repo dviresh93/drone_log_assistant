@@ -1,7 +1,7 @@
 class GpsStatus:
     def __init__(self, base_module_class):
         self.ulog_config = base_module_class.ulog_config
-        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts
+        self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
         
         self.gps_data_dict = base_module_class.ulog_dict["vehicle_gps_position"]
@@ -64,7 +64,7 @@ class GpsStatus:
         for index, value in enumerate(self.vehicle_land_detected_ts["landed"]):
             if value!=1:
                 vehicle_land_detected_ts.append(self.vehicle_land_detected_ts["timestamp"][index]/1000000) 
-                gps_notlanded_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.gps_data_dict["timestamp"], vehicle_land_detected_ts) 
+                gps_notlanded_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.gps_data_dict["timestamp"], vehicle_land_detected_ts) 
         return gps_notlanded_indexes
     
     def process_data(self): 

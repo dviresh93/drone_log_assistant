@@ -3,7 +3,7 @@ import numpy as np
 class PosVelAltEstimateStatus():
     def __init__(self, base_module_class): 
         self.ulog_config = base_module_class.ulog_config
-        self.vehicle_motion_state_ts = base_module_class.vehicle_motion_state_ts
+        self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
         self.log_output=base_module_class.log_output
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
@@ -75,6 +75,7 @@ class PosVelAltEstimateStatus():
         return vel_estimate_err_listdict_x, vel_estimate_err_listdict_y, vel_estimate_err_listdict_z
         
     def _fusedgps_alt_tracking(self, fused_alt_indexes, gps_indexes): 
+        # here we are checking to see if the fused altitude estimate alings with real fps data
         ref_fused_idx = fused_alt_indexes[0]
         ref_gps_idx = gps_indexes[0]
 
@@ -169,31 +170,29 @@ class PosVelAltEstimateStatus():
         return roll, pitch, yaw
 
 
-    def _get_local_position_setpoint_indexes(self):
-            local_position_setpoint_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position_setpoint["timestamp"], self.hover_ts)
+    def _get_local_position_setpoint_indexes(self, timestamps):
+            local_position_setpoint_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_local_position_setpoint["timestamp"], timestamps)
             tmp_ts = []
             for idx in local_position_setpoint_indexes: 
                 tmp_ts.append(self.vehicle_local_position_setpoint["timestamp"][idx]/1000000)
-            local_position_indexs = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_local_position["timestamp"], tmp_ts)
+            local_position_indexs = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_local_position["timestamp"], tmp_ts)
             return local_position_indexs, local_position_setpoint_indexes
     
-    def _get_vehicle_attitude_indexes(self):
-        vehicle_inair_ts = self.hover_ts + self.vehicle_motion_ts
-        vehicle_attitude_sp_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_attitude_setpoint["timestamp"], vehicle_inair_ts)
+    def _get_vehicle_attitude_indexes(self, timestamps):
+        vehicle_attitude_sp_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_attitude_setpoint["timestamp"], timestamps)
         temp_ts = []
         for idx in vehicle_attitude_sp_indexes: 
             temp_ts.append(self.vehicle_attitude_setpoint["timestamp"][idx]/1000000)
-        vehicle_attitude_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_attitude["timestamp"], temp_ts)
+        vehicle_attitude_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_attitude["timestamp"], temp_ts)
         return vehicle_attitude_indexes, vehicle_attitude_sp_indexes
 
-    def _get_fused_gps_indexes(self): 
+    def _get_fused_gps_indexes(self, timestamps): 
         temp_ts_arr=[]
-        vehicle_inair_ts = self.hover_ts + self.vehicle_motion_ts
-        global_position_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_global_position["timestamp"], vehicle_inair_ts)
+        global_position_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_global_position["timestamp"], timestamps)
     
         for index in global_position_indexes: 
             temp_ts_arr.append(self.vehicle_global_position["timestamp"][index]/1000000)
-        gps_indexes = self.vehicle_motion_state_ts.find_closest_timestamps_indexes(self.vehicle_gps_position["timestamp"], temp_ts_arr)
+        gps_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_gps_position["timestamp"], temp_ts_arr)
         return global_position_indexes, gps_indexes
 
     # @TODO: need to implement: Roll/pitch/yaw rates tracking, no more than ~20% overshoot.
@@ -239,60 +238,97 @@ class PosVelAltEstimateStatus():
 
         # return roll_rate_err_listdict, pitch_rate_err_listdict, yaw_rate_err_listdict
 
+    def _process_data_with_no_hover_ts(self):
+        posvelalt_estimate_status_dict={}
+        log_fault_data={}
+
+        # get timestamp index
+        timestamps = self.vehicle_motion_ts
+        global_position_indexes, gps_indexes = self._get_fused_gps_indexes(timestamps)
+        
+        # process data
+        fusedgps_err_listdict = self._fusedgps_alt_tracking(global_position_indexes, gps_indexes)
+
+        # log results,from processing 
+        
+        log_fault_data["log_fusedgps_tracking_err"] = fusedgps_err_listdict
+        self.log_output.append(log_fault_data)
+
+        # create a dict to be displayed to UI
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(fusedgps_err_listdict, "disp_fusedgps_tracking_err", posvelalt_estimate_status_dict)
+        
+        posvelalt_estimate_status_dict["status"] = len(fusedgps_err_listdict) == 0
+                                                    # and len(yaw_rate_tracking_err_listdict) and len(roll_rate_tracking_err_listdict) == 0 and len(pitch_rate_tracking_err_listdict) \
+        return posvelalt_estimate_status_dict
+    
+    def _process_data_with_hover_ts(self):
+        posvelalt_estimate_status_dict={}
+        timestamps = self.hover_ts + self.vehicle_motion_ts
+        log_fault_data={}
+
+        # get timestamp index
+        local_position_indexes, local_position_setpoint_indexes = self._get_local_position_setpoint_indexes(timestamps) 
+        global_position_indexes, gps_indexes = self._get_fused_gps_indexes(timestamps)
+        vehicle_attitude_indexes, vehicle_attitude_sp_indexes = self._get_vehicle_attitude_indexes(timestamps)
+        
+        # process data
+        pos_estimate_err_listdict_x, pos_estimate_err_listdict_y, pos_estimate_err_listdict_z = self._check_pos_estimate_tracking_err(local_position_indexes, local_position_setpoint_indexes)
+        vel_estimate_err_listdict_x, vel_estimate_err_listdict_y, vel_estimate_err_listdict_z = self._check_vel_estimate_tracking_err(local_position_indexes, local_position_setpoint_indexes)
+        roll_tracking_err_listdict, pitch_tracking_err_listdict, yaw_tracking_err_listdict = self._vehicle_angle_tracking(vehicle_attitude_indexes, vehicle_attitude_sp_indexes)
+        # roll_rate_tracking_err_listdict, pitch_rate_tracking_err_listdict, yaw_rate_tracking_err_listdict = self._rpy_rate_tracking(vehicle_attitude_indexes, vehicle_attitude_sp_indexes)
+        fusedgps_err_listdict = self._fusedgps_alt_tracking(global_position_indexes, gps_indexes)
+
+        # log results,from processing 
+        log_fault_data["log_pos_estimate_err_x"] = pos_estimate_err_listdict_x
+        log_fault_data["log_pos_estimate_err_y"] = pos_estimate_err_listdict_y
+        log_fault_data["log_pos_estimate_err_z"] = pos_estimate_err_listdict_z
+        log_fault_data["log_vel_estimate_err_x"] = vel_estimate_err_listdict_x
+        log_fault_data["log_vel_estimate_err_y"] = vel_estimate_err_listdict_y
+        log_fault_data["log_vel_estimate_err_z"] = vel_estimate_err_listdict_z
+        log_fault_data["log_roll_tracking_err"] = roll_tracking_err_listdict
+        log_fault_data["log_pitch_tracking_err"] = pitch_tracking_err_listdict
+        log_fault_data["log_yaw_tracking_err"] = yaw_tracking_err_listdict
+        log_fault_data["log_fusedgps_tracking_err"] = fusedgps_err_listdict
+        # log_fault_data["roll_rate_tracking_err"] = roll_rate_tracking_err_listdict
+        # log_fault_data["pitch_rate_tracking_err"] = pitch_rate_tracking_err_listdict
+        # log_fault_data["yaw_rate_tracking_err"] = yaw_rate_tracking_err_listdict
+        self.log_output.append(log_fault_data)
+
+        # create a dict to be displayed to UI
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_x, "disp_pos_estimate_err_x", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_y, "disp_pos_estimate_err_y", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_z, "disp_pos_estimate_err_z", posvelalt_estimate_status_dict)
+        
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_x, "disp_vel_estimate_err_x", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_y, "disp_vel_estimate_err_y", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_z, "disp_vel_estimate_err_z", posvelalt_estimate_status_dict)
+
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(roll_tracking_err_listdict, "disp_roll_tracking_err", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pitch_tracking_err_listdict, "disp_pitch_tracking_err", posvelalt_estimate_status_dict)
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(yaw_tracking_err_listdict, "disp_yaw_tracking_err", posvelalt_estimate_status_dict)
+
+        posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(fusedgps_err_listdict, "disp_fusedgps_tracking_err", posvelalt_estimate_status_dict)
+
+        # posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(roll_rate_tracking_err_listdict, "disp_roll_rate_tracking_err", posvelalt_estimate_status_dict)
+        # posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pitch_rate_tracking_err_listdict, "disp_pitch_rate_tracking_err", posvelalt_estimate_status_dict)
+        # posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(yaw_rate_tracking_err_listdict, "disp_yaw_rate_tracking_err", posvelalt_estimate_status_dict)
+        
+        
+        posvelalt_estimate_status_dict["status"] = len(pos_estimate_err_listdict_x) == 0 and len(pos_estimate_err_listdict_y) == 0 and len(pos_estimate_err_listdict_z) == 0 \
+                                                    and len(vel_estimate_err_listdict_x) == 0 and len(vel_estimate_err_listdict_y) == 0 and len(vel_estimate_err_listdict_z) == 0 \
+                                                    and len(roll_tracking_err_listdict) == 0 and len(pitch_tracking_err_listdict) == 0 and len(yaw_tracking_err_listdict) == 0 \
+                                                    and len(fusedgps_err_listdict) == 0
+                                                    # and len(yaw_rate_tracking_err_listdict) and len(roll_rate_tracking_err_listdict) == 0 and len(pitch_rate_tracking_err_listdict) \
+        return posvelalt_estimate_status_dict
+
     def process_data(self): 
+        log_fault_data={}
+
         if self.hover_ts is not None:
-            posvelalt_estimate_status_dict={}
-            local_position_indexes, local_position_setpoint_indexes = self._get_local_position_setpoint_indexes() 
-            global_position_indexes, gps_indexes = self._get_fused_gps_indexes()
-            vehicle_attitude_indexes, vehicle_attitude_sp_indexes = self._get_vehicle_attitude_indexes()
-            
-            pos_estimate_err_listdict_x, pos_estimate_err_listdict_y, pos_estimate_err_listdict_z = self._check_pos_estimate_tracking_err(local_position_indexes, local_position_setpoint_indexes)
-            vel_estimate_err_listdict_x, vel_estimate_err_listdict_y, vel_estimate_err_listdict_z = self._check_vel_estimate_tracking_err(local_position_indexes, local_position_setpoint_indexes)
-            roll_tracking_err_listdict, pitch_tracking_err_listdict, yaw_tracking_err_listdict = self._vehicle_angle_tracking(vehicle_attitude_indexes, vehicle_attitude_sp_indexes)
-            # roll_rate_tracking_err_listdict, pitch_rate_tracking_err_listdict, yaw_rate_tracking_err_listdict = self._rpy_rate_tracking(vehicle_attitude_indexes, vehicle_attitude_sp_indexes)
-            fusedgps_err_listdict = self._fusedgps_alt_tracking(global_position_indexes, gps_indexes)
+            timestamps = self.hover_ts + self.vehicle_motion_ts
+            posvelalt_estimate_status_dict = self._process_data_with_hover_ts()
+        else: 
+            posvelalt_estimate_status_dict = self._process_data_with_no_hover_ts()
 
-            log_fault_data={}
-            log_fault_data["log_pos_estimate_err_x"] = pos_estimate_err_listdict_x
-            log_fault_data["log_pos_estimate_err_y"] = pos_estimate_err_listdict_y
-            log_fault_data["log_pos_estimate_err_z"] = pos_estimate_err_listdict_z
-            log_fault_data["log_vel_estimate_err_x"] = vel_estimate_err_listdict_x
-            log_fault_data["log_vel_estimate_err_y"] = vel_estimate_err_listdict_y
-            log_fault_data["log_vel_estimate_err_z"] = vel_estimate_err_listdict_z
-            log_fault_data["log_roll_tracking_err"] = roll_tracking_err_listdict
-            log_fault_data["log_pitch_tracking_err"] = pitch_tracking_err_listdict
-            log_fault_data["log_yaw_tracking_err"] = yaw_tracking_err_listdict
-            log_fault_data["log_fusedgps_tracking_err"] = fusedgps_err_listdict
-            # log_fault_data["roll_rate_tracking_err"] = roll_rate_tracking_err_listdict
-            # log_fault_data["pitch_rate_tracking_err"] = pitch_rate_tracking_err_listdict
-            # log_fault_data["yaw_rate_tracking_err"] = yaw_rate_tracking_err_listdict
-            self.log_output.append(log_fault_data)
-
-            posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_x, "disp_pos_estimate_err_x", posvelalt_estimate_status_dict)
-            posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_y, "disp_pos_estimate_err_y", posvelalt_estimate_status_dict)
-            posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_z, "disp_pos_estimate_err_z", posvelalt_estimate_status_dict)
-            
-            posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_x, "disp_vel_estimate_err_x", posvelalt_estimate_status_dict)
-            posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_y, "disp_vel_estimate_err_y", posvelalt_estimate_status_dict)
-            posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_z, "disp_vel_estimate_err_z", posvelalt_estimate_status_dict)
-
-            posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(roll_tracking_err_listdict, "disp_roll_tracking_err", posvelalt_estimate_status_dict)
-            posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pitch_tracking_err_listdict, "disp_pitch_tracking_err", posvelalt_estimate_status_dict)
-            posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(yaw_tracking_err_listdict, "disp_yaw_tracking_err", posvelalt_estimate_status_dict)
-
-            posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(fusedgps_err_listdict, "disp_fusedgps_tracking_err", posvelalt_estimate_status_dict)
-
-            # posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(roll_rate_tracking_err_listdict, "disp_roll_rate_tracking_err", posvelalt_estimate_status_dict)
-            # posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pitch_rate_tracking_err_listdict, "disp_pitch_rate_tracking_err", posvelalt_estimate_status_dict)
-            # posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(yaw_rate_tracking_err_listdict, "disp_yaw_rate_tracking_err", posvelalt_estimate_status_dict)
-            
-            
-            posvelalt_estimate_status_dict["status"] = len(pos_estimate_err_listdict_x) == 0 and len(pos_estimate_err_listdict_y) == 0 and len(pos_estimate_err_listdict_z) == 0 \
-                                                        and len(vel_estimate_err_listdict_x) == 0 and len(vel_estimate_err_listdict_y) == 0 and len(vel_estimate_err_listdict_z) == 0 \
-                                                        and len(roll_tracking_err_listdict) == 0 and len(pitch_tracking_err_listdict) == 0 and len(yaw_tracking_err_listdict) == 0 \
-                                                        and len(fusedgps_err_listdict) == 0
-                                                        # and len(yaw_rate_tracking_err_listdict) and len(roll_rate_tracking_err_listdict) == 0 and len(pitch_rate_tracking_err_listdict) \
-                                                        
-
-            return posvelalt_estimate_status_dict
+        return posvelalt_estimate_status_dict
             
