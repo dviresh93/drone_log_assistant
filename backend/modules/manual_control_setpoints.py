@@ -115,5 +115,6 @@ class ManualControlSetpoint:
             # manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_setpoint_motion_listdict, ""))
             # manual_control_status_dict["status"] = len(manual_control_setpoint_hover_listdict)==0 and len(manual_control_setpoint_motion_listdict)==0 and len(manual_control_interval_check_listdict)==0 
             manual_control_status_dict["status"] = len(manual_control_setpoint_hover_listdict)==0 and len(manual_control_interval_check_listdict)==0 
-
-            return manual_control_status_dict
+            
+            if manual_control_status_dict: 
+                return manual_control_status_dict

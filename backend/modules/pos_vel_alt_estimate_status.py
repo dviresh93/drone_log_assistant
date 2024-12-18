@@ -8,17 +8,17 @@ class PosVelAltEstimateStatus():
         self.log_output=base_module_class.log_output
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
         self.hover_ts = base_module_class.hover_ts
+        self.vehicle_not_landed_indexes = base_module_class.vehicle_not_landed_indexes
 
-        self.vehicle_local_position = base_module_class.ulog_dict["vehicle_local_position"]
-        self.vehicle_local_position_setpoint = base_module_class.ulog_dict["vehicle_local_position_setpoint"]
+        self.vehicle_local_position = None 
+        self.vehicle_local_position_setpoint = None
 
-        self.vehicle_global_position = base_module_class.ulog_dict["vehicle_global_position"] 
-        self.vehicle_gps_position = base_module_class.ulog_dict["vehicle_gps_position"]
-        self.vehicle_air_data = base_module_class.ulog_dict["vehicle_air_data"]
+        self.vehicle_global_position = None  
+        self.vehicle_gps_position = None 
+        self.vehicle_air_data = None 
 
-        self.vehicle_attitude = base_module_class.ulog_dict["vehicle_attitude"]
-        self.vehicle_attitude_setpoint = base_module_class.ulog_dict["vehicle_attitude_setpoint"]
-
+        self.vehicle_attitude = None 
+        self.vehicle_attitude_setpoint = None 
     def _check_pos_estimate_tracking_err(self, local_position_indexes, local_position_setpoint_indexes):
         pos_estimate_err_listdict_x=[]
         pos_estimate_err_listdict_y=[]
@@ -33,7 +33,7 @@ class PosVelAltEstimateStatus():
 
             if abs(err_x) > self.ulog_config.get_threshold("pos_estimate_err_x"):
                 err_dict={}
-                err_dict[self.vehicle_local_position["timestamp"][lp_idx]] = err_x0
+                err_dict[self.vehicle_local_position["timestamp"][lp_idx]] = err_x
                 pos_estimate_err_listdict_x.append(err_dict)
             elif abs(err_y) > self.ulog_config.get_threshold("pos_estimate_err_y"):
                 err_dict={}
@@ -323,12 +323,23 @@ class PosVelAltEstimateStatus():
 
     def process_data(self): 
         log_fault_data={}
+        posvelalt_estimate_status_dict={}
+        if len(self.vehicle_not_landed_indexes) > 10: 
+            self.vehicle_local_position = base_module_class.ulog_dict["vehicle_local_position"]
+            self.vehicle_local_position_setpoint = base_module_class.ulog_dict["vehicle_local_position_setpoint"]
 
+            self.vehicle_global_position = base_module_class.ulog_dict["vehicle_global_position"] 
+            self.vehicle_gps_position = base_module_class.ulog_dict["vehicle_gps_position"]
+            self.vehicle_air_data = base_module_class.ulog_dict["vehicle_air_data"]
+
+            self.vehicle_attitude = base_module_class.ulog_dict["vehicle_attitude"]
+            self.vehicle_attitude_setpoint = base_module_class.ulog_dict["vehicle_attitude_setpoint"]
         if self.hover_ts is not None:
             timestamps = self.hover_ts + self.vehicle_motion_ts
             posvelalt_estimate_status_dict = self._process_data_with_hover_ts()
-        else: 
+        elif self.vehicle_motion_ts is not None: 
             posvelalt_estimate_status_dict = self._process_data_with_no_hover_ts()
-
-        return posvelalt_estimate_status_dict
+        
+        if posvelalt_estimate_status_dict:
+            return posvelalt_estimate_status_dict
             

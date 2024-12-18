@@ -61,6 +61,7 @@ class GpsStatus:
 
     def _get_gps_notlanded_indexes(self):
         vehicle_land_detected_ts = []
+        gps_notlanded_indexes=[]
         for index, value in enumerate(self.vehicle_land_detected_ts["landed"]):
             if value!=1:
                 vehicle_land_detected_ts.append(self.vehicle_land_detected_ts["timestamp"][index]/1000000) 
@@ -68,6 +69,7 @@ class GpsStatus:
         return gps_notlanded_indexes
     
     def process_data(self): 
+        gps_status_dict={}
         # get closest timestamps from gps data when the vehicle is not landed  
         gps_notlanded_indexes = self._get_gps_notlanded_indexes()
         
@@ -92,4 +94,5 @@ class GpsStatus:
         gps_status_dict["status"] = len(gps_satellites_used_listdict) == 0 and len(gps_eph_listdict) == 0 \
             and len(gps_jamming_indicator_listdict) == 0 and len(gps_fix_err_listdict) == 0
 
-        return gps_status_dict
+        if gps_status_dict: 
+            return gps_status_dict

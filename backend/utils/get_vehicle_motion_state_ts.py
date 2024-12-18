@@ -20,7 +20,6 @@ class GetVehicleMotionStateTS:
             fastforward timestamps, and vehicle not landed indexes.
         """
         vehicle_not_landed_ts = self.vehicle_land_detected['timestamp'][self.vehicle_land_detected['landed'] == 0] / 1_000_000
-
         # Get vehicle local position timestamps
         tmp_vehicle_ts = np.array(self.vehicle_local_position['timestamp'])
         

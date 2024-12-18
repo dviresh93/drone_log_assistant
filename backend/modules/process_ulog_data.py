@@ -248,7 +248,8 @@ class ProcessUlogData(threading.Thread):
             vehicle_motion_ts=None
         )
 
-        base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module)
+        base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
+
         ulg_err = self._validate_vehicle_motion_state(base_log_parser_module)
 
         self._process_ulog_and_get_results(base_log_parser_module)       

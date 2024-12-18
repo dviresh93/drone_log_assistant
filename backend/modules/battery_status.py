@@ -119,14 +119,14 @@ class BatteryStatus():
         return bat_5V_err_listdict
 
     def process_data(self):
+        bat_status_dict={}
         if self.hover_ts is not None:
             bat0_voltage_check_listdict, bat1_voltage_check_listdict = self._check_voltage(self.bat0_dict,self.bat1_dict)
             bat0_current_check_listdict, bat1_current_check_listdict = self._check_current(self.bat0_dict,self.bat1_dict)
             bat0_current_at_hover_check_listdict, bat1_current_at_hover_check_listdict = self._check_current_at_hover(self.bat0_dict,self.bat1_dict)
             bat0_soc_check_listdict, bat1_soc_check_listdict, = self._check_soc(self.bat0_dict,self.bat1_dict)
             bat_5V_err_listdict = self._check_5V(self.system_power)
-    
-            bat_status_dict={}
+
             if self.ulog_config.drone_type == "altax":
                 if len(bat0_current_check_listdict)==0: 
                     log_fault_data = {}
@@ -180,5 +180,6 @@ class BatteryStatus():
                 bat_status_dict = self.process_log_review_result.display_to_ui(combined_soc_check_listdict,"disp_battery_remaining", bat_status_dict)
                 bat_status_dict = self.process_log_review_result.display_to_ui(bat_5V_err_listdict,"disp_battery_5V", bat_status_dict)
                 bat_status_dict["status"] = len(combined_voltage_check_listdict)==0 and len(combined_current_check_listdict)==0 and len(combined_current_at_hover_check_listdict)==0 and len(combined_soc_check_listdict)==0 and len(bat_5V_err_listdict)==0
-
+        
+        if bat_status_dict:
             return bat_status_dict

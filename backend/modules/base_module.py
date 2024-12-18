@@ -9,6 +9,7 @@ class BaseLogParserModule:
         self.hover_ts = kwargs.get("hover_ts")
         self.fastforward_ts = kwargs.get("fastforward_ts")
         self.vehicle_motion_ts = kwargs.get("vehicle_motion_ts")
+        self.vehicle_not_landed_indexes = kwargs.get("vehicle_not_landed_indexes")
         self.process_log_review_result = ProcessLogReviewResult(ulog_config=self.ulog_config)
         self.vehicle_motion_state_instance = GetVehicleMotionStateTS()  # Make it an attribute
         self.log_output=[]
