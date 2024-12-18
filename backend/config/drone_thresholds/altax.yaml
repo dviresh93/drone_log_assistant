@@ -10,6 +10,7 @@ hover_flight_min_alt: &hover_flight_min_alt -2
 vehicle_motion_hover_count_min: &hover_ts_sample_count 10 
 vehicle_motion_fastforward_count_min: &vehicle_motion_fastforward_count_min 5
 vehicle_inmotion_count_min: &vehicle_inmotion_count_min 10
+vehicle_not_landed_count_min: &vehicle_not_landed_count_min 10
 
 # Manual control setpoints thresholds
 manual_control_stick_center_x: &manual_control_stick_center_x [-0.1, 0.1]

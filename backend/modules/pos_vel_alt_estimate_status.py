@@ -2,6 +2,7 @@ import numpy as np
 
 class PosVelAltEstimateStatus():
     def __init__(self, base_module_class): 
+        self.base_module_class = base_module_class
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
@@ -325,15 +326,15 @@ class PosVelAltEstimateStatus():
         log_fault_data={}
         posvelalt_estimate_status_dict={}
         if len(self.vehicle_not_landed_indexes) > 10: 
-            self.vehicle_local_position = base_module_class.ulog_dict["vehicle_local_position"]
-            self.vehicle_local_position_setpoint = base_module_class.ulog_dict["vehicle_local_position_setpoint"]
+            self.vehicle_local_position = self.base_module_class.ulog_dict["vehicle_local_position"]
+            self.vehicle_local_position_setpoint = self.base_module_class.ulog_dict["vehicle_local_position_setpoint"]
 
-            self.vehicle_global_position = base_module_class.ulog_dict["vehicle_global_position"] 
-            self.vehicle_gps_position = base_module_class.ulog_dict["vehicle_gps_position"]
-            self.vehicle_air_data = base_module_class.ulog_dict["vehicle_air_data"]
+            self.vehicle_global_position = self.base_module_class.ulog_dict["vehicle_global_position"] 
+            self.vehicle_gps_position = self.base_module_class.ulog_dict["vehicle_gps_position"]
+            self.vehicle_air_data = self.base_module_class.ulog_dict["vehicle_air_data"]
 
-            self.vehicle_attitude = base_module_class.ulog_dict["vehicle_attitude"]
-            self.vehicle_attitude_setpoint = base_module_class.ulog_dict["vehicle_attitude_setpoint"]
+            self.vehicle_attitude = self.base_module_class.ulog_dict["vehicle_attitude"]
+            self.vehicle_attitude_setpoint = self.base_module_class.ulog_dict["vehicle_attitude_setpoint"]
         if self.hover_ts is not None:
             timestamps = self.hover_ts + self.vehicle_motion_ts
             posvelalt_estimate_status_dict = self._process_data_with_hover_ts()

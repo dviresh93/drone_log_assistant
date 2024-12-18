@@ -198,7 +198,13 @@ class ProcessUlogData(threading.Thread):
             error_details["Fast Forward Status"] = "No velocities > 10 m/sec present in log"
 
         if base_log_parser_module.vehicle_motion_ts is None:
-            error_details["Vehicle Motion Status"] = "Please re-upload valid log"
+            if len(base_log_parser_module.vehicle_not_landed_indexes) < \
+                base_log_parser_module.ulog_config.get_threshold("vehicle_not_landed_count_min"):
+                
+                error_details["Drone never tookoff"] = "Please re-upload an actual flight log"
+            else: 
+                return "No motion timestamps detected"
+                
 
         if error_details:
             msg_dict = {
@@ -251,9 +257,19 @@ class ProcessUlogData(threading.Thread):
         base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
 
         ulg_err = self._validate_vehicle_motion_state(base_log_parser_module)
+        
+        # checking to see if there are any critical messages 
+        if ulg_err=="No motion timestamps detected":  
+            return [{"key": "BAD ULOG",
+                    "value": {
+                        "status": False,
+                        "value_status": False,
+                        "value": {"Error": "No vehicle motion detected"}
+                    }}]
 
         self._process_ulog_and_get_results(base_log_parser_module)       
         
+        # adding vehicle motion state errors, towards end of the UX, to keep it in consistent position
         if len(self.ulg_err) > 0:
             self.processed_results_list.append({"key": "ULOG WARN: Vehicle motion state", "value": self.ulg_err[0]})
 
