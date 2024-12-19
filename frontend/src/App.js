@@ -72,14 +72,6 @@ function App() {
     }
   };
 
-  const handleButtonClick = (contentKey) => {
-    setSelectedContentKey(contentKey);
-  };
-
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
-  };
-
   const handleDownloadAppLog = async () => {
     try {
       const response = await fetch('/download_app_log');
@@ -111,51 +103,91 @@ function App() {
       alert('Failed to download the application log: ' + error.message);
     }
   };
-  
+
+  const handleButtonClick = (contentKey) => {
+    setSelectedContentKey(contentKey);
+  };
+
+  const toggleSidebar = () => {
+    setIsSidebarOpen(!isSidebarOpen);
+  };
+
   // Filter out items with value === None
   const filteredResults = results.filter(item => item.value !== null);
 
-  const hasParamDiff = filteredResults.some(item => 
-    item.key === 'Param Diff check' && 
-    item.value?.value?.['Download Report']
-  );
-  
+  // Get firmware version from results
+  const getFirmwareVersion = () => {
+    const fwItem = filteredResults.find(item => 
+      item.key === 'Validate FW version' && 
+      item.value && 
+      typeof item.value.value === 'object'
+    );
+    
+    if (fwItem) {
+      // Get the first key from the value object which should be our version
+      const version = Object.keys(fwItem.value.value)[0];
+      return version;
+    }
+    return null;
+  };
+
   return (
     <div className="App">
       <div className="top-section">
-        <div className="action-group">
-          <button 
-            onClick={() => document.getElementById('fileInput').click()}
-            className="upload-button"
-          >
-            Upload and Process ULog File
-          </button>
-          
-          <input 
-            type="file" 
-            id="fileInput" 
-            onChange={handleFileUpload} 
-            style={{ display: 'none' }} 
-          />
-          {isFileUploaded && (
+        <div className="header-container">
+          <div className="action-group">
             <button 
-              onClick={handleDownload}
-              className="download-button"
+              onClick={() => document.getElementById('fileInput').click()}
+              className="upload-button"
             >
-              Download Parameter Difference
+              Upload Ulog
             </button>
-          )}
+            
+            <input 
+              type="file" 
+              id="fileInput" 
+              onChange={handleFileUpload} 
+              style={{ display: 'none' }} 
+            />
 
-          {isFileUploaded && (
-            <button 
-              onClick={handleDownloadAppLog}
-              className="download-button"
-            >
-              Download Application Log
-            </button>
-          )}
+            {fileName && (
+              <>
+                <div className="file-info">
+                  <span className="file-label">File Name:</span>
+                  <span className="filename-display" title={fileName}>
+                    {fileName.slice(0, 8)}...{fileName.slice(-4)}
+                  </span>
+                </div>
+
+                {getFirmwareVersion() && (
+                  <>
+                    <div className="header-separator" />
+                    <div className="firmware-version">
+                      FW Version, Drone Type: <span className="version-text">{getFirmwareVersion()}</span>
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+
+            {isFileUploaded && (
+              <>
+                <button 
+                  onClick={handleDownload}
+                  className="download-button"
+                >
+                Download Param Diff
+                </button>
+                <button 
+                  onClick={handleDownloadAppLog}
+                  className="download-button"
+                >
+                  Download App Log
+                </button>
+              </>
+            )}
+          </div>
         </div>
-        {fileName && <span className="filename-display">Uploaded File: {fileName}</span>}
       </div>
       <div className="main-content">
         {loading ? (

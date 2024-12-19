@@ -14,7 +14,7 @@ It stores them at : ulog_parser_webapp/backend/ogs/ulog_parser_app_report
 ### Constraints
 - Min support version for : astro: v1.5.18 altax: v1.3.6
 
-## Dev instuctions: 
+## Dev instructions: 
 
 ### To start the tool 
 docker-compose up
