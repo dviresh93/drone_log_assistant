@@ -1,16 +1,15 @@
 # Flight Data Analysis App - Docker web tool - React, Python
-```
+
 ## Using the Tool
 This is currently getting hosted on my personal aws, to access it visit: 
-http://54.86.22.182:3000/
+https://tinyurl.com/ulog-parser
 
-
-1. Upload a ulog file. Green tabs indicate a pass, and red tabs indicate a failed check.
-2. This tool generates a param diff report for every log file uploaded. 
-It stores them at: ulog_parser_webapp/backend/ogs/param_diff_log
-3. You tool also generates its owm log, that contains timestamps of the failed test items 
+1. Upload a ulog file. Green tabs indicate a pass, and red tabs indicate a failed/need inspection check.
+2. This tool generates a param diff report for every log file uploaded, you can download this with download button 
+Internally it stores them at: ulog_parser_webapp/backend/logs/param_diff_log
+3. You tool also generate app log, it stores timestamps and values for the failed test in a txt file for future reference and better debugging. Timestamps are in seconds
 It stores them at : ulog_parser_webapp/backend/ogs/ulog_parser_app_report
-4. For the checks that failed, inspect further using PlotJuggler, Suite, or [logs.px4.io](https://logs.px4.io).
+4. For the checks that failed, inspect further use PlotJuggler, for comparing timestamps with auterion suite logs, or logs.px4.io, convert timestams from seconds to minutes
 
 ### Constraints
 - Min support version for : astro: v1.5.18 altax: v1.3.6
