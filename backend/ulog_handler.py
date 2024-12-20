@@ -88,19 +88,45 @@ def download_param_diff():
 def main_function():
     global last_processed_data
     try:
-        customer_log_file = request.files['customerLog']
-        logging.info('File received: %s', customer_log_file.filename)
-        
-        customer_ulog_file_object = ULog(customer_log_file.stream)
-        process_ulog_data = ProcessUlogData(ulog_file_object=customer_ulog_file_object, ulog_file_name=customer_log_file.filename[:-4])
-        results = process_ulog_data.get_results()
-        last_processed_data = results
+        # Debug logging
+        logging.info('Received request files: %s', request.files)
+        files = request.files.getlist('customerLog')
+        logging.info('Number of files received: %d', len(files))
 
-        logging.info('Processing completed successfully')
-        return jsonify(results)
+        if len(files) == 1:
+            # Single file processing - existing logic
+            customer_log_file = files[0]
+            logging.info('Single file received: %s', customer_log_file.filename)
+            
+            customer_ulog_file_object = ULog(customer_log_file.stream)
+            process_ulog_data = ProcessUlogData(
+                ulog_file_object=customer_ulog_file_object, 
+                ulog_file_name=customer_log_file.filename[:-4]
+            )
+            results = process_ulog_data.get_results()
+            last_processed_data = results
+            
+            logging.info('Single file processing completed successfully')
+            return jsonify(results)
+        else:
+            # Batch processing with detailed logging
+            logging.info('Batch mode detected')
+            logging.info(f'Number of files: {len(files)}')
+            
+            filenames = []
+            for file in files:
+                logging.info(f'Processing file: {file.filename}')
+                filenames.append(file.filename)
+            
+            return jsonify({
+                'message': 'Batch upload received',
+                'file_count': len(files),
+                'files': filenames
+            })
+            
     except Exception as e:
-        logging.error('Error processing file: %s', e, exc_info=True)
-        return jsonify({'error': 'An error occurred while processing the file'}), 500
+        logging.error('Error in upload route: %s', e, exc_info=True)
+        return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
     # specifying host=0.0.0.0 is important because, by default it listens to 127.0.0.1
