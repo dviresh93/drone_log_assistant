@@ -17,7 +17,6 @@ class FirmwareInfo:
     def process_data(self):
         fw_dict = {}
         status, fw_info_listdict = self._check_fw()
-        print(fw_info_listdict)
         if not status: 
             fw_dict.update(self.process_log_review_result.display_to_ui(fw_info_listdict, "fw_version"))
         else: 

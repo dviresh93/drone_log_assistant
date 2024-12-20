@@ -43,9 +43,11 @@ class ActuatorStatus:
             if self.vehicle_status_dict["arming_state"][index] == 2 and counter > 0: 
                 armed_ts.append(self.vehicle_status_dict["timestamp"][index]/1000000)
                 counter-=1
-        closest_timestamps_arming_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], armed_ts)
-        ts_index_first_armed = closest_timestamps_arming_indexes[0]
         
+        closest_timestamps_arming_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.actuator_output_main_dict["timestamp"], armed_ts)
+        ts_index_first_armed = closest_timestamps_arming_indexes[0]
+        closest_timestamps_arming_indexes
+    
         if self.ulog_config.drone_type == "altax": 
             type_of_motor = self.ulog_config.params_from_ulog["FF_IESC_TYPE"]
         else: 
