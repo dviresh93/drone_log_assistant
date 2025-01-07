@@ -253,30 +253,33 @@ function App() {
               </>
             )}
 
-            {isFileUploaded && (
-              <>
+          {isFileUploaded && (
+            <>
+              {isBatchMode ? (
                 <button 
-                  onClick={handleDownload}
+                  onClick={handleDownloadBatchLog}
                   className="download-button"
                 >
-                Download Param Diff
+                  Download Batch Log
                 </button>
-                <button 
-                  onClick={handleDownloadAppLog}
-                  className="download-button"
-                >
-                  Download App Log
-                </button>
-                {isBatchMode && (
+              ) : (
+                <>
                   <button 
-                    onClick={handleDownloadBatchLog}
+                    onClick={handleDownload}
                     className="download-button"
                   >
-                    Download Batch Log
+                    Download Param Diff
                   </button>
-                )}
-              </>
-            )}
+                  <button 
+                    onClick={handleDownloadAppLog}
+                    className="download-button"
+                  >
+                    Download App Log
+                  </button>
+                </>
+              )}
+            </>
+          )}
           </div>
         </div>
       </div>
