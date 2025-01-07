@@ -89,19 +89,17 @@ def main_function():
     global last_processed_data
     try:
         # Debug logging
-        logging.info('Received request files: %s', request.files)
         files = request.files.getlist('customerLog')
         logging.info('Number of files received: %d', len(files))
 
         if len(files) == 1:
             # Single file processing - existing logic
-            customer_log_file = files[0]
-            logging.info('Single file received: %s', customer_log_file.filename)
+            logging.info('Processing mode: Single')
             
-            customer_ulog_file_object = ULog(customer_log_file.stream)
+            # customer_ulog_file_object = ULog(customer_log_file.stream)
             process_ulog_data = ProcessUlogData(
-                ulog_file_object=customer_ulog_file_object, 
-                ulog_file_name=customer_log_file.filename[:-4]
+                processing_mode = "single", 
+                ulog_files = files
             )
             results = process_ulog_data.get_results()
             last_processed_data = results
@@ -110,19 +108,17 @@ def main_function():
             return jsonify(results)
         else:
             # Batch processing with detailed logging
-            logging.info('Batch mode detected')
-            logging.info(f'Number of files: {len(files)}')
+            logging.info('Processing mode: Batch')
+
+            process_ulog_data = ProcessUlogData(
+                processing_mode = "batch", 
+                ulog_files = files 
+            )
+            results = process_ulog_data.get_results()
+            last_processed_data = results
             
-            filenames = []
-            for file in files:
-                logging.info(f'Processing file: {file.filename}')
-                filenames.append(file.filename)
-            
-            return jsonify({
-                'message': 'Batch upload received',
-                'file_count': len(files),
-                'files': filenames
-            })
+            logging.info('Batch file processing completed successfully')
+            return jsonify(results)
             
     except Exception as e:
         logging.error('Error in upload route: %s', e, exc_info=True)

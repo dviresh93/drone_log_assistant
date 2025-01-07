@@ -5,6 +5,7 @@ class BaseLogParserModule:
     def __init__(self,*args, **kwargs):
         self.ulog_config = kwargs.get("ulog_config")
         self.ulog_object = kwargs.get("ulog_object")
+        self.processing_mode = kwargs.get("processing_mode")
         self.ulog_dict = kwargs.get("ulog_dict")
         self.hover_ts = kwargs.get("hover_ts")
         self.fastforward_ts = kwargs.get("fastforward_ts")

@@ -8,6 +8,7 @@ class LogUlgParsingResults:
         self.log_output = base_module_class.log_output
         self.drone_type = base_module_class.ulog_config.drone_type
         self.ui_display_keys = self._get_ui_display_keys()
+        self.processing_mode = base_module_class.processing_mode
 
     def _docker_log(self, message, level="INFO"):
         timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -93,7 +94,61 @@ class LogUlgParsingResults:
         
         return output
 
-    def log_data_to_txt(self):
+
+    def _format_output_batchdata(self, ulg_result_dict):
+        """Format a single ULG result dictionary with statistics for each key"""
+        output = ""
+        
+        # Add log file name
+        output += f"Log File Name: {ulg_result_dict['filename']}\n\n"
+        
+        # Process results
+        ulg_result = ulg_result_dict['result']
+        for data in ulg_result:
+            if isinstance(data, dict):
+                for key, values in data.items():
+                    if len(values) > 0:  # Only process non-empty lists
+                        output += f"{str(self.ui_display_keys.get(key, key))}:\n"
+                        
+                        # Create a list of (timestamp, value) pairs
+                        timestamp_value_pairs = []
+                        for item in values:
+                            if isinstance(item, dict):
+                                for timestamp, value in item.items():
+                                    try:
+                                        # Convert timestamp to seconds
+                                        ts = float(str(timestamp).split('(')[1].split(')')[0]) / 1000000
+                                        val = float(str(value).split('(')[1].split(')')[0])
+                                        timestamp_value_pairs.append((ts, val))
+                                    except (IndexError, ValueError):
+                                        try:
+                                            ts = float(str(timestamp)) / 1000000
+                                            val = float(value)
+                                            timestamp_value_pairs.append((ts, val))
+                                        except ValueError:
+                                            continue
+                        
+                        if timestamp_value_pairs:
+                            # Find max value and its timestamp
+                            max_val = max(timestamp_value_pairs, key=lambda x: x[1])
+                            max_count = sum(1 for x in timestamp_value_pairs if x[1] == max_val[1])
+                            
+                            # Find min value and its timestamp
+                            min_val = min(timestamp_value_pairs, key=lambda x: x[1])
+                            min_count = sum(1 for x in timestamp_value_pairs if x[1] == min_val[1])
+                            
+                            # Calculate mean
+                            mean_val = sum(v for _, v in timestamp_value_pairs) / len(timestamp_value_pairs)
+                            
+                            # Format output
+                            output += f"  Max: {max_val[1]:.2f} at {max_val[0]:.2f}s (count: {max_count})\n"
+                            output += f"  Min: {min_val[1]:.2f} at {min_val[0]:.2f}s (count: {min_count})\n"
+                            output += f"  Mean: {mean_val:.2f}\n"
+                            output += "\n"
+        
+        return output
+    
+    def _log_results_from_single_ulg(self): 
         directory = "logs/ulog_parser_app_report/"
         if not os.path.exists(directory):
             os.makedirs(directory)
@@ -108,3 +163,26 @@ class LogUlgParsingResults:
                     formatted_output = self._format_output(data)
                     file.write(formatted_output)
             file.write("="*50 + "\n")
+
+    def _log_results_from_batch_ulg(self, batch_ulg_results):
+        directory = "logs/ulog_parser_app_report/"
+        if not os.path.exists(directory):
+            os.makedirs(directory)
+        
+        current_datetime = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        file_name = directory + self.drone_type + "_" + self.processing_mode + "_" + current_datetime + ".txt"
+
+        with open(file_name, 'a') as file:
+            file.write("="*50 + "\n\n")
+            
+            # format output to display in txt file
+            for ulg_result_dict in batch_ulg_results:
+                formatted_output = self._format_output_batchdata(ulg_result_dict)  # Pass individual dict
+                file.write(formatted_output)
+
+    def log_data_to_txt(self, batch_ulg_results=None):
+        if self.processing_mode == "single": 
+            self._log_results_from_single_ulg()
+        elif self.processing_mode == "batch":
+            self._log_results_from_batch_ulg(batch_ulg_results)
+            
