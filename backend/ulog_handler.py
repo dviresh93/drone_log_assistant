@@ -51,6 +51,36 @@ def download_app_log():
         print(f"Error in download_app_log: {str(e)}")
         return jsonify({'error': f'An error occurred while downloading the application log: {str(e)}'}), 500
 
+@app.route('/download_batch_log', methods=['GET'])
+def download_batch_log():
+    try:
+        directory = "logs/ulog_parser_app_report/"
+        
+        if not os.path.exists(directory):
+            return jsonify({'error': 'Log directory not found'}), 404
+            
+        # Get list of all batch log files in the directory
+        log_files = [f for f in os.listdir(directory) if 'batch' in f and f.endswith('.txt')]
+        
+        if not log_files:
+            return jsonify({'error': 'No batch log files found'}), 404
+            
+        # Sort files by modification time to get the most recent one
+        latest_log = max(log_files, key=lambda x: os.path.getmtime(os.path.join(directory, x)))
+        log_file_path = os.path.join(directory, latest_log)
+        print("latest_log", latest_log)
+        if os.path.exists(log_file_path):
+            return send_file(
+                log_file_path,
+                as_attachment=True,
+                download_name=latest_log
+            )
+        else:
+            return jsonify({'error': 'Log file not found'}), 404
+            
+    except Exception as e:
+        return jsonify({'error': f'An error occurred while downloading the batch log: {str(e)}'}), 500
+
 @app.route('/download_param_diff', methods=['GET'])
 def download_param_diff():
     try:

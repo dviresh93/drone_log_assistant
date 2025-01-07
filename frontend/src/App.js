@@ -128,6 +128,34 @@ function App() {
     }
   };
 
+
+  const handleDownloadBatchLog = async () => {
+    try {
+      const response = await fetch('/download_batch_log');
+      if (!response.ok) throw new Error('Network response was not ok.');
+  
+      const contentDisposition = response.headers.get('Content-Disposition');
+      let filename = 'batch_log.txt';
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (filenameMatch && filenameMatch[1]) {
+          filename = filenameMatch[1].replace(/['"]/g, '');
+        }
+      }
+  
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename; // Use the filename from the response
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (error) {
+      console.error('Error downloading batch log:', error);
+    }
+  };
+
   const handleButtonClick = (contentKey) => {
     setSelectedContentKey(contentKey);
   };
@@ -239,6 +267,14 @@ function App() {
                 >
                   Download App Log
                 </button>
+                {isBatchMode && (
+                  <button 
+                    onClick={handleDownloadBatchLog}
+                    className="download-button"
+                  >
+                    Download Batch Log
+                  </button>
+                )}
               </>
             )}
           </div>

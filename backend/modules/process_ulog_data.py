@@ -334,9 +334,13 @@ class ProcessUlogData(threading.Thread):
                             "value_status": False,
                             "value": {"Error": "No vehicle motion detected"}
                         }}]
-
             self._process_ulog_and_get_results(base_log_parser_module)
-        
+            
+            ulg_dict={}
+            ulg_dict["filename"] = self.ulog_filename
+            ulg_dict["result"] = base_log_parser_module.log_output
+            batch_log_file_results.append(ulg_dict)
+
         self._log_ulg_parsing_results(base_log_parser_module, batch_log_file_results)
         # adding vehicle motion state errors, towards end of the UX, to keep it in consistent position
         if len(self.ulg_err) > 0:
@@ -348,7 +352,7 @@ class ProcessUlogData(threading.Thread):
             key=lambda x: self._get_sort_index(x['key'])
         )
         
-        return sorted_results
+        return batch_log_file_results
 
     def get_results(self):
         
@@ -357,7 +361,6 @@ class ProcessUlogData(threading.Thread):
 
         elif self.processing_mode == "batch":
             self._process_batch_ulog_file()
-            
             msg_dict={}
             msg_dict["status"] = True
             msg_dict["value_status"] = True
