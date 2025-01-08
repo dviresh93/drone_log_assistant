@@ -111,24 +111,38 @@ class ProcessUlogData(threading.Thread):
 
     def _process_ulog_and_get_results(self, base_log_parser_module):
         with ThreadPoolExecutor() as executor:
-            futures = [
-                executor.submit(self._check_fw_status, base_log_parser_module),
-                executor.submit(self._check_battery_status, base_log_parser_module),
-                executor.submit(self._check_manual_control_setpoint_status, base_log_parser_module),
-                executor.submit(self._check_gps_status, base_log_parser_module),
-                executor.submit(self._check_actuator_status, base_log_parser_module),
-                executor.submit(self._check_sensor_status, base_log_parser_module),
-                executor.submit(self._check_cpu_load_status, base_log_parser_module),
-                executor.submit(self._check_logged_messages_status, base_log_parser_module),
-                executor.submit(self._check_param_diff_status, base_log_parser_module),
-                executor.submit(self._check_posvelalt_estimate_status, base_log_parser_module),
-                executor.submit(self._check_ekf_innovations_status, base_log_parser_module)
-            ]
+            if self.processing_mode == "single": 
+                futures = [
+                    executor.submit(self._check_fw_status, base_log_parser_module),
+                    executor.submit(self._check_battery_status, base_log_parser_module),
+                    executor.submit(self._check_manual_control_setpoint_status, base_log_parser_module),
+                    executor.submit(self._check_gps_status, base_log_parser_module),
+                    executor.submit(self._check_actuator_status, base_log_parser_module),
+                    executor.submit(self._check_sensor_status, base_log_parser_module),
+                    executor.submit(self._check_cpu_load_status, base_log_parser_module),
+                    executor.submit(self._check_logged_messages_status, base_log_parser_module),
+                    executor.submit(self._check_param_diff_status, base_log_parser_module),
+                    executor.submit(self._check_posvelalt_estimate_status, base_log_parser_module),
+                    executor.submit(self._check_ekf_innovations_status, base_log_parser_module)
+                ]
+                wait(futures)
 
-            wait(futures)
-
-        for future in futures:
-            future.result()
+                for future in futures:
+                    future.result()
+            elif self.processing_mode == "batch": # dont compute param diff in batch mode
+                futures = [
+                    executor.submit(self._check_fw_status, base_log_parser_module),
+                    executor.submit(self._check_battery_status, base_log_parser_module),
+                    executor.submit(self._check_manual_control_setpoint_status, base_log_parser_module),
+                    executor.submit(self._check_gps_status, base_log_parser_module),
+                    executor.submit(self._check_actuator_status, base_log_parser_module),
+                    executor.submit(self._check_sensor_status, base_log_parser_module),
+                    executor.submit(self._check_cpu_load_status, base_log_parser_module),
+                    executor.submit(self._check_logged_messages_status, base_log_parser_module),
+                    executor.submit(self._check_posvelalt_estimate_status, base_log_parser_module),
+                    executor.submit(self._check_ekf_innovations_status, base_log_parser_module)
+                ]
+                wait(futures) 
         return 
 
     def _check_fw_status(self, base_log_parser_module): 

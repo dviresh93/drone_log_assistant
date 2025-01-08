@@ -1,7 +1,7 @@
 # SUB TABS - shows up when you click on the main tab 
 # gps
 log_gps_satellites_used : Satellite count 
-log_gps_eph: Horizontal accuracy
+log_gps_eph: GPS Horizontal accuracy
 log_gps_jamming_indicator: GPS jamming
 log_gps_fix: GPS Fix Err
 # battery
@@ -52,12 +52,12 @@ log_mag_innov_x_err: Mag Innovation check - X
 log_mag_innov_y_err: Mag Innovation check - Y 
 log_mag_innov_z_err: Mag Innovation check - Z
 
-disp_pos_innov_x_err: Pos Innovation check - X
-disp_pos_innov_y_err: Pos Innovation check - Y
-disp_pos_innov_z_err: Pos Innovation check - Z
+log_pos_innov_x_err: Pos Innovation check - X
+log_pos_innov_y_err: Pos Innovation check - Y
+log_pos_innov_z_err: Pos Innovation check - Z
 
-disp_vel_innov_x_err: Vel Innovation check - X
-disp_vel_innov_y_err: Vel Innovation check - Y
-disp_vel_innov_z_err: Vel Innovation check - Z
+log_vel_innov_x_err: Vel Innovation check - X
+log_vel_innov_y_err: Vel Innovation check - Y
+log_vel_innov_z_err: Vel Innovation check - Z
 
-disp_heading_innov_err: Heading Innovation check 
+log_heading_innov_err: Heading Innovation check 
