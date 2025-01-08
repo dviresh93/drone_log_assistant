@@ -256,11 +256,12 @@ class ProcessUlogData(threading.Thread):
     def _process_single_ulog_file(self):
         ulg_err = []
         customer_log_file = self.ulog_files[0]
-        print("customer_log_file", self.ulog_files[0])
         
         self.ulog_file_object = ULog(customer_log_file.stream)
         self.ulog_filename=customer_log_file.filename[:-4]
         self.display_key_map = self._load_firmware_db()
+        
+        print("customer_log_file", self.ulog_filename)
 
         ulog_config = LoadConfig(ulog_file_object=self.ulog_file_object, ulog_file_name=self.ulog_filename)        
         err_details = self._validate_ulg(ulog_config)
