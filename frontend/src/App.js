@@ -10,33 +10,57 @@ function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isFileUploaded, setIsFileUploaded] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [isBatchMode, setIsBatchMode] = useState(false);
 
   const handleFileUpload = async (event) => {
-    if (event.target.files && event.target.files.length > 0) {
-      const file = event.target.files[0];
-      setFileName(file.name);
-      const formData = new FormData();
-      formData.append('customerLog', file);
-
-      setLoading(true);
-
-      try {
-        const response = await fetch('/upload', {
-          method: 'POST',
-          body: formData,
+    if (!event.target.files || event.target.files.length === 0) return;
+    
+    const formData = new FormData();
+    setLoading(true);
+  
+    try {
+      if (isBatchMode) {
+        // Get all files from the directory
+        const files = Array.from(event.target.files).filter(file => 
+          file.name.toLowerCase().endsWith('.ulg')
+        );
+        
+        if (files.length === 0) {
+          alert('No .ulg files found in the selected directory');
+          setLoading(false);
+          return;
+        }
+  
+        // Important: Append each file with the same field name
+        files.forEach((file) => {
+          formData.append('customerLog', file);  // Use the same key for all files
         });
-
-        if (!response.ok) throw new Error('Network response was not ok.');
-
-        const data = await response.json();
-        setResults(data);
-        setIsFileUploaded(true);
-        setSelectedContentKey(null);
-      } catch (error) {
-        console.error('Error during fetch:', error);
-      } finally {
-        setLoading(false);
+        
+        setFileName(`${files.length} files selected`);
+      } else {
+        const file = event.target.files[0];
+        setFileName(file.name);
+        formData.append('customerLog', file);
       }
+  
+      console.log('Files being sent:', formData.getAll('customerLog'));  // Debug log
+  
+      const response = await fetch('/upload', {
+        method: 'POST',
+        body: formData,
+      });
+  
+      if (!response.ok) throw new Error('Network response was not ok.');
+  
+      const data = await response.json();
+      console.log('Response data:', data);  // Debug log
+      setResults(data);
+      setIsFileUploaded(true);
+      setSelectedContentKey(null);
+    } catch (error) {
+      console.error('Error uploading files:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -104,6 +128,34 @@ function App() {
     }
   };
 
+
+  const handleDownloadBatchLog = async () => {
+    try {
+      const response = await fetch('/download_batch_log');
+      if (!response.ok) throw new Error('Network response was not ok.');
+  
+      const contentDisposition = response.headers.get('Content-Disposition');
+      let filename = 'batch_log.txt';
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (filenameMatch && filenameMatch[1]) {
+          filename = filenameMatch[1].replace(/['"]/g, '');
+        }
+      }
+  
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename; // Use the filename from the response
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (error) {
+      console.error('Error downloading batch log:', error);
+    }
+  };
+
   const handleButtonClick = (contentKey) => {
     setSelectedContentKey(contentKey);
   };
@@ -136,19 +188,50 @@ function App() {
       <div className="top-section">
         <div className="header-container">
           <div className="action-group">
-            <button 
-              onClick={() => document.getElementById('fileInput').click()}
-              className="upload-button"
-            >
-              Upload Ulog
-            </button>
-            
-            <input 
-              type="file" 
-              id="fileInput" 
-              onChange={handleFileUpload} 
-              style={{ display: 'none' }} 
-            />
+              <div className="upload-group">
+                <button 
+                  onClick={() => {
+                    if (isBatchMode) {
+                      document.getElementById('folderInput').click();
+                    } else {
+                      document.getElementById('fileInput').click();
+                    }
+                  }}
+                  className="upload-button"
+                >
+                  Upload ULog
+                </button>
+                
+                <label className="toggle-switch">
+                  <input
+                    type="checkbox"
+                    checked={isBatchMode}
+                    onChange={(e) => setIsBatchMode(e.target.checked)}
+                  />
+                  <span className="toggle-slider"></span>
+                </label>
+                <span className="mode-label">{isBatchMode ? 'Batch' : 'Single'}</span>
+                
+                {/* Input for single file upload */}
+                <input 
+                  type="file" 
+                  id="fileInput" 
+                  accept=".ulg"
+                  onChange={handleFileUpload} 
+                  style={{ display: 'none' }} 
+                />
+                
+                {/* Input for directory upload */}
+                <input 
+                  type="file"
+                  id="folderInput"
+                  onChange={handleFileUpload}
+                  style={{ display: 'none' }}
+                  webkitdirectory=""
+                  directory=""
+                  multiple
+                />
+              </div>
 
             {fileName && (
               <>
@@ -170,22 +253,33 @@ function App() {
               </>
             )}
 
-            {isFileUploaded && (
-              <>
+          {isFileUploaded && (
+            <>
+              {isBatchMode ? (
                 <button 
-                  onClick={handleDownload}
+                  onClick={handleDownloadBatchLog}
                   className="download-button"
                 >
-                Download Param Diff
+                  Download Batch Log
                 </button>
-                <button 
-                  onClick={handleDownloadAppLog}
-                  className="download-button"
-                >
-                  Download App Log
-                </button>
-              </>
-            )}
+              ) : (
+                <>
+                  <button 
+                    onClick={handleDownload}
+                    className="download-button"
+                  >
+                    Download Param Diff
+                  </button>
+                  <button 
+                    onClick={handleDownloadAppLog}
+                    className="download-button"
+                  >
+                    Download App Log
+                  </button>
+                </>
+              )}
+            </>
+          )}
           </div>
         </div>
       </div>

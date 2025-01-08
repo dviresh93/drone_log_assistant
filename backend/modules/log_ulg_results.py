@@ -7,7 +7,9 @@ class LogUlgParsingResults:
     def __init__(self, base_module_class):
         self.log_output = base_module_class.log_output
         self.drone_type = base_module_class.ulog_config.drone_type
+        self.fw_version = base_module_class.ulog_config.fw_version
         self.ui_display_keys = self._get_ui_display_keys()
+        self.processing_mode = base_module_class.processing_mode
 
     def _docker_log(self, message, level="INFO"):
         timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -58,11 +60,19 @@ class LogUlgParsingResults:
         separator = f"{'-' * width1} | {'-' * width2}\n"
         return header + separator
 
-    def _format_output(self, data):
+    def _format_output_single(self, ulg_result_dict):
         """Format the data structure for output"""
         output = ""
-        
-        for key, value in data.items():
+        output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} | FW: {self.fw_version}\n\n"
+
+        ulg_result = ulg_result_dict['result'][0]
+        ulg_err = ulg_result_dict['error'][0]
+
+        for key, value in ulg_err["value"].items(): 
+            output += f"-> {value}\n"
+        output += "\n"
+
+        for key, value in ulg_result.items():
             output += f"{str(self.ui_display_keys.get(key))}:\n"
             if isinstance(value, list):
                 if not value:
@@ -93,7 +103,67 @@ class LogUlgParsingResults:
         
         return output
 
-    def log_data_to_txt(self):
+
+    def _format_output_batchdata(self, ulg_result_dict):
+        """Format a single ULG result dictionary with statistics for each key"""
+        output = ""
+        
+        # Add log file name
+        output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} | FW: {self.fw_version}\n\n"
+        
+        # Process results
+        ulg_result = ulg_result_dict['result']
+        ulg_err = ulg_result_dict['error']
+
+        for key, value in ulg_err["value"].items(): 
+            output += f"-> {value}\n"
+        output += "\n"
+
+        for data in ulg_result:
+            if isinstance(data, dict):
+                for key, values in data.items():
+                    if len(values) > 0:  # Only process non-empty lists
+                        output += f"{str(self.ui_display_keys.get(key, key))}:\n"
+                        
+                        # Create a list of (timestamp, value) pairs
+                        timestamp_value_pairs = []
+                        for item in values:
+                            if isinstance(item, dict):
+                                for timestamp, value in item.items():
+                                    try:
+                                        # Convert timestamp to seconds
+                                        ts = float(str(timestamp).split('(')[1].split(')')[0]) / 1000000
+                                        val = float(str(value).split('(')[1].split(')')[0])
+                                        timestamp_value_pairs.append((ts, val))
+                                    except (IndexError, ValueError):
+                                        try:
+                                            ts = float(str(timestamp)) / 1000000
+                                            val = float(value)
+                                            timestamp_value_pairs.append((ts, val))
+                                        except ValueError:
+                                            continue
+                        
+                        if timestamp_value_pairs:
+                            # Find max value and its timestamp
+                            max_val = max(timestamp_value_pairs, key=lambda x: x[1])
+                            max_count = sum(1 for x in timestamp_value_pairs if x[1] == max_val[1])
+                            
+                            # Find min value and its timestamp
+                            min_val = min(timestamp_value_pairs, key=lambda x: x[1])
+                            min_count = sum(1 for x in timestamp_value_pairs if x[1] == min_val[1])
+                            
+                            # Calculate mean
+                            mean_val = sum(v for _, v in timestamp_value_pairs) / len(timestamp_value_pairs)
+                            
+                            # Format output
+                            output += f"  Max: {max_val[1]:.2f} at {max_val[0]:.2f}s (count: {max_count})\n"
+                            output += f"  Min: {min_val[1]:.2f} at {min_val[0]:.2f}s (count: {min_count})\n"
+                            output += f"  Mean: {mean_val:.2f}\n"
+                            output += "\n"
+        
+        return output
+    
+    def _log_results_from_single_ulg(self, ulg_result_dict): 
         directory = "logs/ulog_parser_app_report/"
         if not os.path.exists(directory):
             os.makedirs(directory)
@@ -101,10 +171,32 @@ class LogUlgParsingResults:
         current_datetime = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
         file_name = directory + self.drone_type + "_" + current_datetime + ".txt"
 
+        print(ulg_result_dict['filename'], ulg_result_dict['error'])
+        with open(file_name, 'a') as file:
+            file.write("="*50 + "\n\n")    
+            formatted_output = self._format_output_single(ulg_result_dict)
+            file.write(formatted_output)
+            file.write("="*50 + "\n")
+
+    def _log_results_from_batch_ulg(self, batch_ulg_results):
+        directory = "logs/ulog_parser_app_report/"
+        if not os.path.exists(directory):
+            os.makedirs(directory)
+        
+        current_datetime = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        file_name = directory + self.drone_type + "_" + self.processing_mode + "_" + current_datetime + ".txt"
+
         with open(file_name, 'a') as file:
             file.write("="*50 + "\n\n")
-            for data in self.log_output:
-                if isinstance(data, dict):
-                    formatted_output = self._format_output(data)
-                    file.write(formatted_output)
-            file.write("="*50 + "\n")
+            # format output to display in txt file
+            for ulg_result_dict in batch_ulg_results:
+                formatted_output = self._format_output_batchdata(ulg_result_dict)  # Pass individual dict
+                file.write(formatted_output)
+            file.write("="*50 + "\n\n")
+
+    def log_data_to_txt(self, ulg_err_dict=None, batch_ulg_results=None):
+        if self.processing_mode == "single": 
+            self._log_results_from_single_ulg(ulg_err_dict)
+        elif self.processing_mode == "batch":
+                self._log_results_from_batch_ulg(batch_ulg_results)
+            

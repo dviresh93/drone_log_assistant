@@ -51,6 +51,36 @@ def download_app_log():
         print(f"Error in download_app_log: {str(e)}")
         return jsonify({'error': f'An error occurred while downloading the application log: {str(e)}'}), 500
 
+@app.route('/download_batch_log', methods=['GET'])
+def download_batch_log():
+    try:
+        directory = "logs/ulog_parser_app_report/"
+        
+        if not os.path.exists(directory):
+            return jsonify({'error': 'Log directory not found'}), 404
+            
+        # Get list of all batch log files in the directory
+        log_files = [f for f in os.listdir(directory) if 'batch' in f and f.endswith('.txt')]
+        
+        if not log_files:
+            return jsonify({'error': 'No batch log files found'}), 404
+            
+        # Sort files by modification time to get the most recent one
+        latest_log = max(log_files, key=lambda x: os.path.getmtime(os.path.join(directory, x)))
+        log_file_path = os.path.join(directory, latest_log)
+        print("latest_log", latest_log)
+        if os.path.exists(log_file_path):
+            return send_file(
+                log_file_path,
+                as_attachment=True,
+                download_name=latest_log
+            )
+        else:
+            return jsonify({'error': 'Log file not found'}), 404
+            
+    except Exception as e:
+        return jsonify({'error': f'An error occurred while downloading the batch log: {str(e)}'}), 500
+
 @app.route('/download_param_diff', methods=['GET'])
 def download_param_diff():
     try:
@@ -88,19 +118,41 @@ def download_param_diff():
 def main_function():
     global last_processed_data
     try:
-        customer_log_file = request.files['customerLog']
-        logging.info('File received: %s', customer_log_file.filename)
-        
-        customer_ulog_file_object = ULog(customer_log_file.stream)
-        process_ulog_data = ProcessUlogData(ulog_file_object=customer_ulog_file_object, ulog_file_name=customer_log_file.filename[:-4])
-        results = process_ulog_data.get_results()
-        last_processed_data = results
+        # Debug logging
+        files = request.files.getlist('customerLog')
+        logging.info('Number of files received: %d', len(files))
 
-        logging.info('Processing completed successfully')
-        return jsonify(results)
+        if len(files) == 1:
+            # Single file processing - existing logic
+            logging.info('Processing mode: Single')
+            
+            # customer_ulog_file_object = ULog(customer_log_file.stream)
+            process_ulog_data = ProcessUlogData(
+                processing_mode = "single", 
+                ulog_files = files
+            )
+            results = process_ulog_data.get_results()
+            last_processed_data = results
+            
+            logging.info('Single file processing completed successfully')
+            return jsonify(results)
+        else:
+            # Batch processing with detailed logging
+            logging.info('Processing mode: Batch')
+
+            process_ulog_data = ProcessUlogData(
+                processing_mode = "batch", 
+                ulog_files = files 
+            )
+            results = process_ulog_data.get_results()
+            last_processed_data = results
+            
+            logging.info('Batch file processing completed successfully')
+            return jsonify(results)
+            
     except Exception as e:
-        logging.error('Error processing file: %s', e, exc_info=True)
-        return jsonify({'error': 'An error occurred while processing the file'}), 500
+        logging.error('Error in upload route: %s', e, exc_info=True)
+        return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
     # specifying host=0.0.0.0 is important because, by default it listens to 127.0.0.1
