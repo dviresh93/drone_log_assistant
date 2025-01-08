@@ -189,31 +189,28 @@ class ProcessUlogData(threading.Thread):
         ekf_innovations_instance = EKFInnovationsStatus(base_log_parser_module)
         self._update_results("ekf_innovations_instance", ekf_innovations_instance)
 
-    def _log_ulg_parsing_results(self, base_log_parser_module, batch_ulg_results=None):
+    def _log_ulg_parsing_results(self, base_log_parser_module, ulg_err_dict=None, batch_ulg_results=None):
         if self.processing_mode == 'single': 
             log_ulg_parsing_results = LogUlgParsingResults(base_log_parser_module)
-            log_ulg_parsing_results.log_data_to_txt()
+            log_ulg_parsing_results.log_data_to_txt(ulg_err_dict = ulg_err_dict)
         elif self.processing_mode == "batch":
             log_ulg_parsing_results = LogUlgParsingResults(base_log_parser_module)
-            log_ulg_parsing_results.log_data_to_txt(batch_ulg_results)
+            log_ulg_parsing_results.log_data_to_txt(batch_ulg_results=batch_ulg_results)
 
     def _validate_ulg(self, ulog_config):
-        error_details = {}
-        
+        err_details = {}
         if ulog_config.drone_type is None:
-            error_details["Firmware Status"] = "Please check if drone is on acceptable firmware"
-            msg_dict = {
+            err_details["Invalid FW"] = "Please check if drone is on acceptable firmware"
+            err_details = {
                 "status": False,
                 "value_status": False,
                 "value": error_details
             }
-            self.ulg_err.append(msg_dict)
-            
-        return self.ulg_err
+            return err_details 
 
     def _validate_vehicle_motion_state(self, base_log_parser_module):
         error_details = {}
-        
+        err_dict={}
         if base_log_parser_module.hover_ts is None:
             error_details["Hover Status"] = "No hover sections present in the log"
 
@@ -226,18 +223,16 @@ class ProcessUlogData(threading.Thread):
                 
                 error_details["Drone never tookoff"] = "Please re-upload an actual flight log"
             else: 
-                return "No motion timestamps detected"
+                error_details["No motion ts"] = "No motion timestamps detected"
                 
-
         if error_details:
-            msg_dict = {
+            err_dict = {
                 "status": False,
                 "value_status": False,
                 "value": error_details
             }
-            self.ulg_err.append(msg_dict)
 
-        return self.ulg_err
+        return err_dict
 
     def _update_base_class_with_vehicle_motion_ts(self, base_log_parser_module):
         vehicle_motion_state_instance = GetVehicleMotionStateTS(
@@ -259,6 +254,7 @@ class ProcessUlogData(threading.Thread):
         return base_log_parser_module
         
     def _process_single_ulog_file(self):
+        ulg_err = []
         customer_log_file = self.ulog_files[0]
         print("customer_log_file", self.ulog_files[0])
         
@@ -267,10 +263,10 @@ class ProcessUlogData(threading.Thread):
         self.display_key_map = self._load_firmware_db()
 
         ulog_config = LoadConfig(ulog_file_object=self.ulog_file_object, ulog_file_name=self.ulog_filename)        
-        ulg_err = self._validate_ulg(ulog_config)
+        err_details = self._validate_ulg(ulog_config)
 
-        if len(self.ulg_err) > 0:
-            return [{"key": "ULOG ERR: Invalid log", "value": self.ulg_err[0]}]
+        if err_details and "Invalid FW" in err_details["value"].keys():
+            return [{"key": "ULOG ERR: Invalid log", "value": err_details}]
 
         base_log_parser_module = BaseLogParserModule(
             ulog_config=ulog_config, 
@@ -285,23 +281,30 @@ class ProcessUlogData(threading.Thread):
 
         base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
 
-        ulg_err = self._validate_vehicle_motion_state(base_log_parser_module)
+        err_details = self._validate_vehicle_motion_state(base_log_parser_module)
         
         # checking to see if there are any critical messages 
-        if ulg_err=="No motion timestamps detected":  
+        if "No motion ts" in err_details["value"].keys():  
             return [{"key": "BAD ULOG",
                     "value": {
                         "status": False,
                         "value_status": False,
                         "value": {"Error": "No vehicle motion detected"}
                     }}]
-        
-        self._process_ulog_and_get_results(base_log_parser_module)       
-        self._log_ulg_parsing_results(base_log_parser_module) # processes all the results,and writes it to txt file 
+        else: ulg_err.append(err_details)
+
+        self._process_ulog_and_get_results(base_log_parser_module)
+
+        ulg_err_dict={}
+        ulg_err_dict["filename"] = self.ulog_filename
+        ulg_err_dict["result"] = base_log_parser_module.log_output
+        ulg_err_dict["error"] = ulg_err
+
+        self._log_ulg_parsing_results(base_log_parser_module, ulg_err_dict=ulg_err_dict) # processes all the results,and writes it to txt file 
         
         # need to handle this differently for this case 
-        if len(self.ulg_err) > 0:
-            self.processed_results_list.append({"key": "ULOG WARN: Vehicle motion state", "value": self.ulg_err[0]})
+        if len(ulg_err) > 0:
+            self.processed_results_list.append({"key": "ULOG WARN: Vehicle motion state", "value": ulg_err[0]})
 
         # Sort the results based on the defined order
         sorted_results = sorted(
@@ -315,15 +318,16 @@ class ProcessUlogData(threading.Thread):
         self.display_key_map = self._load_firmware_db()
         batch_log_file_results = []
         for file in self.ulog_files:
+            ulg_err = []
             self.ulog_file_object = ULog(file.stream)
             self.ulog_filename = file.filename.split('/')[-1].split('.')[0]
             print("processing file:", self.ulog_filename)
 
             ulog_config = LoadConfig(ulog_file_object=self.ulog_file_object, ulog_file_name=self.ulog_filename)        
-            ulg_err = self._validate_ulg(ulog_config)
-
-            if len(self.ulg_err) > 0:
-                return [{"key": "ULOG ERR: Invalid log", "value": self.ulg_err[0]}]
+            err_details = self._validate_ulg(ulog_config)
+            
+            if err_details and "Invalid FW" in err_details["value"].keys():
+                return [{"key": "ULOG ERR: Invalid log", "value": err_details}]
 
             base_log_parser_module = BaseLogParserModule(
                 ulog_config=ulog_config, 
@@ -340,8 +344,8 @@ class ProcessUlogData(threading.Thread):
 
             ulg_err = self._validate_vehicle_motion_state(base_log_parser_module)
             
-            # checking to see if there are any critical messages 
-            if ulg_err=="No motion timestamps detected":  
+            # checking to see if there are any critical messages
+            if ulg_err and "No motion ts" in ulg_err["value"].keys():  
                 return [{"key": "BAD ULOG",
                         "value": {
                             "status": False,
@@ -353,20 +357,10 @@ class ProcessUlogData(threading.Thread):
             ulg_dict={}
             ulg_dict["filename"] = self.ulog_filename
             ulg_dict["result"] = base_log_parser_module.log_output
+            ulg_dict["error"] = ulg_err
             batch_log_file_results.append(ulg_dict)
 
-        self._log_ulg_parsing_results(base_log_parser_module, batch_log_file_results)
-        # adding vehicle motion state errors, towards end of the UX, to keep it in consistent position
-        if len(self.ulg_err) > 0:
-            self.processed_results_list.append({"key": "ULOG WARN: Vehicle motion state", "value": self.ulg_err[0]})
-
-        # Sort the results based on the defined order
-        sorted_results = sorted(
-            self.processed_results_list,
-            key=lambda x: self._get_sort_index(x['key'])
-        )
-        
-        return batch_log_file_results
+        self._log_ulg_parsing_results(base_log_parser_module, batch_ulg_results=batch_log_file_results)
 
     def get_results(self):
         

@@ -14,8 +14,8 @@ disp_vehicle_motion_ts_state: ULOG WARN - Vehicle Motion State
 
 # SUB TABS - shows up when you click on the main tab 
 # gps
-disp_gps_satellites_used : Satellite count 
-disp_gps_eph: Horizontal accuracy
+disp_gps_satellites_used : GPS Satellite count 
+disp_gps_eph: GPS Horizontal accuracy
 disp_gps_jamming_indicator: GPS jamming
 disp_gps_fix: GPS Fix Err
 # battery
