@@ -64,6 +64,8 @@ yaw_tracking_err: &yaw_tracking_err [5.0]
 fusedgps_tracking_err: &fusedgps_tracking_err [60.0] # in meters
 rate_tracking_err: &rate_tracking_err [20.0] # in %
 
+innov_std_deviation_err: &innov_std_deviation_err [1.0]
+
 # Known error messages
 known_error_messages: &known_error_messages ["com.auterion.video2ros.add-file"]
 
