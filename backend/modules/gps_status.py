@@ -1,15 +1,16 @@
 class GpsStatus:
     def __init__(self, base_module_class):
         self.ulog_config = base_module_class.ulog_config
+        self.is_blue = base_module_class.is_blue
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
         
         self.gps_data_dict = base_module_class.ulog_dict["vehicle_gps_position"]
         self.vehicle_land_detected_ts = base_module_class.ulog_dict["vehicle_land_detected"]
-        
+
         self.gps_status_dict = {}
         self.log_output=base_module_class.log_output
-
+    
     def _check_satcount(self, gps_notlanded_indexes): 
         # sat count must be > 20 all the time 
         satcount_listdict = []
@@ -69,30 +70,35 @@ class GpsStatus:
         return gps_notlanded_indexes
     
     def process_data(self): 
-        gps_status_dict={}
-        # get closest timestamps from gps data when the vehicle is not landed  
-        gps_notlanded_indexes = self._get_gps_notlanded_indexes()
-        
-        # check the values 
-        gps_satellites_used_listdict = self._check_satcount(gps_notlanded_indexes)
-        gps_eph_listdict = self._check_hor_acc(gps_notlanded_indexes)
-        gps_jamming_indicator_listdict = self._check_jamming(gps_notlanded_indexes)
-        gps_fix_err_listdict = self._check_gps_fix(gps_notlanded_indexes)
+        if (self.ulog_config.drone_type == "astro" and self.is_blue): 
+            pass
+        else: 
+            gps_status_dict={}
+            
 
-        log_fault_data={}
-        log_fault_data["log_gps_satellites_used"]=gps_satellites_used_listdict
-        log_fault_data["log_gps_eph"]=gps_eph_listdict
-        log_fault_data["log_gps_jamming_indicator"]=gps_jamming_indicator_listdict
-        log_fault_data["log_gps_fix"]=gps_fix_err_listdict
-        self.log_output.append(log_fault_data)
-        # process results to display on UIAUTOS
-        gps_status_dict = {}        
-        gps_status_dict = self.process_log_review_result.display_to_ui(gps_satellites_used_listdict, "disp_gps_satellites_used", gps_status_dict)
-        gps_status_dict = self.process_log_review_result.display_to_ui(gps_eph_listdict, "disp_gps_eph", gps_status_dict)
-        gps_status_dict = self.process_log_review_result.display_to_ui(gps_jamming_indicator_listdict, "disp_gps_jamming_indicator", gps_status_dict)
-        gps_status_dict = self.process_log_review_result.display_to_ui(gps_fix_err_listdict, "disp_gps_fix", gps_status_dict)
-        gps_status_dict["status"] = len(gps_satellites_used_listdict) == 0 and len(gps_eph_listdict) == 0 \
-            and len(gps_jamming_indicator_listdict) == 0 and len(gps_fix_err_listdict) == 0
+            # get closest timestamps from gps data when the vehicle is not landed  
+            gps_notlanded_indexes = self._get_gps_notlanded_indexes()
+            
+            # check the values 
+            gps_satellites_used_listdict = self._check_satcount(gps_notlanded_indexes)
+            gps_eph_listdict = self._check_hor_acc(gps_notlanded_indexes)
+            gps_jamming_indicator_listdict = self._check_jamming(gps_notlanded_indexes)
+            gps_fix_err_listdict = self._check_gps_fix(gps_notlanded_indexes)
 
-        if gps_status_dict: 
-            return gps_status_dict
+            log_fault_data={}
+            log_fault_data["log_gps_satellites_used"]=gps_satellites_used_listdict
+            log_fault_data["log_gps_eph"]=gps_eph_listdict
+            log_fault_data["log_gps_jamming_indicator"]=gps_jamming_indicator_listdict
+            log_fault_data["log_gps_fix"]=gps_fix_err_listdict
+            self.log_output.append(log_fault_data)
+            # process results to display on UIAUTOS
+            gps_status_dict = {}        
+            gps_status_dict = self.process_log_review_result.display_to_ui(gps_satellites_used_listdict, "disp_gps_satellites_used", gps_status_dict)
+            gps_status_dict = self.process_log_review_result.display_to_ui(gps_eph_listdict, "disp_gps_eph", gps_status_dict)
+            gps_status_dict = self.process_log_review_result.display_to_ui(gps_jamming_indicator_listdict, "disp_gps_jamming_indicator", gps_status_dict)
+            gps_status_dict = self.process_log_review_result.display_to_ui(gps_fix_err_listdict, "disp_gps_fix", gps_status_dict)
+            gps_status_dict["status"] = len(gps_satellites_used_listdict) == 0 and len(gps_eph_listdict) == 0 \
+                and len(gps_jamming_indicator_listdict) == 0 and len(gps_fix_err_listdict) == 0
+
+            if gps_status_dict: 
+                return gps_status_dict

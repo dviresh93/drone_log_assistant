@@ -8,6 +8,7 @@ class LogUlgParsingResults:
         self.log_output = base_module_class.log_output
         self.drone_type = base_module_class.ulog_config.drone_type
         self.fw_version = base_module_class.ulog_config.fw_version
+        self.is_blue = base_module_class.is_blue
         self.ui_display_keys = self._get_ui_display_keys()
         self.processing_mode = base_module_class.processing_mode
 
@@ -63,14 +64,19 @@ class LogUlgParsingResults:
     def _format_output_single(self, ulg_result_dict):
         """Format the data structure for output"""
         output = ""
-        output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} | FW: {self.fw_version}\n\n"
-
+        
+        if self.is_blue: 
+            output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Blue | FW: {self.fw_version}\n\n"
+        else:
+            output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Black | FW: {self.fw_version}\n\n"
+        
         ulg_result = ulg_result_dict['result'][0]
-        ulg_err = ulg_result_dict['error'][0]
-
-        for key, value in ulg_err["value"].items(): 
-            output += f"-> {value}\n"
-        output += "\n"
+        
+        if "error" in ulg_result_dict.keys():
+            
+            for key, value in ulg_result_dict["error"][0]["value"].items(): 
+                output += f"-> {value}\n"
+            output += "\n"
 
         for key, value in ulg_result.items():
             output += f"{str(self.ui_display_keys.get(key))}:\n"
@@ -109,15 +115,18 @@ class LogUlgParsingResults:
         output = ""
         
         # Add log file name
-        output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} | FW: {self.fw_version}\n\n"
+        if self.is_blue: 
+            output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Blue | FW: {self.fw_version}\n\n"
+        else:
+            output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Black | FW: {self.fw_version}\n\n"        
         
         # Process results
         ulg_result = ulg_result_dict['result']
-        ulg_err = ulg_result_dict['error']
-
-        for key, value in ulg_err["value"].items(): 
-            output += f"-> {value}\n"
-        output += "\n"
+        
+        if "error" in ulg_result_dict.keys() and ulg_result_dict["error"] :   
+            for key, value in ulg_result_dict["error"]["value"].items(): 
+                output += f"-> {value}\n"
+            output += "\n"
 
         for data in ulg_result:
             if isinstance(data, dict):
@@ -171,7 +180,6 @@ class LogUlgParsingResults:
         current_datetime = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
         file_name = directory + self.drone_type + "_" + current_datetime + ".txt"
 
-        print(ulg_result_dict['filename'], ulg_result_dict['error'])
         with open(file_name, 'a') as file:
             file.write("="*50 + "\n\n")    
             formatted_output = self._format_output_single(ulg_result_dict)

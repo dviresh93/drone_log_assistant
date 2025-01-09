@@ -4,6 +4,7 @@ class EKFInnovationsStatus:
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
+        self.is_blue = base_module_class.is_blue
         self.log_output=base_module_class.log_output
         self.hover_ts = base_module_class.hover_ts
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
@@ -258,13 +259,15 @@ class EKFInnovationsStatus:
         return ekf_innovations_status_dict
 
     def process_data(self): 
-        ekf_innovations_status_dict={}
-        if self.hover_ts is not None:
+        if self.hover_ts is None or \
+            (self.ulog_config.drone_type == "astro" and self.is_blue):
+            pass
+        else: 
             ekf_innovations_status_dict={}
             if self.ulog_config.drone_type=="altax":
                 ekf_innovations_status_dict = self._process_innov_data_altax()
             elif self.ulog_config.drone_type=="astro":
                 ekf_innovations_status_dict = self._process_innov_data_astro()
         
-        if ekf_innovations_status_dict: 
-            return ekf_innovations_status_dict
+            if ekf_innovations_status_dict: 
+                return ekf_innovations_status_dict

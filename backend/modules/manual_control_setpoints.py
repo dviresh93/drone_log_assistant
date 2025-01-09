@@ -3,6 +3,7 @@ class ManualControlSetpoint:
         self.hover_ts = base_module_class.hover_ts
         self.in_motion_ts = base_module_class.vehicle_motion_ts
         self.ulog_config = base_module_class.ulog_config
+        self.is_blue = base_module_class.is_blue
         self.manual_control_setpoint_dict = base_module_class.ulog_dict["manual_control_setpoint"]
         self.vehicle_status = base_module_class.ulog_dict["vehicle_status"]
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance  
@@ -97,7 +98,10 @@ class ManualControlSetpoint:
     
     def process_data(self):
 
-        if self.hover_ts is not None: 
+        if self.hover_ts is None or \
+            (self.ulog_config.drone_type == "astro" and self.is_blue): 
+            pass 
+        else: 
             manual_control_status_dict={}
             
             # manual_control_setpoint_hover_listdict, manual_control_setpoint_motion_listdict, manual_control_interval_check_listdict = self.manual_control_present()

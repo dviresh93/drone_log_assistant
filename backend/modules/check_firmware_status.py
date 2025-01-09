@@ -5,14 +5,14 @@ class FirmwareInfo:
     
     def _check_fw(self):  
         fw_info_listdict = []  
-        display_dronetype_fw_versio = str(self.ulog_config.fw_version)+" , "+str(self.ulog_config.drone_type)
+        display_dronetype_fw_version = str(self.ulog_config.fw_version)+" , "+str(self.ulog_config.drone_type)
         if self.ulog_config.fw_version not in self.ulog_config.get_threshold("fw_version"): 
             fw_info_dict = {}
-            fw_info_dict[99999999]= display_dronetype_fw_versio
+            fw_info_dict[99999999]= display_dronetype_fw_version
             fw_info_listdict.append(fw_info_dict)
             return False, fw_info_listdict
         else: 
-            return True, display_dronetype_fw_versio
+            return True, display_dronetype_fw_version
     
     def process_data(self):
         fw_dict = {}

@@ -3,6 +3,7 @@ class BatteryStatus():
         self.bat0_dict = base_module_class.ulog_dict["battery_status_0"]
         self.bat1_dict = base_module_class.ulog_dict["battery_status_0"]
         self.system_power = base_module_class.ulog_dict["system_power"]
+        self.is_blue = base_module_class.is_blue
         self.hover_ts = base_module_class.hover_ts
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_land_detected_dict = base_module_class.ulog_dict["vehicle_land_detected"]
@@ -120,7 +121,10 @@ class BatteryStatus():
 
     def process_data(self):
         bat_status_dict={}
-        if self.hover_ts is not None:
+        if self.hover_ts is None or \
+            (self.ulog_config.drone_type == "astro" and self.is_blue):
+            pass
+        else: 
             bat0_voltage_check_listdict, bat1_voltage_check_listdict = self._check_voltage(self.bat0_dict,self.bat1_dict)
             bat0_current_check_listdict, bat1_current_check_listdict = self._check_current(self.bat0_dict,self.bat1_dict)
             bat0_current_at_hover_check_listdict, bat1_current_at_hover_check_listdict = self._check_current_at_hover(self.bat0_dict,self.bat1_dict)

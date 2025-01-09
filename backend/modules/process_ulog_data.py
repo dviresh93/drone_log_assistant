@@ -200,7 +200,7 @@ class ProcessUlogData(threading.Thread):
     def _validate_ulg(self, ulog_config):
         err_details = {}
         if ulog_config.drone_type is None:
-            err_details["Invalid FW"] = "Please check if drone is on acceptable firmware"
+            error_details["Invalid FW"] = "Please check if drone is on acceptable firmware"
             err_details = {
                 "status": False,
                 "value_status": False,
@@ -211,6 +211,14 @@ class ProcessUlogData(threading.Thread):
     def _validate_vehicle_motion_state(self, base_log_parser_module):
         error_details = {}
         err_dict={}
+        if (base_log_parser_module.ulog_config.drone_type == "astro" and base_log_parser_module.is_blue):
+            error_details["No vehicle pos data"] = "vehicle_local_position topic not present"
+            err_dict = {
+                "status": False,
+            "value_status": False,
+                "value": error_details
+            }
+            return err_dict
         if base_log_parser_module.hover_ts is None:
             error_details["Hover Status"] = "No hover sections present in the log"
 
@@ -235,26 +243,35 @@ class ProcessUlogData(threading.Thread):
         return err_dict
 
     def _update_base_class_with_vehicle_motion_ts(self, base_log_parser_module):
-        vehicle_motion_state_instance = GetVehicleMotionStateTS(
-            vehicle_local_position=base_log_parser_module.ulog_dict['vehicle_local_position'],
-            vehicle_land_detected=base_log_parser_module.ulog_dict["vehicle_land_detected"],
-            manual_control_setpoint=base_log_parser_module.ulog_dict['manual_control_setpoint'],
-            ulog_config=base_log_parser_module.ulog_config
-        )
-        hover_ts, vehicle_motion_ts, fastforward_ts, vehicle_not_landed_indexes = vehicle_motion_state_instance.get_motion_ts()
-        
-        if len(hover_ts) > base_log_parser_module.ulog_config.get_threshold("vehicle_motion_hover_count_min"):  
-            base_log_parser_module.hover_ts = hover_ts
-        if len(fastforward_ts) > base_log_parser_module.ulog_config.get_threshold("vehicle_motion_fastforward_count_min"):  
-            base_log_parser_module.fastforward_ts = fastforward_ts
-        if len(vehicle_motion_ts) > base_log_parser_module.ulog_config.get_threshold("vehicle_inmotion_count_min"):  
-            base_log_parser_module.vehicle_motion_ts = vehicle_motion_ts
-        base_log_parser_module.vehicle_not_landed_indexes = vehicle_not_landed_indexes
+        if (base_log_parser_module.ulog_config.drone_type == "astro" and base_log_parser_module.is_blue):
+            return base_log_parser_module
+        else: 
+            vehicle_motion_state_instance = GetVehicleMotionStateTS(
+                vehicle_local_position=base_log_parser_module.ulog_dict['vehicle_local_position'],
+                vehicle_land_detected=base_log_parser_module.ulog_dict["vehicle_land_detected"],
+                manual_control_setpoint=base_log_parser_module.ulog_dict['manual_control_setpoint'],
+                ulog_config=base_log_parser_module.ulog_config
+            )
+            hover_ts, vehicle_motion_ts, fastforward_ts, vehicle_not_landed_indexes = vehicle_motion_state_instance.get_motion_ts()
+            
+            if len(hover_ts) > base_log_parser_module.ulog_config.get_threshold("vehicle_motion_hover_count_min"):  
+                base_log_parser_module.hover_ts = hover_ts
+            if len(fastforward_ts) > base_log_parser_module.ulog_config.get_threshold("vehicle_motion_fastforward_count_min"):  
+                base_log_parser_module.fastforward_ts = fastforward_ts
+            if len(vehicle_motion_ts) > base_log_parser_module.ulog_config.get_threshold("vehicle_inmotion_count_min"):  
+                base_log_parser_module.vehicle_motion_ts = vehicle_motion_ts
+            base_log_parser_module.vehicle_not_landed_indexes = vehicle_not_landed_indexes
 
-        return base_log_parser_module
-        
+            return base_log_parser_module
+    
+    def _is_blue_variant(self, ulog_config): 
+        blue_autostart_values = [4512, 1002014]
+        if ulog_config.params_from_ulog["SYS_AUTOSTART"] in blue_autostart_values: 
+            return True
+        else:
+            return False
+
     def _process_single_ulog_file(self):
-        ulg_err = []
         customer_log_file = self.ulog_files[0]
         
         self.ulog_file_object = ULog(customer_log_file.stream)
@@ -268,44 +285,49 @@ class ProcessUlogData(threading.Thread):
 
         if err_details and "Invalid FW" in err_details["value"].keys():
             return [{"key": "ULOG ERR: Invalid log", "value": err_details}]
-
+        
         base_log_parser_module = BaseLogParserModule(
             ulog_config=ulog_config, 
             ulog_object=self.ulog_file_object, 
             ulog_filename=self.ulog_filename,
             ulog_dict=self._ulog_to_dict(self.ulog_file_object, ulog_config.drone_type),
+            is_blue = self._is_blue_variant(ulog_config),
             processing_mode=self.processing_mode,
             hover_ts=None, 
             fastforward_ts=None,
             vehicle_motion_ts=None
+            
         )
+
 
         base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
 
         err_details = self._validate_vehicle_motion_state(base_log_parser_module)
         
         # checking to see if there are any critical messages 
-        if "No motion ts" in err_details["value"].keys():  
+        if err_details and "No motion ts" in err_details["value"].keys():  
             return [{"key": "BAD ULOG",
                     "value": {
                         "status": False,
                         "value_status": False,
                         "value": {"Error": "No vehicle motion detected"}
                     }}]
-        else: ulg_err.append(err_details)
+        
 
         self._process_ulog_and_get_results(base_log_parser_module)
 
         ulg_err_dict={}
         ulg_err_dict["filename"] = self.ulog_filename
         ulg_err_dict["result"] = base_log_parser_module.log_output
-        ulg_err_dict["error"] = ulg_err
+        if err_details: 
+            ulg_err_dict["error"] = [err_details]
 
         self._log_ulg_parsing_results(base_log_parser_module, ulg_err_dict=ulg_err_dict) # processes all the results,and writes it to txt file 
         
         # need to handle this differently for this case 
-        if len(ulg_err) > 0:
-            self.processed_results_list.append({"key": "ULOG WARN: Vehicle motion state", "value": ulg_err[0]})
+        
+        if 'error' in ulg_err_dict.keys():
+            self.processed_results_list.append({"key": "ULOG WARN: Vehicle motion state", "value": ulg_err_dict["error"][0]})
 
         # Sort the results based on the defined order
         sorted_results = sorted(
@@ -334,6 +356,7 @@ class ProcessUlogData(threading.Thread):
                 ulog_config=ulog_config, 
                 ulog_object=self.ulog_file_object, 
                 ulog_filename=self.ulog_filename,
+                is_blue = self._is_blue_variant(ulog_config),
                 ulog_dict=self._ulog_to_dict(self.ulog_file_object, ulog_config.drone_type),
                 processing_mode=self.processing_mode,
                 hover_ts=None, 
@@ -343,10 +366,10 @@ class ProcessUlogData(threading.Thread):
 
             base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
 
-            ulg_err = self._validate_vehicle_motion_state(base_log_parser_module)
-            
+            err_details = self._validate_vehicle_motion_state(base_log_parser_module)
+    
             # checking to see if there are any critical messages
-            if ulg_err and "No motion ts" in ulg_err["value"].keys():  
+            if err_details and "No motion ts" in err_details["value"].keys():  
                 return [{"key": "BAD ULOG",
                         "value": {
                             "status": False,
@@ -358,7 +381,7 @@ class ProcessUlogData(threading.Thread):
             ulg_dict={}
             ulg_dict["filename"] = self.ulog_filename
             ulg_dict["result"] = base_log_parser_module.log_output
-            ulg_dict["error"] = ulg_err
+            ulg_dict["error"] = err_details
             batch_log_file_results.append(ulg_dict)
 
         self._log_ulg_parsing_results(base_log_parser_module, batch_ulg_results=batch_log_file_results)

@@ -6,6 +6,7 @@ class PosVelAltEstimateStatus():
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
+        self.is_blue = base_module_class.is_blue
         self.log_output=base_module_class.log_output
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
         self.hover_ts = base_module_class.hover_ts
@@ -323,24 +324,31 @@ class PosVelAltEstimateStatus():
         return posvelalt_estimate_status_dict
 
     def process_data(self): 
-        log_fault_data={}
-        posvelalt_estimate_status_dict={}
-        if len(self.vehicle_not_landed_indexes) > 10: 
-            self.vehicle_local_position = self.base_module_class.ulog_dict["vehicle_local_position"]
-            self.vehicle_local_position_setpoint = self.base_module_class.ulog_dict["vehicle_local_position_setpoint"]
+        if self.hover_ts is None or \
+            (self.ulog_config.drone_type == "astro" and self.is_blue):
+            pass
+        else:
+            log_fault_data={}
+            posvelalt_estimate_status_dict={}  
 
-            self.vehicle_global_position = self.base_module_class.ulog_dict["vehicle_global_position"] 
-            self.vehicle_gps_position = self.base_module_class.ulog_dict["vehicle_gps_position"]
-            self.vehicle_air_data = self.base_module_class.ulog_dict["vehicle_air_data"]
+            if len(self.vehicle_not_landed_indexes) > 10: 
+                self.vehicle_local_position = self.base_module_class.ulog_dict["vehicle_local_position"]
+                self.vehicle_local_position_setpoint = self.base_module_class.ulog_dict["vehicle_local_position_setpoint"]
 
-            self.vehicle_attitude = self.base_module_class.ulog_dict["vehicle_attitude"]
-            self.vehicle_attitude_setpoint = self.base_module_class.ulog_dict["vehicle_attitude_setpoint"]
-        if self.hover_ts is not None:
-            timestamps = self.hover_ts + self.vehicle_motion_ts
-            posvelalt_estimate_status_dict = self._process_data_with_hover_ts()
-        elif self.vehicle_motion_ts is not None: 
-            posvelalt_estimate_status_dict = self._process_data_with_no_hover_ts()
-        
-        if posvelalt_estimate_status_dict:
-            return posvelalt_estimate_status_dict
+                self.vehicle_global_position = self.base_module_class.ulog_dict["vehicle_global_position"] 
+                self.vehicle_gps_position = self.base_module_class.ulog_dict["vehicle_gps_position"]
+                self.vehicle_air_data = self.base_module_class.ulog_dict["vehicle_air_data"]
+
+                self.vehicle_attitude = self.base_module_class.ulog_dict["vehicle_attitude"]
+                self.vehicle_attitude_setpoint = self.base_module_class.ulog_dict["vehicle_attitude_setpoint"]
+            if self.hover_ts is not None:
+                timestamps = self.hover_ts + self.vehicle_motion_ts
+                posvelalt_estimate_status_dict = self._process_data_with_hover_ts()
+            elif self.vehicle_motion_ts is not None or \
+                (self.ulog_config.drone_type == "astro" and self.is_blue):
+    
+                posvelalt_estimate_status_dict = self._process_data_with_no_hover_ts()
+            
+            if posvelalt_estimate_status_dict:
+                return posvelalt_estimate_status_dict
             
