@@ -320,30 +320,191 @@ tr:hover td {
 ::-webkit-scrollbar-thumb:hover {
   background: #4a4a4a;
 }
+/* Keep all the existing styles up to the timestamps section */
+/* ... previous styles ... */
 
-/* Responsive Design */
-@media (max-width: 768px) {
-  .top-section {
-    padding: 12px;
-    flex-wrap: wrap;
-    height: auto;
+/* Keep all the existing styles up to the timestamps section */
+/* ... previous styles ... */
+
+/* Timestamps Styling */
+.timestamps-container {
+  position: fixed;
+  top: 72px;
+  right: 24px;
+  width: 300px;
+  max-height: calc(100vh - 100px);
+  background-color: #242424;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  z-index: 99;
+  overflow: hidden;
+  transition: transform 0.3s ease;
+}
+
+.timestamps-container.collapsed {
+  transform: translateX(calc(100% - 40px));
+}
+
+.timestamps-container.collapsed:hover {
+  transform: translateX(calc(100% - 48px));
+}
+
+.timestamps-section {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.timestamps-header {
+  padding: 12px 16px;
+  background-color: #2d2d2d;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.timestamps-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #f8f9fa;
+}
+
+.timestamps-toggle {
+  background: none;
+  border: none;
+  color: #f8f9fa;
+  cursor: pointer;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  position: relative;
+  margin-right: -8px;
+  z-index: 2;
+}
+
+.timestamps-toggle:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.timestamps-toggle::before {
+  content: '';
+  border: solid #f8f9fa;
+  border-width: 0 2px 2px 0;
+  display: inline-block;
+  padding: 3px;
+  transform: rotate(135deg);
+  transition: transform 0.3s ease;
+}
+
+.timestamps-container.collapsed .timestamps-toggle::before {
+  transform: rotate(-45deg);
+}
+
+.timestamps-content {
+  padding: 12px;
+  overflow-y: auto;
+  max-height: 400px;
+}
+
+.timestamp-category {
+  margin-bottom: 16px;
+  background-color: #2d2d2d;
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.timestamp-category:last-child {
+  margin-bottom: 0;
+}
+
+.category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.category-label {
+  font-weight: 500;
+  color: #f8f9fa;
+}
+
+.interval-count {
+  font-size: 0.85rem;
+  color: #a0a0a0;
+}
+
+.interval-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.timestamp-interval {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background-color: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.interval-number {
+  color: #a0a0a0;
+  min-width: 24px;
+}
+
+.interval-time {
+  color: #f8f9fa;
+}
+
+.interval-duration {
+  color: #90caf9;
+  margin-left: auto;
+  font-family: monospace;
+}
+
+/* Update main content margin */
+.main-content {
+  margin-right: 324px;
+  transition: margin-right 0.3s ease;
+}
+
+.main-content.timestamps-collapsed {
+  margin-right: 56px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1200px) {
+  .timestamps-container {
+    position: static;
+    width: 100%;
+    max-height: none;
+    margin: 12px 0;
+    transform: none;
   }
 
-  .sidebar {
-    position: fixed;
-    height: calc(100vh - 60px);
-    z-index: 90;
-  }
-  
-  .content {
-    margin-left: 60px;
-  }
-  
-  .sidebar.closed + .content {
-    margin-left: 0;
+  .timestamps-container.collapsed {
+    transform: translateY(-100%);
+    margin: 0;
   }
 
-  .filename-display {
-    max-width: 200px;
+  .main-content {
+    margin-right: 0;
+  }
+
+  .timestamps-content {
+    max-height: 300px;
   }
 }

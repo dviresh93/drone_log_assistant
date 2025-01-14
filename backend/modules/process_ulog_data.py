@@ -270,6 +270,40 @@ class ProcessUlogData(threading.Thread):
             return True
         else:
             return False
+    
+    def _get_ts_windows(self, base_log_parser_module, motion_type):
+        timestamps = []
+        diff_thr = 3
+
+        start_idx = 0
+        end_idx = 0
+        interval = []
+        
+        if motion_type == "hover": 
+            timestamps = base_log_parser_module.hover_ts
+        elif motion_type == "movement":
+            timestamps = base_log_parser_module.vehicle_motion_ts
+        elif motion_type == "fastforward":
+            timestamps = base_log_parser_module.fastforward_ts
+            
+        if timestamps is not None and len(timestamps) < 2: 
+                return "only 1 hover ts"
+
+        # using sliding window approach to get all the timestamps
+        while(end_idx < len(timestamps)-1):
+            ts_interval = []
+            ts_interval.append(round(timestamps[start_idx], 2))
+
+            diff = 0
+            while diff < diff_thr and end_idx < len(timestamps)-1: 
+                end_idx += 1
+                diff = timestamps[end_idx] - timestamps[end_idx-1]
+                
+            ts_interval.append(round(timestamps[end_idx-1], 2))
+            start_idx = end_idx
+            interval.append(ts_interval)
+            
+        return interval
 
     def _process_single_ulog_file(self):
         customer_log_file = self.ulog_files[0]
@@ -322,6 +356,23 @@ class ProcessUlogData(threading.Thread):
         if err_details: 
             ulg_err_dict["error"] = [err_details]
 
+        hover_ts_window = self._get_ts_windows(base_log_parser_module, "hover")
+        print("hover ts_window", hover_ts_window)
+        movement_ts_window = self._get_ts_windows(base_log_parser_module, "movement")
+        print("motion ts_window", movement_ts_window)
+        fastforward_ts_window = self._get_ts_windows(base_log_parser_module, "fastforward")
+        print("fastforward ts_window", fastforward_ts_window)
+
+        # Include timestamps in the results
+        self.processed_results_list.append({
+            "key": "Timestamps",
+            "value": {
+                "hover": hover_ts_window,
+                "movement": movement_ts_window,
+                "fastforward": fastforward_ts_window
+            }
+        })
+        
         self._log_ulg_parsing_results(base_log_parser_module, ulg_err_dict=ulg_err_dict) # processes all the results,and writes it to txt file 
         
         # need to handle this differently for this case 

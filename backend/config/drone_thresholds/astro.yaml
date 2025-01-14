@@ -4,7 +4,7 @@ fw_version: &fw_version ["v1.4.6", "v1.5.18", "v1.6.14", "v1.7.2", "v1.9.0"]
 # Flight velocity thresholds
 fastfwd_flight_vel: &fastfwd_flight_vel [-10, 10]
 hover_flight_vel: &hover_flight_vel [-0.2, 0.2]
-hover_flight_min_alt: &hover_flight_min_alt [-2]
+hover_flight_min_alt: &hover_flight_min_alt [2]
 
 # minimum required timestamp cout required for processing
 vehicle_motion_hover_count_min: &hover_ts_sample_count 10 

@@ -34,11 +34,10 @@ class GetVehicleMotionStateTS:
         fastfwd_vel_min, fastfwd_vel_max = self.ulog_config.get_threshold("fastfwd_flight_vel")
 
         # Create boolean masks for velocity and altitude conditions
-        hover_vx_mask = (hover_vel_min <= self.vehicle_local_position['vx']) & (self.vehicle_local_position['vx'] <= hover_vel_max) 
-        hover_vy_mask = (hover_vel_min <= self.vehicle_local_position['vy']) & (self.vehicle_local_position['vy'] <= hover_vel_max)
-        hover_vz_mask = (hover_vel_min <= self.vehicle_local_position['vz']) & (self.vehicle_local_position['vz'] <= hover_vel_max)
+        hover_vx_mask = (self.vehicle_local_position['vx'] >= hover_vel_min) & (self.vehicle_local_position['vx'] <= hover_vel_max) 
+        hover_vy_mask = (self.vehicle_local_position['vy'] >= hover_vel_min) & (self.vehicle_local_position['vy'] <= hover_vel_max)
+        hover_vz_mask = (self.vehicle_local_position['vz'] >= hover_vel_min) & (self.vehicle_local_position['vz'] <= hover_vel_max)
         hover_z_mask = np.abs(self.vehicle_local_position['z']) > hover_alt_max  # because z is -ve
-        
         # Motion mask checks if velocity is outside hover range
         motion_vx_mask = (self.vehicle_local_position['vx'] < hover_vel_min) | (self.vehicle_local_position['vx'] > hover_vel_max)
         motion_vy_mask = (self.vehicle_local_position['vy'] < hover_vel_min) | (self.vehicle_local_position['vy'] > hover_vel_max)
@@ -58,15 +57,14 @@ class GetVehicleMotionStateTS:
 
         # Apply masks to get timestamps
         hover_indexes = np.array(vehicle_not_landed_indexes)[hover_mask[vehicle_not_landed_indexes]]
-        zero_vel_ts = self.vehicle_local_position['timestamp'][hover_indexes] / 1_000_000.0
-
+        hover_ts = self.vehicle_local_position['timestamp'][hover_indexes] / 1_000_000.0
         motion_indexes = np.array(vehicle_not_landed_indexes)[motion_mask[vehicle_not_landed_indexes]]
         non_zero_vel_ts = self.vehicle_local_position['timestamp'][motion_indexes] / 1_000_000.0 
 
         fastforward_motion_indexes = np.array(vehicle_not_landed_indexes)[fastforward_motion_mask[vehicle_not_landed_indexes]]
         fastforward_non_zero_vel_ts = self.vehicle_local_position['timestamp'][fastforward_motion_indexes] / 1_000_000.0 
-
-        return (zero_vel_ts.tolist(), 
+        
+        return (hover_ts.tolist(), 
                 non_zero_vel_ts.tolist(), 
                 fastforward_non_zero_vel_ts.tolist(), 
                 vehicle_not_landed_indexes.tolist())

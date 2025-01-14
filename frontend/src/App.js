@@ -3,6 +3,30 @@ import './App.css';
 import KeyValueTable from './components/KeyValueTable';
 import Loader from './components/Loader';
 
+// Helper functions
+const formatInterval = (interval) => {
+  if (!Array.isArray(interval)) return 'Invalid interval';
+  const [start, end] = interval;
+  return `${start.toFixed(2)}s → ${end.toFixed(2)}s`;
+};
+
+const formatIntervalList = (intervals) => {
+  if (!Array.isArray(intervals) || intervals.length === 0) return 'No data';
+  return intervals.map((interval, index) => (
+    <div key={index} className="timestamp-interval">
+      <span className="interval-number">{index + 1}.</span>
+      <span className="interval-time">{formatInterval(interval)}</span>
+      <span className="interval-duration">
+        ({(interval[1] - interval[0]).toFixed(2)}s)
+      </span>
+    </div>
+  ));
+};
+
+
+
+
+
 function App() {
   const [results, setResults] = useState([]);
   const [selectedContentKey, setSelectedContentKey] = useState(null);
@@ -11,6 +35,8 @@ function App() {
   const [isFileUploaded, setIsFileUploaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isBatchMode, setIsBatchMode] = useState(false);
+  const [isTimestampsCollapsed, setIsTimestampsCollapsed] = useState(false);
+  const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
 
   const handleFileUpload = async (event) => {
     if (!event.target.files || event.target.files.length === 0) return;
@@ -20,7 +46,6 @@ function App() {
   
     try {
       if (isBatchMode) {
-        // Get all files from the directory
         const files = Array.from(event.target.files).filter(file => 
           file.name.toLowerCase().endsWith('.ulg')
         );
@@ -31,9 +56,8 @@ function App() {
           return;
         }
   
-        // Important: Append each file with the same field name
         files.forEach((file) => {
-          formData.append('customerLog', file);  // Use the same key for all files
+          formData.append('customerLog', file);
         });
         
         setFileName(`${files.length} files selected`);
@@ -43,8 +67,6 @@ function App() {
         formData.append('customerLog', file);
       }
   
-      console.log('Files being sent:', formData.getAll('customerLog'));  // Debug log
-  
       const response = await fetch('/upload', {
         method: 'POST',
         body: formData,
@@ -53,7 +75,6 @@ function App() {
       if (!response.ok) throw new Error('Network response was not ok.');
   
       const data = await response.json();
-      console.log('Response data:', data);  // Debug log
       setResults(data);
       setIsFileUploaded(true);
       setSelectedContentKey(null);
@@ -128,7 +149,6 @@ function App() {
     }
   };
 
-
   const handleDownloadBatchLog = async () => {
     try {
       const response = await fetch('/download_batch_log');
@@ -147,7 +167,7 @@ function App() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = filename; // Use the filename from the response
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -164,10 +184,11 @@ function App() {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
-  // Filter out items with value === None
-  const filteredResults = results.filter(item => item.value !== null);
+  const filteredResults = results.filter(item => 
+    item.value !== null && 
+    item.key !== "Timestamps"
+  );
 
-  // Get firmware version from results
   const getFirmwareVersion = () => {
     const fwItem = filteredResults.find(item => 
       item.key === 'Validate FW version' && 
@@ -176,11 +197,57 @@ function App() {
     );
     
     if (fwItem) {
-      // Get the first key from the value object which should be our version
       const version = Object.keys(fwItem.value.value)[0];
       return version;
     }
     return null;
+  };
+
+  const renderTimestamps = (timestamps) => {
+    return (
+      <div className="timestamps-section">
+        <div className="timestamps-header">
+          <h3>Time Intervals</h3>
+        </div>
+        <div className="timestamps-content">
+          <div className="timestamp-category">
+            <div className="category-header">
+              <span className="category-label">Hover</span>
+              <span className="interval-count">
+                {Array.isArray(timestamps.hover) ? timestamps.hover.length : 0} intervals
+              </span>
+            </div>
+            <div className="interval-list">
+              {formatIntervalList(timestamps.hover)}
+            </div>
+          </div>
+          
+          <div className="timestamp-category">
+            <div className="category-header">
+              <span className="category-label">Movement</span>
+              <span className="interval-count">
+                {Array.isArray(timestamps.movement) ? timestamps.movement.length : 0} intervals
+              </span>
+            </div>
+            <div className="interval-list">
+              {formatIntervalList(timestamps.movement)}
+            </div>
+          </div>
+          
+          <div className="timestamp-category">
+            <div className="category-header">
+              <span className="category-label">Fastforward</span>
+              <span className="interval-count">
+                {Array.isArray(timestamps.fastforward) ? timestamps.fastforward.length : 0} intervals
+              </span>
+            </div>
+            <div className="interval-list">
+              {formatIntervalList(timestamps.fastforward)}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -188,50 +255,48 @@ function App() {
       <div className="top-section">
         <div className="header-container">
           <div className="action-group">
-              <div className="upload-group">
-                <button 
-                  onClick={() => {
-                    if (isBatchMode) {
-                      document.getElementById('folderInput').click();
-                    } else {
-                      document.getElementById('fileInput').click();
-                    }
-                  }}
-                  className="upload-button"
-                >
-                  Upload ULog
-                </button>
-                
-                <label className="toggle-switch">
-                  <input
-                    type="checkbox"
-                    checked={isBatchMode}
-                    onChange={(e) => setIsBatchMode(e.target.checked)}
-                  />
-                  <span className="toggle-slider"></span>
-                </label>
-                <span className="mode-label">{isBatchMode ? 'Batch' : 'Single'}</span>
-                
-                {/* Input for single file upload */}
-                <input 
-                  type="file" 
-                  id="fileInput" 
-                  accept=".ulg"
-                  onChange={handleFileUpload} 
-                  style={{ display: 'none' }} 
+            <div className="upload-group">
+              <button 
+                onClick={() => {
+                  if (isBatchMode) {
+                    document.getElementById('folderInput').click();
+                  } else {
+                    document.getElementById('fileInput').click();
+                  }
+                }}
+                className="upload-button"
+              >
+                Upload ULog
+              </button>
+              
+              <label className="toggle-switch">
+                <input
+                  type="checkbox"
+                  checked={isBatchMode}
+                  onChange={(e) => setIsBatchMode(e.target.checked)}
                 />
-                
-                {/* Input for directory upload */}
-                <input 
-                  type="file"
-                  id="folderInput"
-                  onChange={handleFileUpload}
-                  style={{ display: 'none' }}
-                  webkitdirectory=""
-                  directory=""
-                  multiple
-                />
-              </div>
+                <span className="toggle-slider"></span>
+              </label>
+              <span className="mode-label">{isBatchMode ? 'Batch' : 'Single'}</span>
+              
+              <input 
+                type="file" 
+                id="fileInput" 
+                accept=".ulg"
+                onChange={handleFileUpload} 
+                style={{ display: 'none' }} 
+              />
+              
+              <input 
+                type="file"
+                id="folderInput"
+                onChange={handleFileUpload}
+                style={{ display: 'none' }}
+                webkitdirectory=""
+                directory=""
+                multiple
+              />
+            </div>
 
             {fileName && (
               <>
@@ -253,37 +318,89 @@ function App() {
               </>
             )}
 
-          {isFileUploaded && (
-            <>
-              {isBatchMode ? (
-                <button 
-                  onClick={handleDownloadBatchLog}
-                  className="download-button"
-                >
-                  Download Batch Log
-                </button>
-              ) : (
-                <>
+            {isFileUploaded && (
+              <>
+                {isBatchMode ? (
                   <button 
-                    onClick={handleDownload}
+                    onClick={handleDownloadBatchLog}
                     className="download-button"
                   >
-                    Download Param Diff
+                    Download Batch Log
                   </button>
-                  <button 
-                    onClick={handleDownloadAppLog}
-                    className="download-button"
-                  >
-                    Download App Log
-                  </button>
-                </>
-              )}
-            </>
-          )}
+                ) : (
+                  <>
+                    <button 
+                      onClick={handleDownload}
+                      className="download-button"
+                    >
+                      Download Param Diff
+                    </button>
+                    <button 
+                      onClick={handleDownloadAppLog}
+                      className="download-button"
+                    >
+                      Download App Log
+                    </button>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </div>
+
+        {/* Timestamps section */}
+        {isFileUploaded && results.some(result => result.key === "Timestamps") && (
+          <div className={`timestamps-container ${isTimestampsCollapsed ? 'collapsed' : ''}`}>
+            <div className="timestamps-section">
+              <div className="timestamps-header">
+                <h3>Time Intervals</h3>
+                <button 
+                  className="timestamps-toggle"
+                  onClick={() => setIsTimestampsCollapsed(!isTimestampsCollapsed)}
+                  aria-label="Toggle timestamps"
+                />
+              </div>
+              <div className="timestamps-content">
+                {Object.entries(timestamps).map(([category, intervals]) => 
+                  category !== 'fastforwa2' && ( // Skip fastforwa2 as it seems to be incorrect
+                    <div key={category} className="timestamp-category">
+                      <div className="category-header">
+                        <span className="category-label">
+                          {category.charAt(0).toUpperCase() + category.slice(1)}
+                        </span>
+                        <span className="interval-count">
+                          {Array.isArray(intervals) ? intervals.length : 0} intervals
+                        </span>
+                      </div>
+                      <div className="interval-list">
+                        {Array.isArray(intervals) && intervals.map((interval, index) => (
+                          <div key={index} className="timestamp-interval">
+                            <span className="interval-number">{index + 1}.</span>
+                            <span className="interval-time">
+                              {typeof interval[0] === 'number' && typeof interval[1] === 'number'
+                                ? `${interval[0].toFixed(2)}s → ${interval[1].toFixed(2)}s`
+                                : 'Invalid interval'
+                              }
+                            </span>
+                            <span className="interval-duration">
+                              {typeof interval[0] === 'number' && typeof interval[1] === 'number'
+                                ? `(${(interval[1] - interval[0]).toFixed(2)}s)`
+                                : ''
+                              }
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
-      <div className="main-content">
+
+      <div className={`main-content ${isTimestampsCollapsed ? 'timestamps-collapsed' : ''}`}>
         {loading ? (
           <div className="loader-container">
             <Loader />
