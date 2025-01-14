@@ -24,8 +24,8 @@ gyro_noise_hover: &gyro_noise_hover [-30, 30]
 # Accelerometer noise thresholds
 accel_noise_hover: &accel_noise_hover [-25, 25]
 accel_noise_fastforward: &accel_noise_fastforward [-100, 100]
-magnetometer_norm: &magnetometer_norm [0.6]
-magnetometer_norm_spike: &magnetometer_norm_spike [0.65]  
+magnetometer_norm: &magnetometer_norm [0.65]
+magnetometer_norm_spike: &magnetometer_norm_spike [0.7]  
 
 # GPS thresholds
 gps_satellites_used: &gps_satellites_used 18

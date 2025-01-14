@@ -11,7 +11,10 @@ class LogUlgParsingResults:
         self.is_blue = base_module_class.is_blue
         self.ui_display_keys = self._get_ui_display_keys()
         self.processing_mode = base_module_class.processing_mode
-
+        self.hover_ts_window = base_module_class.hover_ts_window 
+        self.movement_ts_window = base_module_class.movement_ts_window 
+        self.fastforward_ts_window = base_module_class.fastforward_ts_window 
+        
     def _docker_log(self, message, level="INFO"):
         timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         sys.stderr.write(f"{timestamp} {level} {message}\n")
@@ -60,7 +63,28 @@ class LogUlgParsingResults:
         header = f"{'Time(s)'.ljust(width1)} | {'Value'.ljust(width2)}\n"
         separator = f"{'-' * width1} | {'-' * width2}\n"
         return header + separator
+    
+    def _update_log_motion_ts_window(self, output): 
+        # Format hover timestamps
+        output += "Hover timestamps:\n"
+        for start, end in self.hover_ts_window:
+            output += f"{start:.2f}\t{end:.2f}\n"
+        output += "\n"
 
+        # Format motion timestamps
+        output += "Motion timestamps:\n"
+        for start, end in self.movement_ts_window:
+            output += f"{start:.2f}\t{end:.2f}\n"
+        output += "\n"
+
+        # Format fastforward timestamps
+        output += "Fastforward timestamps:\n"
+        for start, end in self.fastforward_ts_window:
+            output += f"{start:.2f}\t{end:.2f}\n"
+        output += "\n"
+
+        return output
+    
     def _format_output_single(self, ulg_result_dict):
         """Format the data structure for output"""
         output = ""
@@ -77,6 +101,8 @@ class LogUlgParsingResults:
             for key, value in ulg_result_dict["error"][0]["value"].items(): 
                 output += f"-> {value}\n"
             output += "\n"
+
+        output = self._update_log_motion_ts_window(output)
 
         for key, value in ulg_result.items():
             output += f"{str(self.ui_display_keys.get(key))}:\n"
@@ -127,7 +153,12 @@ class LogUlgParsingResults:
             for key, value in ulg_result_dict["error"]["value"].items(): 
                 output += f"-> {value}\n"
             output += "\n"
+        
+        print("hover ts_window", self.hover_ts_window)
+        print("motion ts_window", self.movement_ts_window)
+        print("fastforward ts_window", self.fastforward_ts_window)
 
+        output = self._update_log_motion_ts_window(output)
         for data in ulg_result:
             if isinstance(data, dict):
                 for key, values in data.items():

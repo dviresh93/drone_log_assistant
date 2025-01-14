@@ -357,11 +357,16 @@ class ProcessUlogData(threading.Thread):
             ulg_err_dict["error"] = [err_details]
 
         hover_ts_window = self._get_ts_windows(base_log_parser_module, "hover")
-        print("hover ts_window", hover_ts_window)
         movement_ts_window = self._get_ts_windows(base_log_parser_module, "movement")
-        print("motion ts_window", movement_ts_window)
         fastforward_ts_window = self._get_ts_windows(base_log_parser_module, "fastforward")
+        
+        print("hover ts_window", hover_ts_window)
+        print("motion ts_window", movement_ts_window)
         print("fastforward ts_window", fastforward_ts_window)
+        
+        base_log_parser_module.hover_ts_window = hover_ts_window
+        base_log_parser_module.movement_ts_window = movement_ts_window
+        base_log_parser_module.fastforward_ts_window = fastforward_ts_window
 
         # Include timestamps in the results
         self.processed_results_list.append({
