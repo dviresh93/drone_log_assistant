@@ -360,10 +360,10 @@ class ProcessUlogData(threading.Thread):
         movement_ts_window = self._get_ts_windows(base_log_parser_module, "movement")
         fastforward_ts_window = self._get_ts_windows(base_log_parser_module, "fastforward")
         
-        print("hover ts_window", hover_ts_window)
-        print("motion ts_window", movement_ts_window)
-        print("fastforward ts_window", fastforward_ts_window)
-        
+        # print("hover ts_window", hover_ts_window)
+        # print("motion ts_window", movement_ts_window)
+        # print("fastforward ts_window", fastforward_ts_window)
+
         base_log_parser_module.hover_ts_window = hover_ts_window
         base_log_parser_module.movement_ts_window = movement_ts_window
         base_log_parser_module.fastforward_ts_window = fastforward_ts_window
