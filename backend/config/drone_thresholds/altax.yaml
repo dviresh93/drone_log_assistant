@@ -1,140 +1,184 @@
-# Firmware versions
+# =============================================================================
+# System Configuration and Thresholds
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Firmware Versions
+# -----------------------------------------------------------------------------
 fw_version: &fw_version ["v1.3.6", "v1.3.7", "v1.4.0", "v1.3.111", "v1.3.114"]
 
-# Flight velocity thresholds
-fastfwd_flight_vel: &fastfwd_flight_vel [-10, 10]
-hover_flight_vel: &hover_flight_vel [0.2]
-hover_flight_min_alt: &hover_flight_min_alt 2
+# -----------------------------------------------------------------------------
+# Flight Parameters
+# -----------------------------------------------------------------------------
+# Flight velocity thresholds (m/s)
+fastfwd_flight_vel: &fastfwd_flight_vel [-10, 10]    # Forward flight velocity range
+hover_flight_vel: &hover_flight_vel [0.2]            # Hover velocity tolerance
+hover_flight_min_alt: &hover_flight_min_alt 2        # Minimum hover altitude (m)
 
-# minimum required timestamp cout required for processing
+# Minimum required timestamp counts for state detection
 vehicle_motion_hover_count_min: &hover_ts_sample_count 10 
 vehicle_motion_fastforward_count_min: &vehicle_motion_fastforward_count_min 5
 vehicle_inmotion_count_min: &vehicle_inmotion_count_min 10
 vehicle_not_landed_count_min: &vehicle_not_landed_count_min 10
 
-# Manual control setpoints thresholds
+# -----------------------------------------------------------------------------
+# Control Parameters
+# -----------------------------------------------------------------------------
+# Manual control stick positions (normalized -1 to 1)
 manual_control_stick_center_x: &manual_control_stick_center_x [-0.1, 0.1]
 manual_control_stick_center_y: &manual_control_stick_center_y [-0.1, 0.1]
 manual_control_stick_center_z: &manual_control_stick_center_z [0.44, 0.55]
-manual_control_timeinverval_diff: &manual_control_timeinverval_diff 0.5 # in seconds
+manual_control_timeinverval_diff: &manual_control_timeinverval_diff 0.5    # Control interval (seconds)
 
-# Gyro noise thresholds
+# -----------------------------------------------------------------------------
+# Sensor Parameters
+# -----------------------------------------------------------------------------
+# Gyroscope thresholds (deg/s)
 gyro_noise_hover: &gyro_noise_hover [-50, 50]
 
-# Accelerometer noise thresholds
+# Accelerometer thresholds (m/s²)
 accel_noise_hover: &accel_noise_hover [-25, 25]
 accel_noise_fastforward: &accel_noise_fastforward [-150, 150]
-magnetometer_norm: &magnetometer_norm [0.6]
-magnetometer_norm_spike: &magnetometer_norm_spike [0.65]
 
-# GPS thresholds
-gps_satellites_used: &gps_satellites_used 18
-gps_jamming_indicator: &gps_jamming_indicator [20]
-gps_fix_err: &gps_fix_err 4
-gps_eph: &gps_eph 0.5
-gps_eph_rtk: &gps_eph_rtk 0.05
+# Magnetometer thresholds (gauss)
+magnetometer_norm: &magnetometer_norm [0.6]          # Normal field strength
+magnetometer_norm_spike: &magnetometer_norm_spike [0.65]  # Maximum field strength
 
+# GPS Parameters
+gps_satellites_used: &gps_satellites_used 18         # Minimum satellites
+gps_jamming_indicator: &gps_jamming_indicator [20]   # Maximum jamming level
+gps_fix_err: &gps_fix_err 4                         # GPS fix type
+gps_eph: &gps_eph 0.5                               # Position accuracy (m)
+gps_eph_rtk: &gps_eph_rtk 0.05                      # RTK accuracy (m)
 
-# CPU thresholds
-cpu_load: &cpu_load 95 # percentage
-cpu_ram_usage: &cpu_ram_usage 70 # percentage
+# -----------------------------------------------------------------------------
+# System Resource Limits
+# -----------------------------------------------------------------------------
+# CPU and Memory limits (percentage)
+cpu_load: &cpu_load 95                              # Maximum CPU usage
+cpu_ram_usage: &cpu_ram_usage 70                    # Maximum RAM usage
 
+# -----------------------------------------------------------------------------
+# Actuator Parameters
+# -----------------------------------------------------------------------------
+# Thrust and control outputs (normalized)
 actuator_thrust_hover: &actuator_thrust_hover [0.3, 0.6]
 actuator_yaw_outputs_mean_at_hover: &actuator_yaw_outputs_mean_at_hover [0.025, -0.04]
-actuator_aux_main_start_hw_iesc: &actuator_aux_main_start_hw_iesc [1225, 1150] # type 2
-actuator_aux_main_start_dji_iesc: &actuator_aux_main_start_dji_iesc 1300 # type 1 
+
+# Motor start values (PWM)
+actuator_aux_main_start_hw_iesc: &actuator_aux_main_start_hw_iesc [1225, 1150]    # Type 2
+actuator_aux_main_start_dji_iesc: &actuator_aux_main_start_dji_iesc 1300          # Type 1
 # TODO: get value for this, actuator_aux_main_start_dji_noiesc
 
-# Battery thresholds
-battery_count: &battery_count 2
-battery_current_hover: &battery_current_hover [30, 50]
-battery_5V: &battery_5V [4.65]
+# -----------------------------------------------------------------------------
+# Battery Parameters
+# -----------------------------------------------------------------------------
+battery_count: &battery_count 2                      # Number of batteries
+battery_current_hover: &battery_current_hover [30, 50]  # Hover current range (A)
+battery_5V: &battery_5V [4.65]                      # Minimum 5V rail voltage (V)
 
-# Known error messages
-known_error_messages: &known_error_messages ["param", "mavlink"] # empty for now, will populate this
+# -----------------------------------------------------------------------------
+# System Messages
+# -----------------------------------------------------------------------------
+known_error_messages: &known_error_messages ["param", "mavlink"]
 
+# -----------------------------------------------------------------------------
+# Position and Velocity Errors
+# -----------------------------------------------------------------------------
+# Position estimate errors (m)
 pos_estimate_err_x: &pos_estimate_err_x [1.5]
 pos_estimate_err_y: &pos_estimate_err_y [1.5]
 pos_estimate_err_z: &pos_estimate_err_z [1.5] 
 
+# Velocity estimate errors (m/s)
 vel_estimate_err_x: &vel_estimate_err_x [1.5]
 vel_estimate_err_y: &vel_estimate_err_y [1.5]
 vel_estimate_err_z: &vel_estimate_err_z [1.5] 
 
+# -----------------------------------------------------------------------------
+# Attitude and Rate Errors
+# -----------------------------------------------------------------------------
+# Attitude tracking errors (degrees)
 roll_tracking_err: &roll_tracking_err [5.0]
 pitch_tracking_err: &pitch_tracking_err [5.0]
 yaw_tracking_err: &yaw_tracking_err [5.0]
 
+# Navigation errors
+fusedgps_tracking_err: &fusedgps_tracking_err [60.0]    # GPS drift (meters)
+rate_tracking_err: &rate_tracking_err [20.0]            # Rate tracking error (%)
 
-fusedgps_tracking_err: &fusedgps_tracking_err [60.0] # in meters
-rate_tracking_err: &rate_tracking_err [20.0] # in %
-
+# Standard deviation threshold
 innov_std_deviation_err: &innov_std_deviation_err [1.0]
 
-# Displayed thresholds on the UX
-# GPS
-disp_gps_satellites_used: [sat count, *gps_satellites_used]
-disp_gps_eph: [accuracy (in m), *gps_eph, "with RtK", *gps_eph_rtk]
-disp_gps_jamming_indicator: [indicator, *gps_jamming_indicator]
-disp_gps_fix: [fix not equal to, *gps_fix_err]
+# -----------------------------------------------------------------------------
+# Display Configuration
+# -----------------------------------------------------------------------------
+# GPS Display
+disp_gps_satellites_used: ["Satellite Count (sats)", *gps_satellites_used]
+disp_gps_eph: ["Position Accuracy (m)", *gps_eph, "RTK Accuracy (m)", *gps_eph_rtk]
+disp_gps_jamming_indicator: ["Jamming Level (%)", *gps_jamming_indicator]
+disp_gps_fix: ["Fix Status (type)", *gps_fix_err]
 
-# Battery
-disp_battery_voltage_v: [bool]
-disp_battery_current_a: [bool]
-disp_battery_remaining: [bool]
-disp_battery_current_hover: [in a, *battery_current_hover]
-disp_battery_5V : [in v, *battery_5V]
+# Battery Display
+disp_battery_voltage_v: ["Voltage Status (V)", bool]
+disp_battery_current_a: ["Current Status (A)", bool]
+disp_battery_remaining: ["Charge Status (%)", bool]
+disp_battery_current_hover: ["Hover Current (A)", *battery_current_hover]
+disp_battery_5V: ["5V Rail Status (V)", *battery_5V]
 
-# Firmware
-disp_fw_version: [*fw_version]
+# System Display
+disp_fw_version: ["Firmware Version", *fw_version]
+disp_cpu_load: ["CPU Usage (%)", *cpu_load]
+disp_cpu_ram_usage: ["Memory Usage (%)", *cpu_ram_usage]
 
-# CPU
-disp_cpu_load: [(%), *cpu_load]
-disp_cpu_ram_usage: [(%), *cpu_ram_usage]
+# Manual Control Display
+disp_manual_control_at_hover: ["Stick Position (norm)", *manual_control_stick_center_x, "Throttle Position (norm)", *manual_control_stick_center_z]
+disp_manual_control_setpoint_interval: ["Control Interval (s)", *manual_control_timeinverval_diff]
 
-# Manual control
-disp_manual_control_at_hover: [x,y centered, *manual_control_stick_center_x, z centered, *manual_control_stick_center_z]
-disp_manual_control_setpoint_interval: [ts interval diff, *manual_control_timeinverval_diff]
+# Sensor Status Display
+disp_accel_noise_data_hover: ["Hover Acceleration (m/s²)", *accel_noise_hover]
+disp_gyro_noise_data_hover: ["Hover Rotation (deg/s)", *gyro_noise_hover]
+disp_accel_noise_data_fastforward: ["Forward Acceleration (m/s²)", *accel_noise_fastforward]
+disp_magnetometer_norm: ["Magnetic Field (gauss)", *magnetometer_norm]
 
-# Sensors status
-disp_accel_noise_data_hover: [*accel_noise_hover]
-disp_gyro_noise_data_hover: [*gyro_noise_hover]
-disp_accel_noise_data_fastforward: [*accel_noise_fastforward]
-disp_magnetometer_norm: [*magnetometer_norm]
+# Actuator Display
+disp_actuator_thrust_hover: ["Hover Thrust (%)", *actuator_thrust_hover]
+disp_actuator_yaw_outputs_mean_at_hover: ["Yaw Balance (norm)", *actuator_yaw_outputs_mean_at_hover]
+disp_actuator_aux_main_start_value: ["Motor Start Value (PWM)", *actuator_aux_main_start_hw_iesc, *actuator_aux_main_start_dji_iesc]
 
-# Actuator
-disp_actuator_thrust_hover: [*actuator_thrust_hover]
-disp_actuator_yaw_outputs_mean_at_hover: [*actuator_yaw_outputs_mean_at_hover]
-disp_actuator_aux_main_start_value: [*actuator_aux_main_start_hw_iesc, *actuator_aux_main_start_dji_iesc]
+# Position Error Display
+disp_pos_estimate_err_x: ["Position Error (m)", *pos_estimate_err_x] 
+disp_pos_estimate_err_y: ["Position Error (m)", *pos_estimate_err_y]
+disp_pos_estimate_err_z: ["Position Error (m)", *pos_estimate_err_z]
 
-disp_pos_estimate_err_x: [*pos_estimate_err_x] 
-disp_pos_estimate_err_y: [*pos_estimate_err_y]
-disp_pos_estimate_err_z: [*pos_estimate_err_z]
+# Velocity Error Display
+disp_vel_estimate_err_x: ["Speed Error (m/s)", *vel_estimate_err_x] 
+disp_vel_estimate_err_y: ["Speed Error (m/s)", *vel_estimate_err_y]
+disp_vel_estimate_err_z: ["Speed Error (m/s)", *vel_estimate_err_z]
 
-disp_vel_estimate_err_x: [*vel_estimate_err_x] 
-disp_vel_estimate_err_y: [*vel_estimate_err_y]
-disp_vel_estimate_err_z: [*vel_estimate_err_z]
+# Attitude Error Display
+disp_roll_tracking_err: ["Error (deg)", *roll_tracking_err]
+disp_pitch_tracking_err: ["Error (deg)", *pitch_tracking_err]
+disp_yaw_tracking_err: ["Error (deg)", *yaw_tracking_err]
 
-disp_roll_tracking_err : [*roll_tracking_err]
-disp_pitch_tracking_err : [*pitch_tracking_err]
-disp_yaw_tracking_err : [*yaw_tracking_err]
+# Rate Error Display
+disp_roll_rate_tracking_err: ["Rate Error (%)", *rate_tracking_err]
+disp_pitch_rate_tracking_err: ["Rate Error (%)", *rate_tracking_err]
+disp_yaw_rate_tracking_err: ["Rate Error (%)", *rate_tracking_err]
 
-disp_roll_rate_tracking_err : [overshoot %, *rate_tracking_err]
-disp_pitch_rate_tracking_err : [overshoot %, *rate_tracking_err]
-disp_yaw_rate_tracking_err : [overshoot %, *rate_tracking_err]
+disp_fusedgps_tracking_err: ["GPS Position Drift (m)", *fusedgps_tracking_err]
 
-disp_fusedgps_tracking_err: [*fusedgps_tracking_err]
+# Innovation Error Display
+disp_mag_innov_x_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err ]
+disp_mag_innov_y_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
+disp_mag_innov_z_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
 
-disp_mag_innov_x_err: [std deviation]
-disp_mag_innov_y_err: [std deviation] 
-disp_mag_innov_z_err: [std deviation]
+disp_pos_innov_x_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
+disp_pos_innov_y_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
+disp_pos_innov_z_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
 
-disp_pos_innov_x_err: [std deviation]
-disp_pos_innov_y_err: [std deviation]
-disp_pos_innov_z_err: [std deviation]
+disp_vel_innov_x_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
+disp_vel_innov_y_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
+disp_vel_innov_z_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
 
-disp_vel_innov_x_err: [std deviation]
-disp_vel_innov_y_err: [std deviation]
-disp_vel_innov_z_err: [std deviation]
-
-disp_heading_innov_err: [std deviation] 
+disp_heading_innov_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]

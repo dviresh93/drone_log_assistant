@@ -72,68 +72,77 @@ known_error_messages: &known_error_messages ["com.auterion.video2ros.add-file"]
 # -- following thresholds will be displayed on the UX
 # Displayed thresholds on the UX
 # GPS
-disp_gps_satellites_used: [sat count, *gps_satellites_used]
-disp_gps_eph: [accuracy (in m), *gps_eph, with RTK, *gps_eph_rtk]
-disp_gps_jamming_indicator: [indicator, *gps_jamming_indicator]
-disp_gps_fix: [fix not equal to, *gps_fix_err]
+# -- following thresholds will be displayed on the UX
+# Displayed thresholds on the UX
+# GPS
+disp_gps_satellites_used: ["Satellite Count (sats)", *gps_satellites_used]
+disp_gps_eph: ["GPS Accuracy (m)", *gps_eph, "RTK Accuracy (m)", *gps_eph_rtk]
+disp_gps_jamming_indicator: ["Jamming Level (%)", *gps_jamming_indicator]
+disp_gps_fix: ["Fix Status (type)", *gps_fix_err]
 
 # Battery
-disp_battery_voltage_v: [bool]
-disp_battery_current_a: [bool]
-disp_battery_remaining: [bool]
-disp_battery_current_hover: [in a, *battery_current_hover]
-disp_battery_5V : [in v, *battery_5V]
+disp_battery_voltage_v: ["Voltage Status (V)", bool]
+disp_battery_current_a: ["Current Status (A)", bool]
+disp_battery_remaining: ["Charge Status (%)", bool]
+disp_battery_current_hover: ["Hover Current (A)", *battery_current_hover]
+disp_battery_5V: ["5V Rail Status (V)", *battery_5V]
 
 # Firmware
-disp_fw_version: [*fw_version]
+disp_fw_version: ["Firmware Version", *fw_version]
 
 # CPU
-disp_cpu_load: [(%), *cpu_load]
-disp_cpu_ram_usage: [(%), *cpu_ram_usage]
+disp_cpu_load: ["CPU Usage (%)", *cpu_load]
+disp_cpu_ram_usage: ["Memory Usage (%)", *cpu_ram_usage]
 
 # Manual control
-disp_manual_control_at_hover: [x,y centered, *manual_control_stick_center_x, z centered, *manual_control_stick_center_z]
-disp_manual_control_setpoint_interval: [ts interval diff, *manual_control_timeinverval_diff]
+disp_manual_control_at_hover: ["Stick Position (norm)", *manual_control_stick_center_x, "Throttle Position (norm)", *manual_control_stick_center_z]
+disp_manual_control_setpoint_interval: ["Control Interval (s)", *manual_control_timeinverval_diff]
 
 # Sensors status
-disp_accel_noise_data_hover: [*accel_noise_hover]
-disp_gyro_noise_data_hover: [*gyro_noise_hover]
-disp_accel_noise_data_fastforward: [*accel_noise_fastforward]
-disp_magnetometer_norm: [*magnetometer_norm]
+disp_accel_noise_data_hover: ["Hover Acceleration (m/s²)", *accel_noise_hover]
+disp_gyro_noise_data_hover: ["Hover Rotation (deg/s)", *gyro_noise_hover]
+disp_accel_noise_data_fastforward: ["Forward Acceleration (m/s²)", *accel_noise_fastforward]
+disp_magnetometer_norm: ["Magnetic Field (gauss)", *magnetometer_norm]
 
 # Actuator
-disp_actuator_thrust_hover: [*actuator_thrust_hover]
-disp_actuator_yaw_outputs_mean_at_hover: [*actuator_yaw_outputs_mean_at_hover]
-disp_actuator_aux_main_start_value: [*actuator_aux_main_start_astro]
+disp_actuator_thrust_hover: ["Hover Thrust (%)", *actuator_thrust_hover]
+disp_actuator_yaw_outputs_mean_at_hover: ["Yaw Balance (norm)", *actuator_yaw_outputs_mean_at_hover]
+disp_actuator_aux_main_start_value: ["Motor Start Value (PWM)", *actuator_aux_main_start_astro]
 
-disp_pos_estimate_err_x: [*pos_estimate_err_x] 
-disp_pos_estimate_err_y: [*pos_estimate_err_y]
-disp_pos_estimate_err_z: [*pos_estimate_err_z]
+# Position Estimates
+disp_pos_estimate_err_x: ["X Position Error (m)", *pos_estimate_err_x] 
+disp_pos_estimate_err_y: ["Y Position Error (m)", *pos_estimate_err_y]
+disp_pos_estimate_err_z: ["Z Position Error (m)", *pos_estimate_err_z]
 
-disp_vel_estimate_err_x: [*vel_estimate_err_x] 
-disp_vel_estimate_err_y: [*vel_estimate_err_y]
-disp_vel_estimate_err_z: [*vel_estimate_err_z]
+# Velocity Estimates
+disp_vel_estimate_err_x: ["X Speed Error (m/s)", *vel_estimate_err_x] 
+disp_vel_estimate_err_y: ["Y Speed Error (m/s)", *vel_estimate_err_y]
+disp_vel_estimate_err_z: ["Z Speed Error (m/s)", *vel_estimate_err_z]
 
-disp_roll_tracking_err : [*roll_tracking_err]
-disp_pitch_tracking_err : [*pitch_tracking_err]
-disp_yaw_tracking_err : [*yaw_tracking_err]
+# Attitude Tracking
+disp_roll_tracking_err: ["Roll Error (deg)", *roll_tracking_err]
+disp_pitch_tracking_err: ["Pitch Error (deg)", *pitch_tracking_err]
+disp_yaw_tracking_err: ["Yaw Error (deg)", *yaw_tracking_err]
 
-disp_roll_rate_tracking_err : [overshoot %, *rate_tracking_err]
-disp_pitch_rate_tracking_err : [overshoot %, *rate_tracking_err]
-disp_yaw_rate_tracking_err : [overshoot %, *rate_tracking_err]
+# Rate Tracking
+disp_roll_rate_tracking_err: ["Roll Rate Error (%)", *rate_tracking_err]
+disp_pitch_rate_tracking_err: ["Pitch Rate Error (%)", *rate_tracking_err]
+disp_yaw_rate_tracking_err: ["Yaw Rate Error (%)", *rate_tracking_err]
 
-disp_fusedgps_tracking_err: [*fusedgps_tracking_err]
+# Navigation
+disp_fusedgps_tracking_err: ["GPS Position Drift (m)", *fusedgps_tracking_err]
 
-disp_mag_innov_x_err: [std deviation]
-disp_mag_innov_y_err: [std deviation] 
-disp_mag_innov_z_err: [std deviation]
+# Sensor Innovations
+disp_mag_innov_x_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
+disp_mag_innov_y_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
+disp_mag_innov_z_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
 
-disp_pos_innov_x_err: [std deviation]
-disp_pos_innov_y_err: [std deviation]
-disp_pos_innov_z_err: [std deviation]
+disp_pos_innov_x_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
+disp_pos_innov_y_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
+disp_pos_innov_z_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
 
-disp_vel_innov_x_err: [std deviation]
-disp_vel_innov_y_err: [std deviation]
-disp_vel_innov_z_err: [std deviation]
+disp_vel_innov_x_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
+disp_vel_innov_y_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
+disp_vel_innov_z_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
 
-disp_heading_innov_err: [std deviation] 
+disp_heading_innov_err: ["Standard Deviation Error (σ)", *innov_std_deviation_err]
