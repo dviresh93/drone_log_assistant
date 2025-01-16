@@ -66,7 +66,10 @@ class LogUlgParsingResults:
     
     def _update_log_motion_ts_window(self, output): 
         # Format hover timestamps
+        print("self.hover_ts_window, self.movement_ts_window, self.fastforward_ts_window")
+        print(len(self.hover_ts_window), len(self.movement_ts_window), len(self.fastforward_ts_window))
         output += "Hover timestamps:\n"
+        # print(self.hover_ts_window, self.movement_ts_window, self.fastforward_ts_window)
         for start, end in self.hover_ts_window:
             output += f"{start:.2f}\t{end:.2f}\n"
         output += "\n"

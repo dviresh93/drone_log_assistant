@@ -97,9 +97,9 @@ class ManualControlSetpoint:
         return manual_control_stick_fault_listdict
     
     def process_data(self):
-
-        if self.hover_ts is None or \
-            (self.ulog_config.drone_type == "astro" and self.is_blue): 
+        
+        if len(self.hover_ts) == 0 \
+            or (self.ulog_config.drone_type == "astro" and self.is_blue): 
             pass 
         else: 
             manual_control_status_dict={}

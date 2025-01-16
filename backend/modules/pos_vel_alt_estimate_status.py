@@ -324,8 +324,8 @@ class PosVelAltEstimateStatus():
         return posvelalt_estimate_status_dict
 
     def process_data(self): 
-        if self.hover_ts is None or \
-            (self.ulog_config.drone_type == "astro" and self.is_blue):
+        if len(self.hover_ts) == 0 \
+            or (self.ulog_config.drone_type == "astro" and self.is_blue):
             pass
         else:
             log_fault_data={}
