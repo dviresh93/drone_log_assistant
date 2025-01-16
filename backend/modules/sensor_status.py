@@ -166,7 +166,7 @@ class SensorStatus:
     
         return sensor_status_dict
 
-    def _process_data_with_no_hover_ts(self, fastforward_ts_indexes): 
+    def _process_data_with_fastforward_ts(self, fastforward_ts_indexes): 
         sensor_status_dict={}
         log_fault_data={}
 
@@ -195,7 +195,7 @@ class SensorStatus:
         
         if len(self.fastforward_ts) != 0: 
                 fastforward_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.fastforward_ts)
-                sensor_status_dict = self._process_data_with_no_hover_ts(fastforward_ts_indexes)
+                sensor_status_dict = self._process_data_with_fastforward_ts(fastforward_ts_indexes)
         
         if sensor_status_dict:
             return sensor_status_dict

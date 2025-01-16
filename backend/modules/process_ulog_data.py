@@ -286,8 +286,6 @@ class ProcessUlogData(threading.Thread):
             timestamps = base_log_parser_module.vehicle_motion_ts
         elif motion_type == "fastforward":
             timestamps = base_log_parser_module.fastforward_ts
-        
-        print(motion_type, len(timestamps))
 
         # using sliding window approach to get all the timestamps
         while(end_idx < len(timestamps)-1):
