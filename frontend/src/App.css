@@ -20,13 +20,24 @@ body {
   top: 0;
   width: 100%;
   z-index: 100;
-  background-color: #242424;
+  background-color: #1e1e1e;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   padding: 12px 24px;
   display: flex;
   align-items: center;
   gap: 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   height: 60px;
+}
+
+.action-group {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: nowrap;
+  background-color: #242424;
+  padding: 8px;
+  border-radius: 8px;
 }
 
 /* Button Styles */
@@ -39,7 +50,8 @@ body {
   font-size: 0.9rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  background-color: #424242;
+  background: linear-gradient(180deg, #424242 0%, #383838 100%);
+  transition: all 0.2s ease;
   color: white;
 }
 
@@ -47,14 +59,13 @@ body {
   background-color: #4a4a4a;
   transform: translateY(-1px);
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+  background: linear-gradient(180deg, #4a4a4a 0%, #404040 100%);
+  transform: translateY(-1px);
+
 }
 
-/* Header Layout */
-.action-group {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: nowrap;
+.upload-button:active, .download-button:active {
+  transform: translateY(1px);
 }
 
 .header-container {
@@ -96,6 +107,7 @@ body {
   margin-top: 60px;
   flex: 1;
   height: calc(100vh - 60px);
+  overflow: hidden; /* Prevent overall content overflow */
   transition: margin-right 0.3s ease;
 }
 
@@ -142,14 +154,16 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+/* Add to app.css */
 .sidebar button.status-success {
-  background-color: rgba(34, 197, 94, 0.2);
-  border-color: #22c55e;
+  background-color: rgba(34, 197, 94, 0.1);
+  border-left: 4px solid #22c55e;
 }
 
+
 .sidebar button.status-error {
-  background-color: rgba(239, 68, 68, 0.2);
-  border-color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.1);
+  border-left: 4px solid #ef4444;
 }
 
 .sidebar button.active {
@@ -185,6 +199,8 @@ body {
   padding: 24px;
   background-color: #1a1a1a;
   overflow-y: auto;
+  margin-right: 320px; /* Add space for timestamps */
+
 }
 
 /* Upload Group */
