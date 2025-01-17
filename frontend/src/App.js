@@ -2,30 +2,9 @@ import React, { useState } from 'react';
 import './App.css';
 import KeyValueTable from './components/KeyValueTable';
 import Loader from './components/Loader';
+import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
 
 // Helper functions
-const formatInterval = (interval) => {
-  if (!Array.isArray(interval)) return 'Invalid interval';
-  const [start, end] = interval;
-  return `${start.toFixed(2)}s → ${end.toFixed(2)}s`;
-};
-
-const formatIntervalList = (intervals) => {
-  if (!Array.isArray(intervals) || intervals.length === 0) return 'No data';
-  return intervals.map((interval, index) => (
-    <div key={index} className="timestamp-interval">
-      <span className="interval-number">{index + 1}.</span>
-      <span className="interval-time">{formatInterval(interval)}</span>
-      <span className="interval-duration">
-        ({(interval[1] - interval[0]).toFixed(2)}s)
-      </span>
-    </div>
-  ));
-};
-
-
-
-
 
 function App() {
   const [results, setResults] = useState([]);
@@ -35,8 +14,8 @@ function App() {
   const [isFileUploaded, setIsFileUploaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isBatchMode, setIsBatchMode] = useState(false);
-  const [isTimestampsCollapsed, setIsTimestampsCollapsed] = useState(false);
   const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
+  const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
 
   const handleFileUpload = async (event) => {
     if (!event.target.files || event.target.files.length === 0) return;
@@ -203,53 +182,6 @@ function App() {
     return null;
   };
 
-  const renderTimestamps = (timestamps) => {
-    return (
-      <div className="timestamps-section">
-        <div className="timestamps-header">
-          <h3>Time Intervals</h3>
-        </div>
-        <div className="timestamps-content">
-          <div className="timestamp-category">
-            <div className="category-header">
-              <span className="category-label">Hover</span>
-              <span className="interval-count">
-                {Array.isArray(timestamps.hover) ? timestamps.hover.length : 0} intervals
-              </span>
-            </div>
-            <div className="interval-list">
-              {formatIntervalList(timestamps.hover)}
-            </div>
-          </div>
-          
-          <div className="timestamp-category">
-            <div className="category-header">
-              <span className="category-label">Movement</span>
-              <span className="interval-count">
-                {Array.isArray(timestamps.movement) ? timestamps.movement.length : 0} intervals
-              </span>
-            </div>
-            <div className="interval-list">
-              {formatIntervalList(timestamps.movement)}
-            </div>
-          </div>
-          
-          <div className="timestamp-category">
-            <div className="category-header">
-              <span className="category-label">Fastforward</span>
-              <span className="interval-count">
-                {Array.isArray(timestamps.fastforward) ? timestamps.fastforward.length : 0} intervals
-              </span>
-            </div>
-            <div className="interval-list">
-              {formatIntervalList(timestamps.fastforward)}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div className="App">
       <div className="top-section">
@@ -297,7 +229,7 @@ function App() {
                 multiple
               />
             </div>
-
+  
             {fileName && (
               <>
                 <div className="file-info">
@@ -306,7 +238,7 @@ function App() {
                     {fileName.slice(0, 8)}...{fileName.slice(-4)}
                   </span>
                 </div>
-
+  
                 {getFirmwareVersion() && (
                   <>
                     <div className="header-separator" />
@@ -317,7 +249,7 @@ function App() {
                 )}
               </>
             )}
-
+  
             {isFileUploaded && (
               <>
                 {isBatchMode ? (
@@ -347,100 +279,59 @@ function App() {
             )}
           </div>
         </div>
-
-        {/* Timestamps section */}
-        {isFileUploaded && results.some(result => result.key === "Timestamps") && (
-          <div className={`timestamps-container ${isTimestampsCollapsed ? 'collapsed' : ''}`}>
-            <div className="timestamps-section">
-              <div className="timestamps-header">
-                <h3>Time Intervals</h3>
-                <button 
-                  className="timestamps-toggle"
-                  onClick={() => setIsTimestampsCollapsed(!isTimestampsCollapsed)}
-                  aria-label="Toggle timestamps"
-                />
-              </div>
-              <div className="timestamps-content">
-                {Object.entries(timestamps).map(([category, intervals]) => 
-                  category !== 'fastforwa2' && ( // Skip fastforwa2 as it seems to be incorrect
-                    <div key={category} className="timestamp-category">
-                      <div className="category-header">
-                        <span className="category-label">
-                          {category.charAt(0).toUpperCase() + category.slice(1)}
-                        </span>
-                        <span className="interval-count">
-                          {Array.isArray(intervals) ? intervals.length : 0} intervals
-                        </span>
-                      </div>
-                      <div className="interval-list">
-                        {Array.isArray(intervals) && intervals.map((interval, index) => (
-                          <div key={index} className="timestamp-interval">
-                            <span className="interval-number">{index + 1}.</span>
-                            <span className="interval-time">
-                              {typeof interval[0] === 'number' && typeof interval[1] === 'number'
-                                ? `${interval[0].toFixed(2)}s → ${interval[1].toFixed(2)}s`
-                                : 'Invalid interval'
-                              }
-                            </span>
-                            <span className="interval-duration">
-                              {typeof interval[0] === 'number' && typeof interval[1] === 'number'
-                                ? `(${(interval[1] - interval[0]).toFixed(2)}s)`
-                                : ''
-                              }
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                )}
+      </div>
+  
+      <div className="main-content">
+      {loading ? (
+        <div className="loader-container">
+          <Loader />
+        </div>
+      ) : (
+        isFileUploaded && (
+          <>
+            <div className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
+              <button className="toggle-button" onClick={toggleSidebar}>
+                <span className="hamburger-icon"></span>
+                <span className="hamburger-icon"></span>
+                <span className="hamburger-icon"></span>
+              </button>
+              <div className="sidebar-content">
+                <h3 className="sidebar-title">Checks</h3>
+                {isSidebarOpen && filteredResults.map((item) => (
+                  <button
+                    key={item.key}
+                    onClick={() => handleButtonClick(item.key)}
+                    className={`
+                      ${item.value.status ? 'status-success' : 'status-error'}
+                      ${selectedContentKey === item.key ? 'active' : ''}
+                    `}
+                  >
+                    {item.key.replace(/_/g, ' ')}
+                  </button>
+                ))}
               </div>
             </div>
-          </div>
-        )}
-      </div>
-
-      <div className={`main-content ${isTimestampsCollapsed ? 'timestamps-collapsed' : ''}`}>
-        {loading ? (
-          <div className="loader-container">
-            <Loader />
-          </div>
-        ) : (
-          isFileUploaded && (
-            <>
-              <div className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
-                <button className="toggle-button" onClick={toggleSidebar}>
-                  <span className="hamburger-icon"></span>
-                  <span className="hamburger-icon"></span>
-                  <span className="hamburger-icon"></span>
-                </button>
-                <div className="sidebar-content">
-                  {isSidebarOpen && filteredResults.map((item) => (
-                    <button
-                      key={item.key}
-                      onClick={() => handleButtonClick(item.key)}
-                      className={`
-                        ${item.value.status ? 'status-success' : 'status-error'}
-                        ${selectedContentKey === item.key ? 'active' : ''}
-                      `}
-                    >
-                      {item.key.replace(/_/g, ' ')}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="content">
-                {selectedContentKey && (
-                  <KeyValueTable 
-                    data={filteredResults.find(item => item.key === selectedContentKey).value} 
-                  />
-                )}
-              </div>
-            </>
-          )
-        )}
-      </div>
+            
+            <div className="content">
+              {selectedContentKey && (
+                <KeyValueTable 
+                  data={filteredResults.find(item => item.key === selectedContentKey).value} 
+                />
+              )}
+            </div>
+          </>
+        )
+      )}
     </div>
+
+    {isFileUploaded && (
+      <TimestampSidebar 
+        timestamps={timestamps}
+        isOpen={isRightSidebarOpen}
+        onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
+      />
+    )}
+  </div>
   );
 }
 
