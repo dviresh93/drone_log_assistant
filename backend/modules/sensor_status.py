@@ -152,7 +152,6 @@ class SensorStatus:
 
         combined_accel_hover = accel_fault_x_hover_listdict + accel_fault_y_hover_listdict + accel_fault_z_hover_listdict
         combined_gyro_hover = gyro_fault_x_hover_listdict + gyro_fault_y_hover_listdict + gyro_fault_z_hover_listdict
-        combined_accel_ff = accel_fault_x_ff_listdict + accel_fault_y_ff_listdict + accel_fault_z_ff_listdict
 
         log_fault_data["log_accel_noise_data_hover"] = combined_accel_hover
         log_fault_data["log_gyro_noise_data_hover"] = combined_gyro_hover
