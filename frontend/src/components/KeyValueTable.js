@@ -4,77 +4,69 @@ import '../KeyValueTable.css';
 const KeyValueTable = ({ data }) => {
   const valueStatus = data.value_status || {};
 
-  const formatTimestampValue = (value) => {
-    // Parse all timestamp-value pairs
-    const pairs = value.match(/ts: (\d+\.?\d*), value: (\S+)/g);
-    if (!pairs) return <div className="value-wrapper">{value}</div>;
-  
-    const entries = pairs.map(pair => {
-      // Remove underscore since we don't use it
-      const [timestamp, val] = pair.match(/ts: (\d+\.?\d*), value: (\S+)/).slice(1);
-      return { ts: timestamp, value: val };
-    });
-  
-    return (
-      <div className="value-wrapper timestamp-container">
-        <div className="timestamp-header">
-          <span>Timestamp</span>
-          <span>Value</span>
-        </div>
-        {entries.map((entry, index) => (
-          <div key={index} className="timestamp-row">
-            <span className="ts">{entry.ts}</span>
-            <span className="val">{entry.value}</span>
-          </div>
-        ))}
-      </div>
-    );
+  const getValueCount = (value) => {
+    if (typeof value === 'string' && value.includes('ts:')) {
+      const pairs = value.match(/ts: (\d+\.?\d*), value: ([^,\n]+)/g) || [];
+      return pairs.length;
+    }
+    return typeof value === 'boolean' || typeof value === 'number' ? 1 : 0;
   };
 
-  const formatParamDiffValue = (value) => {
-    // Check if this is a param diff message
-    if (typeof value === 'string' && value.includes('Flight critical params changed!')) {
-      try {
-        // Extract everything between the brackets
-        const match = value.match(/\[(.*)\]/);
-        if (match) {
-          const jsonStr = `[${match[1]}]`;
-          // Parse the string, replacing single quotes with double quotes
-          const paramData = JSON.parse(jsonStr.replace(/'/g, '"'));
-          
-          return (
-            <div className="value-wrapper params-container">
-              <div className="param-header">
-                <span>Parameter</span>
-                <span>Current Value</span>
-                <span>Default Value</span>
-              </div>
-              {paramData.map((param, index) => {
-                const [[paramName, values]] = Object.entries(param);
-                return (
-                  <div key={index} className="param-row">
-                    <span className="param-name">{paramName}</span>
-                    <span className="param-value">{values[0]}</span>
-                    <span className="param-value">{values[1]}</span>
-                  </div>
-                );
-              })}
+  const formatValue = (value) => {
+    // For timestamp-based entries
+    if (typeof value === 'string' && value.includes('ts:')) {
+      const pairs = value.match(/ts: (\d+\.?\d*), value: ([^,\n]+)/g) || [];
+      if (pairs.length > 0) {
+        const entries = pairs.map(pair => {
+          const [, timestamp, value] = pair.match(/ts: (\d+\.?\d*), value: ([^,\n]+)/);
+          return { ts: timestamp, value };
+        });
+
+        return (
+          <div className="value-wrapper timestamp-container">
+            <div className="timestamp-header">
+              <span>Timestamp</span>
+              <span>Value</span>
             </div>
-          );
-        }
-      } catch (e) {
-        console.error('Error parsing param diff:', e);
-        return <div className="value-wrapper">{value}</div>;
+            {entries.map((entry, index) => {
+              const numValue = parseFloat(entry.value);
+              const isFailed = entry.value === 'false' || entry.value === '0' || 
+                             (!isNaN(numValue) && numValue <= 0);
+              return (
+                <div key={index} className={`timestamp-row ${isFailed ? 'failed-row' : ''}`}>
+                  <span className="ts">{entry.ts}</span>
+                  <span className="val">{entry.value}</span>
+                </div>
+              );
+            })}
+          </div>
+        );
       }
     }
-    
-    // If it's a timestamp string, use formatTimestampValue
-    if (typeof value === 'string' && value.includes('ts:')) {
-      return formatTimestampValue(value);
+
+    // For error messages
+    if (typeof value === 'string') {
+      // eslint-disable-next-line no-useless-escape
+      const messages = value.split(/,(?![^\(]*\))/).map(msg => msg.trim());
+      return (
+        <div className="value-wrapper error-container">
+          {messages.map((msg, index) => (
+            <div key={index} className="error-message">
+              <span className="error-bullet">•</span>
+              {msg}
+            </div>
+          ))}
+        </div>
+      );
     }
-    
-    // Default display for other values
-    return <div className="value-wrapper">{String(value)}</div>;
+
+    // For single values
+    const isFailed = value === false || value === 0 || value <= 0;
+    return (
+      <div className="value-wrapper single-value">
+        <span className={`value ${isFailed ? 'failed' : ''}`}>{String(value)}</span>
+      </div>
+    );
   };
 
   const renderRows = (data, valueStatus) => {
@@ -83,18 +75,31 @@ const KeyValueTable = ({ data }) => {
     const traverse = (obj, parentKey = '') => {
       Object.entries(obj).forEach(([key, value]) => {
         if (key === 'status' || key === 'value_status') return;
+        if (typeof value === 'string' && value.includes('logs/param_diff')) return;
         
         const fullKey = parentKey ? `${parentKey}.${key}` : key;
         const displayKey = fullKey.replace(/^value\./, '');
         const hasRedDot = valueStatus && valueStatus[fullKey] === false;
+        const valueCount = getValueCount(value);
         
         rows.push(
-          <tr key={fullKey} className={value === false ? 'needs-attention' : ''}>
-            <td>
-              {displayKey}
-              {hasRedDot && <span className="status-indicator"></span>}
+          <tr key={fullKey}>
+            <td className="key-cell">
+              <div className="key-content">
+                {displayKey}
+                {hasRedDot && <span className="status-indicator"></span>}
+              </div>
             </td>
-            <td>{formatParamDiffValue(value)}</td>
+            <td className="value-cell">
+              <div className="value-cell-wrapper">
+                {valueCount > 0 && (
+                  <div className="error-count" title="Number of errors">
+                    {valueCount} {valueCount === 1 ? 'error' : 'errors'}
+                  </div>
+                )}
+                {formatValue(value)}
+              </div>
+            </td>
           </tr>
         );
       });
