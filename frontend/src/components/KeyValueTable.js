@@ -18,7 +18,6 @@ const KeyValueTable = ({ data }) => {
         params[name] = { current, default: defaultVal };
       }
     });
-    
     return params;
   };
 
@@ -92,12 +91,10 @@ const KeyValueTable = ({ data }) => {
     }
 
     // For error messages
-    if (typeof value === 'string') {
-      // eslint-disable-next-line no-useless-escape
-      const messages = value.split(/,(?![^\(]*\))/).map(msg => msg.trim());
+    if (Array.isArray(value)) {
       return (
         <div className="value-wrapper error-container">
-          {messages.map((msg, index) => (
+          {value.map((msg, index) => (
             <div key={index} className="error-message">
               <span className="error-bullet">•</span>
               {msg}
