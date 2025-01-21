@@ -4,6 +4,24 @@ import '../KeyValueTable.css';
 const KeyValueTable = ({ data }) => {
   const valueStatus = data.value_status || {};
 
+  const parseParamDiffs = (value) => {
+    if (typeof value !== 'string') return null;
+    const paramList = value.match(/\{'[^']+': \[[^\]]+\]}/g);
+    if (!paramList) return null;
+
+    const params = {};
+    paramList.forEach(param => {
+      const paramMatch = param.match(/'([^']+)': \[([^\]]+)\]/);
+      if (paramMatch) {
+        const [, name, values] = paramMatch;
+        const [current, defaultVal] = values.split(',').map(v => v.trim());
+        params[name] = { current, default: defaultVal };
+      }
+    });
+    
+    return params;
+  };
+
   const getValueCount = (value) => {
     if (typeof value === 'string' && value.includes('ts:')) {
       const pairs = value.match(/ts: (\d+\.?\d*), value: ([^,\n]+)/g) || [];
@@ -13,6 +31,35 @@ const KeyValueTable = ({ data }) => {
   };
 
   const formatValue = (value) => {
+    // For parameter diffs
+    const paramDiffs = parseParamDiffs(value);
+    if (paramDiffs) {
+      const paramCount = Object.keys(paramDiffs).length;
+      return (
+        <div className="value-wrapper">
+          <div>{paramCount} parameters changed</div>
+          <table className="param-diff-table">
+            <thead>
+              <tr>
+                <th>Parameter</th>
+                <th>Current</th>
+                <th>Default</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(paramDiffs).map(([param, values]) => (
+                <tr key={param}>
+                  <td>{param}</td>
+                  <td>{values.current}</td>
+                  <td>{values.default}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
     // For timestamp-based entries
     if (typeof value === 'string' && value.includes('ts:')) {
       const pairs = value.match(/ts: (\d+\.?\d*), value: ([^,\n]+)/g) || [];
