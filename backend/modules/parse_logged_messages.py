@@ -35,5 +35,4 @@ class LoggedMessages:
             logged_messages_status_dict["value"] ={
                 "Required action" : "No action needed!"
             }
-        print(logged_messages_status_dict)
         return logged_messages_status_dict

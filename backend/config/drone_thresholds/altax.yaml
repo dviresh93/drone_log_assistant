@@ -12,8 +12,8 @@ fw_version: &fw_version ["v1.3.6", "v1.3.7", "v1.4.0", "v1.3.111", "v1.3.114"]
 # -----------------------------------------------------------------------------
 # Flight velocity thresholds (m/s)
 fastfwd_flight_vel: &fastfwd_flight_vel [-10, 10]    # Forward flight velocity range
-hover_flight_vel: &hover_flight_vel [0.2]            # Hover velocity tolerance
-hover_flight_min_alt: &hover_flight_min_alt 2        # Minimum hover altitude (m)
+hover_flight_vel: &hover_flight_vel [-0.2, 0.2]            # Hover velocity tolerance
+hover_flight_min_alt: &hover_flight_min_alt [2]        # Minimum hover altitude (m)
 
 # Minimum required timestamp counts for state detection
 vehicle_motion_hover_count_min: &hover_ts_sample_count 10 
