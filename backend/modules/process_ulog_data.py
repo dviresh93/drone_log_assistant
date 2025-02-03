@@ -200,7 +200,8 @@ class ProcessUlogData(threading.Thread):
     def _validate_ulg(self, ulog_config):
         err_details = {}
         if ulog_config.drone_type is None:
-            error_details["Invalid FW"] = "Please check if drone is on acceptable firmware"
+            error_details={}
+            error_details["Invalid FW"] = f"Git sha# {ulog_config.ulog_file_object.msg_info_dict['ver_sw'][:6]}"
             err_details = {
                 "status": False,
                 "value_status": False,
@@ -327,8 +328,7 @@ class ProcessUlogData(threading.Thread):
             processing_mode=self.processing_mode,
             hover_ts=[], 
             fastforward_ts=[],
-            vehicle_motion_ts=[]
-            
+            vehicle_motion_ts=[]    
         )
 
 
@@ -357,9 +357,6 @@ class ProcessUlogData(threading.Thread):
         hover_ts_window = self._get_ts_windows(base_log_parser_module, "hover")
         movement_ts_window = self._get_ts_windows(base_log_parser_module, "movement")
         fastforward_ts_window = self._get_ts_windows(base_log_parser_module, "fastforward")
-        # print("hover ts_window", hover_ts_window)
-        # print("motion ts_window", movement_ts_window)
-        # print("fastforward ts_window", fastforward_ts_window)
 
         base_log_parser_module.hover_ts_window = hover_ts_window
         base_log_parser_module.movement_ts_window = movement_ts_window
@@ -409,13 +406,21 @@ class ProcessUlogData(threading.Thread):
                 ulog_config=ulog_config, 
                 ulog_object=self.ulog_file_object, 
                 ulog_filename=self.ulog_filename,
-                is_blue = self._is_blue_variant(ulog_config),
                 ulog_dict=self._ulog_to_dict(self.ulog_file_object, ulog_config.drone_type),
+                is_blue = self._is_blue_variant(ulog_config),
                 processing_mode=self.processing_mode,
                 hover_ts=[], 
                 fastforward_ts=[],
-                vehicle_motion_ts=[]
+                vehicle_motion_ts=[]    
             )
+
+            hover_ts_window = self._get_ts_windows(base_log_parser_module, "hover")
+            movement_ts_window = self._get_ts_windows(base_log_parser_module, "movement")
+            fastforward_ts_window = self._get_ts_windows(base_log_parser_module, "fastforward")
+
+            base_log_parser_module.hover_ts_window = hover_ts_window
+            base_log_parser_module.movement_ts_window = movement_ts_window
+            base_log_parser_module.fastforward_ts_window = fastforward_ts_window
 
             base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
 

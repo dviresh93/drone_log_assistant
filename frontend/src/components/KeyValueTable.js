@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 
 const KeyValueTable = ({ data }) => {
   const valueStatus = data.value_status || {};
   const [openDropdown, setOpenDropdown] = useState(null);
-  const [dropdownPosition, setDropdownPosition] = useState(null);
 
   const parseParamDiffs = (value) => {
     if (typeof value !== 'string') return null;
@@ -21,14 +19,6 @@ const KeyValueTable = ({ data }) => {
       }
     });
     return params;
-  };
-
-  const getValueCount = (value) => {
-    if (typeof value === 'string' && value.includes('ts:')) {
-      const pairs = value.match(/ts: (\d+\.?\d*), value: ([^,\n]+)/g) || [];
-      return pairs.length;
-    }
-    return typeof value === 'boolean' || typeof value === 'number' ? 1 : 0;
   };
 
   const formatValue = (value, isOpen) => {
@@ -88,9 +78,6 @@ const KeyValueTable = ({ data }) => {
         
         const minEntry = entries.find(e => e.value === minValue);
         const maxEntry = entries.find(e => e.value === maxValue);
-
-        // Determine if this is an error state
-        const hasErrors = pairs.length > 0;  // or whatever your error condition is
 
         return (
           <>
@@ -183,7 +170,6 @@ const KeyValueTable = ({ data }) => {
         const fullKey = parentKey ? `${parentKey}.${key}` : key;
         const displayKey = fullKey.replace(/^value\./, '');
         const hasRedDot = valueStatus && valueStatus[fullKey] === false;
-        const valueCount = getValueCount(value);
         
         rows.push(
           <tr key={fullKey}>
@@ -196,16 +182,9 @@ const KeyValueTable = ({ data }) => {
             <td 
               className={`value-cell ${openDropdown === fullKey ? 'active' : ''}`}
               onClick={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
                 if (openDropdown === fullKey) {
-                  setDropdownPosition(null);
                   setOpenDropdown(null);
                 } else {
-                  setDropdownPosition({
-                    top: rect.bottom + window.scrollY,
-                    left: rect.left,
-                    width: rect.width
-                  });
                   setOpenDropdown(fullKey);
                 }
               }}
