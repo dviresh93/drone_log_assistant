@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 
 const KeyValueTable = ({ data }) => {
-  const valueStatus = data.value_status || {};
   const [openDropdown, setOpenDropdown] = useState(null);
+  const valueStatus = data.value_status || {};
 
   const parseParamDiffs = (value) => {
     if (typeof value !== 'string') return null;
@@ -22,17 +22,15 @@ const KeyValueTable = ({ data }) => {
   };
 
   const formatValue = (value, isOpen) => {
-    // For parameter diffs
     const paramDiffs = parseParamDiffs(value);
     if (paramDiffs) {
       const paramCount = Object.keys(paramDiffs).length;
       return (
         <>
-          <div className="value-wrapper">
-            <div>{paramCount} parameters changed</div>
+          <div style={{ color: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '4px 8px', borderRadius: '4px' }}>
+            {paramCount} parameters changed
           </div>
-          {isOpen && (
-            <div className="dropdown-wrapper">
+          <div className="dropdown-wrapper">
             <div className="expanded-cell-content">
               <div className="table-container">
                 <table className="param-diff-table">
@@ -55,8 +53,7 @@ const KeyValueTable = ({ data }) => {
                 </table>
               </div>
             </div>
-            </div>
-          )}
+          </div>
         </>
       );
     }

@@ -58,6 +58,7 @@ class ProcessUlogData(threading.Thread):
             (dk for dk, v in self.display_key_map.items() if v == key), 
             key
         )
+        # print(display_key, self.display_order.index(display_key))
         # Return the index from display_order, or a large number if not found
         try:
             return self.display_order.index(display_key)
@@ -384,7 +385,6 @@ class ProcessUlogData(threading.Thread):
             self.processed_results_list,
             key=lambda x: self._get_sort_index(x['key'])
         )
-        
         return sorted_results
     
     def _process_batch_ulog_file(self):
