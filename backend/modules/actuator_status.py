@@ -146,11 +146,11 @@ class ActuatorStatus:
             
     def process_data(self):        
         
-        if self.hover_ts is not None:
+        if len(self.hover_ts) != 0:
             hover_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts)
             actuator_status_dict = self._process_data_with_hover_ts(hover_ts_indexes)
-        elif self.vehicle_motion_ts is not None: 
+        elif len(self.vehicle_motion_ts) != 0: 
             vehicle_motion_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.vehicle_motion_ts)
             actuator_status_dict = self._process_data_with_no_hover_ts(vehicle_motion_ts_indexes)
             
-            return actuator_status_dict
+        return actuator_status_dict

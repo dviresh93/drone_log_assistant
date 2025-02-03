@@ -349,7 +349,7 @@ class EKFInnovationsStatus:
         return ekf_innovations_status_dict
 
     def process_data(self): 
-        if self.hover_ts is None or \
+        if len(self.hover_ts) == 0 or \
             (self.ulog_config.drone_type == "astro" and self.is_blue):
             pass
         else: 

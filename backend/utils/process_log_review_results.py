@@ -52,30 +52,45 @@ class ProcessLogReviewResult:
         }
         
     def display_to_ui(self, listdict, key, dict_to_display):
-
         display_key_map = self._load_firmware_db()
-        display_key = str(display_key_map.get(key)) +" | " + str(self.ulog_config.get_threshold(key))
-        # Initialize the dictionary if it doesn't exist
+        threshold = self.ulog_config.get_threshold(key)
+        
+        # Format the threshold to remove brackets and quotes
+        if isinstance(threshold, list):
+            if len(threshold) > 1:
+                # Check if the second element is also a list/tuple
+                if isinstance(threshold[1], (list, tuple)):
+                    threshold_str = f"{threshold[0]} {', '.join(str(x) for x in threshold[1])}"
+                else:
+                    # Handle case where second element is a single value
+                    threshold_str = f"{threshold[0]} {threshold[1]}"
+            else:
+                # Handle single value in list
+                threshold_str = str(threshold[0]).strip("[]'")
+        else:
+            # Handle case where threshold is a single value (int, float, etc)
+            threshold_str = str(threshold).strip("[]'")
+        
+        display_key = f"{display_key_map.get(key)} | {threshold_str}"
+        
+        # Rest of the function remains the same
         if "value_status" not in dict_to_display:
             dict_to_display["value_status"] = {}
         if "value" not in dict_to_display:
             dict_to_display["value"] = {}
-
-        # Append or update the value_status
-        dict_to_display["value_status"].update({display_key : len(listdict) == 0})
         
-        # Aggregate values
+        dict_to_display["value_status"].update({display_key: len(listdict) == 0})
+        
         aggregated_values = []
         for d in listdict:
             for ts, value in d.items():
                 aggregated_values.append(f"  ts: {round(ts/1000000,2)}, value: {value}")
         
-        # Format aggregated values into a more readable format
         if aggregated_values:
             formatted_values = "\n".join(aggregated_values)
-            dict_to_display["value"].update({display_key : formatted_values})
-        else: 
-            dict_to_display["value"].update({display_key : "values are within the thresholds"})
+            dict_to_display["value"].update({display_key: formatted_values})
+        else:
+            dict_to_display["value"].update({display_key: "Values Within Thresholds"})
         
         return dict_to_display
     

@@ -58,6 +58,7 @@ class ProcessUlogData(threading.Thread):
             (dk for dk, v in self.display_key_map.items() if v == key), 
             key
         )
+        # print(display_key, self.display_order.index(display_key))
         # Return the index from display_order, or a large number if not found
         try:
             return self.display_order.index(display_key)
@@ -200,7 +201,8 @@ class ProcessUlogData(threading.Thread):
     def _validate_ulg(self, ulog_config):
         err_details = {}
         if ulog_config.drone_type is None:
-            error_details["Invalid FW"] = "Please check if drone is on acceptable firmware"
+            error_details={}
+            error_details["Invalid FW"] = f"Git sha# {ulog_config.ulog_file_object.msg_info_dict['ver_sw'][:6]}"
             err_details = {
                 "status": False,
                 "value_status": False,
@@ -219,10 +221,10 @@ class ProcessUlogData(threading.Thread):
                 "value": error_details
             }
             return err_dict
-        if base_log_parser_module.hover_ts is None:
+        if len(base_log_parser_module.hover_ts) == 0:
             error_details["Hover Status"] = "No hover sections present in the log"
 
-        if base_log_parser_module.fastforward_ts is None:
+        if len(base_log_parser_module.fastforward_ts) == 0:
             error_details["Fast Forward Status"] = "No velocities > 10 m/sec present in log"
 
         if base_log_parser_module.vehicle_motion_ts is None:
@@ -239,7 +241,7 @@ class ProcessUlogData(threading.Thread):
                 "value_status": False,
                 "value": error_details
             }
-
+        
         return err_dict
 
     def _update_base_class_with_vehicle_motion_ts(self, base_log_parser_module):
@@ -278,16 +280,14 @@ class ProcessUlogData(threading.Thread):
         start_idx = 0
         end_idx = 0
         interval = []
-        
+        timestamps=[]
+
         if motion_type == "hover": 
             timestamps = base_log_parser_module.hover_ts
         elif motion_type == "movement":
             timestamps = base_log_parser_module.vehicle_motion_ts
         elif motion_type == "fastforward":
             timestamps = base_log_parser_module.fastforward_ts
-            
-        if timestamps is not None and len(timestamps) < 2: 
-                return "only 1 hover ts"
 
         # using sliding window approach to get all the timestamps
         while(end_idx < len(timestamps)-1):
@@ -327,10 +327,9 @@ class ProcessUlogData(threading.Thread):
             ulog_dict=self._ulog_to_dict(self.ulog_file_object, ulog_config.drone_type),
             is_blue = self._is_blue_variant(ulog_config),
             processing_mode=self.processing_mode,
-            hover_ts=None, 
-            fastforward_ts=None,
-            vehicle_motion_ts=None
-            
+            hover_ts=[], 
+            fastforward_ts=[],
+            vehicle_motion_ts=[]    
         )
 
 
@@ -359,11 +358,7 @@ class ProcessUlogData(threading.Thread):
         hover_ts_window = self._get_ts_windows(base_log_parser_module, "hover")
         movement_ts_window = self._get_ts_windows(base_log_parser_module, "movement")
         fastforward_ts_window = self._get_ts_windows(base_log_parser_module, "fastforward")
-        
-        print("hover ts_window", hover_ts_window)
-        print("motion ts_window", movement_ts_window)
-        print("fastforward ts_window", fastforward_ts_window)
-        
+
         base_log_parser_module.hover_ts_window = hover_ts_window
         base_log_parser_module.movement_ts_window = movement_ts_window
         base_log_parser_module.fastforward_ts_window = fastforward_ts_window
@@ -390,7 +385,6 @@ class ProcessUlogData(threading.Thread):
             self.processed_results_list,
             key=lambda x: self._get_sort_index(x['key'])
         )
-        
         return sorted_results
     
     def _process_batch_ulog_file(self):
@@ -412,13 +406,21 @@ class ProcessUlogData(threading.Thread):
                 ulog_config=ulog_config, 
                 ulog_object=self.ulog_file_object, 
                 ulog_filename=self.ulog_filename,
-                is_blue = self._is_blue_variant(ulog_config),
                 ulog_dict=self._ulog_to_dict(self.ulog_file_object, ulog_config.drone_type),
+                is_blue = self._is_blue_variant(ulog_config),
                 processing_mode=self.processing_mode,
-                hover_ts=None, 
-                fastforward_ts=None,
-                vehicle_motion_ts=None
+                hover_ts=[], 
+                fastforward_ts=[],
+                vehicle_motion_ts=[]    
             )
+
+            hover_ts_window = self._get_ts_windows(base_log_parser_module, "hover")
+            movement_ts_window = self._get_ts_windows(base_log_parser_module, "movement")
+            fastforward_ts_window = self._get_ts_windows(base_log_parser_module, "fastforward")
+
+            base_log_parser_module.hover_ts_window = hover_ts_window
+            base_log_parser_module.movement_ts_window = movement_ts_window
+            base_log_parser_module.fastforward_ts_window = fastforward_ts_window
 
             base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
 

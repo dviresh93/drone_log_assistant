@@ -121,7 +121,7 @@ class BatteryStatus():
 
     def process_data(self):
         bat_status_dict={}
-        if self.hover_ts is None or \
+        if len(self.hover_ts) == 0 or \
             (self.ulog_config.drone_type == "astro" and self.is_blue):
             pass
         else: 

@@ -8,12 +8,11 @@ class LoggedMessages:
         display_logged_messages = []
 
         known_error_messages = self.ulog_config.get_threshold("known_error_messages")
-
         for i in logged_messages:
             if i[1] == "ERROR":
-                first_part_of_log_message = i[2].split(" ")[0]
-                if not any(known_error in first_part_of_log_message for known_error in known_error_messages):
-                    display_logged_messages.append(str(i[2]))
+                # first_part_of_log_message = i[2].split(" ")[0]
+                # if not any(known_error in first_part_of_log_message for known_error in known_error_messages):
+                display_logged_messages.append(str(i[2]))
         
         return len(display_logged_messages) == 0, display_logged_messages # returns true or false 
     
@@ -36,5 +35,4 @@ class LoggedMessages:
             logged_messages_status_dict["value"] ={
                 "Required action" : "No action needed!"
             }
-
         return logged_messages_status_dict
