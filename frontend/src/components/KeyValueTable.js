@@ -128,21 +128,19 @@ const KeyValueTable = ({ data }) => {
     if (Array.isArray(value)) {
       return (
         <>
-          <div className="value-wrapper">
-            <div>Click to view errors</div>
+          <div style={{ color: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '4px 8px', borderRadius: '4px' }}>
+            {value.length} errors
           </div>
-          {isOpen && (
-            <div className="expanded-cell-content">
-              <div className="error-container">
-                {value.map((msg, index) => (
-                  <div key={index} className="error-message">
-                    <span className="error-bullet">•</span>
-                    {msg}
-                  </div>
-                ))}
-              </div>
+          <div className="expanded-cell-content">
+            <div className="error-container">
+              {value.map((msg, index) => (
+                <div key={index} className="error-message">
+                  <span className="error-bullet">•</span>
+                  {msg}
+                </div>
+              ))}
             </div>
-          )}
+          </div>
         </>
       );
     }
