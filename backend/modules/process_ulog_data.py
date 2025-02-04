@@ -10,6 +10,7 @@ from pyulog import ULog
 
 from utils.loadConfig import LoadConfig
 from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
+from utils.process_log_review_results import ProcessLogReviewResult
 
 from modules.sensor_status import SensorStatus
 from modules.battery_status import BatteryStatus
@@ -263,13 +264,13 @@ class ProcessUlogData(threading.Thread):
         if (base_log_parser_module.ulog_config.drone_type == "astro" and base_log_parser_module.is_blue):
             return base_log_parser_module
         else: 
-            vehicle_motion_state_instance = GetVehicleMotionStateTS(
+            base_log_parser_module.vehicle_motion_state_instance = GetVehicleMotionStateTS(
                 vehicle_local_position=base_log_parser_module.ulog_dict['vehicle_local_position'],
                 vehicle_land_detected=base_log_parser_module.ulog_dict["vehicle_land_detected"],
                 manual_control_setpoint=base_log_parser_module.ulog_dict['manual_control_setpoint'],
                 ulog_config=base_log_parser_module.ulog_config
             )
-            hover_ts, vehicle_motion_ts, fastforward_ts, vehicle_not_landed_indexes = vehicle_motion_state_instance.get_motion_ts()
+            hover_ts, vehicle_motion_ts, fastforward_ts, vehicle_not_landed_indexes = base_log_parser_module.vehicle_motion_state_instance.get_motion_ts()
             
             if len(hover_ts) > base_log_parser_module.ulog_config.get_threshold("vehicle_motion_hover_count_min"):  
                 base_log_parser_module.hover_ts = hover_ts
@@ -321,38 +322,46 @@ class ProcessUlogData(threading.Thread):
         return interval
 
     def _process_single_ulog_file(self):
+        base_log_parser_module = BaseLogParserModule()
         customer_log_file = self.ulog_files[0]
         
         self.ulog_file_object = ULog(customer_log_file.stream)
-        self.ulog_filename=customer_log_file.filename[:-4]
+        self.ulog_filename = customer_log_file.filename[:-4]
         self.display_key_map = self._load_firmware_db()
         
         print("customer_log_file", self.ulog_filename)
 
-        ulog_config = LoadConfig(ulog_file_object=self.ulog_file_object, ulog_file_name=self.ulog_filename)        
-        err_details = self._validate_ulg(ulog_config)
-
-        if err_details and "Invalid FW" in err_details["value"].keys():
-            return [{"key": "ULOG ERR: Invalid log", "value": err_details}]
-        
-        base_log_parser_module = BaseLogParserModule(
-            ulog_config=ulog_config, 
-            ulog_object=self.ulog_file_object, 
-            ulog_filename=self.ulog_filename,
-            ulog_dict=self._ulog_to_dict(self.ulog_file_object, ulog_config.drone_type),
-            is_blue = self._is_blue_variant(ulog_config),
-            processing_mode=self.processing_mode,
-            hover_ts=[], 
-            fastforward_ts=[],
-            vehicle_motion_ts=[]    
+        # Set base class properties
+        base_log_parser_module.ulog_object = self.ulog_file_object
+        base_log_parser_module.ulog_config = LoadConfig(
+            ulog_file_object=self.ulog_file_object, 
+            ulog_file_name=self.ulog_filename
         )
+        base_log_parser_module.ulog_filename = self.ulog_filename
+        base_log_parser_module.processing_mode = self.processing_mode
 
+        # Initial validation
+        err_details = self._validate_ulg(base_log_parser_module.ulog_config)
+        bad_ulg = False
 
+        if err_details:
+            if "Invalid FW" in err_details["value"].keys():
+                return [{"key": "ULOG ERR: Invalid log", "value": err_details}]
+            if "No vehicle pos data" in err_details["value"].keys():
+                return [{"key": "ULOG ERR: No pos data", "value": err_details}]
+
+        # Process ULog data if validation passed
+        base_log_parser_module.ulog_dict = self._ulog_to_dict(
+            base_log_parser_module.ulog_object, 
+            base_log_parser_module.ulog_config.drone_type
+        )
+        base_log_parser_module.is_blue = self._is_blue_variant(base_log_parser_module.ulog_config)
+
+        # Update vehicle motion timestamps
         base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
-
         err_details = self._validate_vehicle_motion_state(base_log_parser_module)
         
-        # checking to see if there are any critical messages 
+        # Check for critical motion errors
         if err_details and "No motion ts" in err_details["value"].keys():  
             return [{"key": "BAD ULOG",
                     "value": {
@@ -360,25 +369,30 @@ class ProcessUlogData(threading.Thread):
                         "value_status": False,
                         "value": {"Error": "No vehicle motion detected"}
                     }}]
-        
 
+        # Process results
+        base_log_parser_module.process_log_review_result = ProcessLogReviewResult(ulog_config=base_log_parser_module.ulog_config)
         self._process_ulog_and_get_results(base_log_parser_module)
 
-        ulg_err_dict={}
-        ulg_err_dict["filename"] = self.ulog_filename
-        ulg_err_dict["result"] = base_log_parser_module.log_output
+        # Prepare error dictionary
+        ulg_err_dict = {
+            "filename": self.ulog_filename,
+            "result": base_log_parser_module.log_output
+        }
         if err_details: 
             ulg_err_dict["error"] = [err_details]
 
+        # Get timestamp windows
         hover_ts_window = self._get_ts_windows(base_log_parser_module, "hover")
         movement_ts_window = self._get_ts_windows(base_log_parser_module, "movement")
         fastforward_ts_window = self._get_ts_windows(base_log_parser_module, "fastforward")
 
+        # Update base module with windows
         base_log_parser_module.hover_ts_window = hover_ts_window
         base_log_parser_module.movement_ts_window = movement_ts_window
         base_log_parser_module.fastforward_ts_window = fastforward_ts_window
 
-        # Include timestamps in the results
+        # Add timestamps to results
         self.processed_results_list.append({
             "key": "Timestamps",
             "value": {
@@ -388,19 +402,21 @@ class ProcessUlogData(threading.Thread):
             }
         })
         
-        self._log_ulg_parsing_results(base_log_parser_module, ulg_err_dict=ulg_err_dict) # processes all the results,and writes it to txt file 
+        # Log results
+        self._log_ulg_parsing_results(base_log_parser_module, ulg_err_dict=ulg_err_dict)
         
-        # need to handle this differently for this case 
-        
-        if 'error' in ulg_err_dict.keys():
-            self.processed_results_list.append({"key": "ULOG WARN: Vehicle motion state", "value": ulg_err_dict["error"][0]})
+        # Add any errors to results
+        if 'error' in ulg_err_dict:
+            self.processed_results_list.append({
+                "key": "ULOG WARN: Vehicle motion state", 
+                "value": ulg_err_dict["error"][0]
+            })
 
-        # Sort the results based on the defined order
-        sorted_results = sorted(
+        # Sort and return results
+        return sorted(
             self.processed_results_list,
             key=lambda x: self._get_sort_index(x['key'])
         )
-        return sorted_results
     
     def _process_batch_ulog_file(self):
         self.display_key_map = self._load_firmware_db()
