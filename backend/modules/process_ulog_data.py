@@ -208,7 +208,22 @@ class ProcessUlogData(threading.Thread):
                 "value_status": False,
                 "value": error_details
             }
-            return err_details 
+        
+        topic_found = False 
+        for topic in ulog_config.ulog_file_object.data_list:
+            if topic.name == "vehicle_local_position": 
+                topic_found = True 
+        
+        if not topic_found:
+            error_details={}
+            error_details["No vehicle pos data"] = "vehicle_local_position topic not present"
+            err_details = {
+                "status": False,
+                "value_status": False,
+                "value": error_details
+            }
+    
+        return err_details 
 
     def _validate_vehicle_motion_state(self, base_log_parser_module):
         error_details = {}
@@ -390,57 +405,94 @@ class ProcessUlogData(threading.Thread):
     def _process_batch_ulog_file(self):
         self.display_key_map = self._load_firmware_db()
         batch_log_file_results = []
+        bad_ulg = False
+        base_log_parser_module = BaseLogParserModule()
+
         for file in self.ulog_files:
-            ulg_err = []
-            self.ulog_file_object = ULog(file.stream)
-            self.ulog_filename = file.filename.split('/')[-1].split('.')[0]
-            print("processing file:", self.ulog_filename)
-
-            ulog_config = LoadConfig(ulog_file_object=self.ulog_file_object, ulog_file_name=self.ulog_filename)        
-            err_details = self._validate_ulg(ulog_config)
-            
-            if err_details and "Invalid FW" in err_details["value"].keys():
-                return [{"key": "ULOG ERR: Invalid log", "value": err_details}]
-
-            base_log_parser_module = BaseLogParserModule(
-                ulog_config=ulog_config, 
-                ulog_object=self.ulog_file_object, 
-                ulog_filename=self.ulog_filename,
-                ulog_dict=self._ulog_to_dict(self.ulog_file_object, ulog_config.drone_type),
-                is_blue = self._is_blue_variant(ulog_config),
-                processing_mode=self.processing_mode,
-                hover_ts=[], 
-                fastforward_ts=[],
-                vehicle_motion_ts=[]    
-            )
-
-            hover_ts_window = self._get_ts_windows(base_log_parser_module, "hover")
-            movement_ts_window = self._get_ts_windows(base_log_parser_module, "movement")
-            fastforward_ts_window = self._get_ts_windows(base_log_parser_module, "fastforward")
-
-            base_log_parser_module.hover_ts_window = hover_ts_window
-            base_log_parser_module.movement_ts_window = movement_ts_window
-            base_log_parser_module.fastforward_ts_window = fastforward_ts_window
-
-            base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
-
-            err_details = self._validate_vehicle_motion_state(base_log_parser_module)
-    
-            # checking to see if there are any critical messages
-            if err_details and "No motion ts" in err_details["value"].keys():  
-                return [{"key": "BAD ULOG",
-                        "value": {
+            try:
+                self.ulog_filename = file.filename.split('/')[-1].split('.')[0]
+                print("processing file:", self.ulog_filename)
+                
+                # Try to create ULog object
+                try:
+                    self.ulog_file_object = ULog(file.stream)
+                except (TypeError, UnicodeDecodeError) as e:
+                    error_details = {"Invalid File Type": f"Upload a valid ulg file {self.ulog_filename}"}
+                    batch_log_file_results.append({
+                        "filename": self.ulog_filename,
+                        "result": [],
+                        "error": {
                             "status": False,
                             "value_status": False,
-                            "value": {"Error": "No vehicle motion detected"}
-                        }}]
-            self._process_ulog_and_get_results(base_log_parser_module)
+                            "value": error_details
+                        }
+                    })
+                    continue  # Skip to next file
+
+                # Continue with rest of processing...
+                base_log_parser_module.ulog_object = self.ulog_file_object
+                base_log_parser_module.ulog_config = LoadConfig(ulog_file_object=self.ulog_file_object, ulog_file_name=self.ulog_filename)        
+                base_log_parser_module.ulog_filename = self.ulog_filename
+                base_log_parser_module.processing_mode = self.processing_mode
+
+                # validate ulg file 
+                err_details = self._validate_ulg(base_log_parser_module.ulog_config)
+        
+                if err_details and "Invalid FW" in err_details["value"].keys():
+                    bad_ulg = True
+                    # return [{"key": "ULOG ERR: Invalid log", "value": err_details}]
+                
+                if err_details and "No vehicle pos data" in err_details["value"].keys():
+                    bad_ulg = True
+                    # return [{"key": "ULOG ERR: No pos data", "value": err_details}]
+
+                if not bad_ulg: 
+                    
+                    base_log_parser_module.ulog_dict = self._ulog_to_dict(base_log_parser_module.ulog_object, base_log_parser_module.ulog_config.drone_type)
+                    base_log_parser_module.is_blue = self._is_blue_variant(base_log_parser_module.ulog_config)
+                        
+                    hover_ts_window = self._get_ts_windows(base_log_parser_module, "hover")
+                    movement_ts_window = self._get_ts_windows(base_log_parser_module, "movement")
+                    fastforward_ts_window = self._get_ts_windows(base_log_parser_module, "fastforward")
+
+                    base_log_parser_module.hover_ts_window = hover_ts_window
+                    base_log_parser_module.movement_ts_window = movement_ts_window
+                    base_log_parser_module.fastforward_ts_window = fastforward_ts_window
+
+                    base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
+
+                    err_details = self._validate_vehicle_motion_state(base_log_parser_module)
             
-            ulg_dict={}
-            ulg_dict["filename"] = self.ulog_filename
-            ulg_dict["result"] = base_log_parser_module.log_output
-            ulg_dict["error"] = err_details
-            batch_log_file_results.append(ulg_dict)
+                    # checking to see if there are any critical messages
+                    if err_details and "No motion ts" in err_details["value"].keys():  
+                        return [{"key": "BAD ULOG",
+                                "value": {
+                                    "status": False,
+                                    "value_status": False,
+                                    "value": {"Error": "No vehicle motion detected"}
+                                }}]
+                    self._process_ulog_and_get_results(base_log_parser_module)
+                    
+                ulg_dict = {
+                    "filename": base_log_parser_module.ulog_filename,
+                    "result": base_log_parser_module.log_output,
+                    "error": err_details
+                }
+                batch_log_file_results.append(ulg_dict)
+
+            except Exception as e:
+                # Catch any other unexpected errors for this file
+                error_details = {"Processing Error": f"Error processing {self.ulog_filename}: {str(e)}"}
+                batch_log_file_results.append({
+                    "filename": self.ulog_filename,
+                    "result": [],
+                    "error": {
+                        "status": False,
+                        "value_status": False,
+                        "value": error_details
+                    }
+                })
+                continue  # Move to next file
 
         self._log_ulg_parsing_results(base_log_parser_module, batch_ulg_results=batch_log_file_results)
 
