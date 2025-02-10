@@ -182,6 +182,57 @@ class LogUlgParsingResults:
                                 output += f"  Min: {min_val[1]:.2f} at {min_val[0]:.2f}s (count: {min_count})\n"
                                 output += f"  Mean: {mean_val:.2f}\n"
                                 output += "\n"
+        return output
+
+    def _format_output_single(self, ulg_result_dict):
+        """Format the data structure for output"""
+        output = ""
+        ulg_result = {}
+
+        if self.is_blue: 
+            output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Blue | FW: {self.fw_version}\n\n"
+        else:
+            output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Black | FW: {self.fw_version}\n\n"
+        
+        if ulg_result_dict['result']: 
+            ulg_result = ulg_result_dict['result'][0]
+        
+        if "error" in ulg_result_dict.keys():
+            
+            for key, value in ulg_result_dict["error"][0]["value"].items(): 
+                output += f"-> {value}\n"
+            output += "\n"
+
+        output = self._update_log_motion_ts_window(output)
+
+        for key, value in ulg_result.items():
+            output += f"{str(self.ui_display_keys.get(key))}:\n"
+            if isinstance(value, list):
+                if not value:
+                    output += "  PASS\n"  # Changed from "No faults recorded"
+                else:
+                    processed_data = self._process_list(value)
+                    if len(processed_data) == 1 and isinstance(processed_data[0], tuple):
+                        # Special case for single timestamp-value pair
+                        timestamp, val = processed_data[0]
+                        if timestamp == 99999999:
+                            output += f"  Value: {val}\n"
+                        else:
+                            output += "  " + self.create_table_header()
+                            output += f"  {str(timestamp).ljust(12)} | {str(val).ljust(10)}\n"
+                    else:
+                        # Multiple timestamp-value pairs
+                        if any(isinstance(item, tuple) for item in processed_data):
+                            output += "  " + self.create_table_header()
+                            for item in processed_data:
+                                if isinstance(item, tuple):
+                                    timestamp, val = item
+                                    output += f"  {str(timestamp).ljust(12)} | {str(val).ljust(10)}\n"
+                                else:
+                                    output += f"  {item}\n"
+                output += "\n"  # Add extra line between parameters
+            else:
+                output += f"  {value}\n\n"
         
         return output
 
