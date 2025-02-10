@@ -42,6 +42,11 @@ disp_magnetometer_norm: Magnetometer Norm check
 disp_actuator_thrust_hover: Actuator Thrust 0.5 at hover
 disp_actuator_yaw_outputs_mean_at_hover: Actuator controls mean of yaw at hover
 disp_actuator_aux_main_start_value:  Aux main starting value
+# esc failure
+disp_esc0_failure: "ESC 1 (front-right) reported failure"
+disp_esc1_failure: "ESC 2 (back-right) reported failure"
+disp_esc2_failure: "ESC 3 (back-left) reported failure"
+disp_esc3_failure: "ESC 4 (front-left) reported failure"
 
 disp_pos_estimate_err_x: Position setpoint tracking on X  
 disp_pos_estimate_err_y: Position setpoint tracking on Y

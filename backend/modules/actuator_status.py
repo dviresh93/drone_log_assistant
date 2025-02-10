@@ -2,7 +2,26 @@ import numpy as np
 import bisect
 
 class ActuatorStatus: 
+    def reset(self):
+        """Reset all instance variables to ensure clean state between file processing"""
+        self.ulog_config = None
+        self.vehicle_motion_state_instance = None
+        self.process_log_review_result = None
+        
+        self.hover_ts = []
+        self.vehicle_motion_ts = []
+
+        self.actuator_output_main_dict = {}
+        self.actuator_controls0_dict = {}
+        self.vehicle_status_dict = {}
+        self.esc_status = {}
+        
+        self.log_output = []
+
     def __init__(self, base_module_class):
+        self.reset()  # Start with clean state
+        
+        # Initialize from base module class
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
@@ -12,9 +31,11 @@ class ActuatorStatus:
 
         self.actuator_output_main_dict = base_module_class.ulog_dict['actuator_outputs_0']
         self.actuator_controls0_dict = base_module_class.ulog_dict['actuator_controls_0']
-        self.vehicle_status_dict=base_module_class.ulog_dict["vehicle_status"]
+        self.vehicle_status_dict = base_module_class.ulog_dict["vehicle_status"]
+        self.esc_status = base_module_class.ulog_dict["esc_status"]
+        
         self.log_output = base_module_class.log_output
-    
+        
     def _actuator_thrust_hover_check(self, timestamp_indexes): 
         hover_check_listdict=[]
         actuator_hvr_status_dict = {}
@@ -107,53 +128,60 @@ class ActuatorStatus:
             actuator_mean_hover_listdict.append(actuator_mean_hover_dict)
         
         return actuator_mean_hover_listdict
-
-    def _process_data_with_no_hover_ts(self, timestamp_indexes): 
-        actuator_status_dict={}
-        log_fault_data={}
-        actuator_aux_main_start_value_listdict = self._check_aux_main_start_value()
-
-        log_fault_data["log_actuator_aux_main_start_value"]=actuator_aux_main_start_value_listdict
+    
+    def _check_esc_faults_errors(self): 
+        esc0_failure_listdict=[]
+        esc1_failure_listdict=[]
+        esc2_failure_listdict=[]
+        esc3_failure_listdict=[]
         
-        self.log_output.append(log_fault_data)
+        if self.ulog_config.drone_type == "astro": 
+            for idx in range(len(self.esc_status["timestamp"])):
+                if self.esc_status["esc[0].failures"][idx] > 0: 
+                    fault={}
+                    fault[self.esc_status["timestamp"][idx]/10e6] = self.esc_status["esc[0].failures"][idx]
+                    esc0_failure_listdict.append(fault)
+                if self.esc_status["esc[1].failures"][idx] > 0: 
+                    fault={}
+                    fault[self.esc_status["timestamp"][idx]/10e6] = self.esc_status["esc[1].failures"][idx]
+                    esc1_failure_listdict.append(fault)
+                if self.esc_status["esc[2].failures"][idx] > 0: 
+                    fault={}
+                    fault[self.esc_status["timestamp"][idx]/10e6] = self.esc_status["esc[2].failures"][idx]
+                    esc2_failure_listdict.append(fault)
+                if self.esc_status["esc[3].failures"][idx] > 0: 
+                    fault={}
+                    fault[self.esc_status["timestamp"][idx]/10e6] = self.esc_status["esc[3].failures"][idx]
+                    esc3_failure_listdict.append(fault)
+        return esc0_failure_listdict, esc1_failure_listdict, esc2_failure_listdict, esc3_failure_listdict
+
+    
+    def process_data(self):   
+        # Clear previous data
+        actuator_status_dict = {}
+        log_fault_data = {}
         
-        actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_aux_main_start_value_listdict, "disp_actuator_aux_main_start_value", actuator_status_dict)
-        actuator_status_dict["status"] = len(actuator_aux_main_start_value_listdict)==0
-
-        return actuator_status_dict 
-
-    def _process_data_with_hover_ts(self, timestamp_indexes): 
-        actuator_status_dict={}
-        log_fault_data={}
-
-        actuator_thrust_hover_listdict = self._actuator_thrust_hover_check(timestamp_indexes)
-        actuator_yaw_outputs_mean_at_hover_listdict = self._actuator_yaw_outputs_mean_at_hover(timestamp_indexes) 
-        actuator_aux_main_start_value_listdict = self._check_aux_main_start_value()
-
-        log_fault_data["log_actuator_thrust_hover"]= actuator_thrust_hover_listdict
-        log_fault_data["log_actuator_yaw_outputs_mean_at_hover"]=actuator_yaw_outputs_mean_at_hover_listdict
-        log_fault_data["log_actuator_aux_main_start_value"]=actuator_aux_main_start_value_listdict
+        esc0_failure_listdict, esc1_failure_listdict, esc2_failure_listdict, esc3_failure_listdict = self._check_esc_faults_errors()
         
-        self.log_output.append(log_fault_data)
+        log_fault_data["log_esc0_failure"] = esc0_failure_listdict
+        log_fault_data["log_esc1_failure"] = esc1_failure_listdict
+        log_fault_data["log_esc2_failure"] = esc2_failure_listdict
+        log_fault_data["log_esc3_failure"] = esc3_failure_listdict
+        print("************************************************")
+        print(len(esc0_failure_listdict), len(esc1_failure_listdict), len(esc2_failure_listdict), len(esc3_failure_listdict))
+        print("************************************************")
+        actuator_status_dict = self.process_log_review_result.display_to_ui(esc0_failure_listdict, "disp_esc0_failure", actuator_status_dict)
+        actuator_status_dict = self.process_log_review_result.display_to_ui(esc1_failure_listdict, "disp_esc1_failure", actuator_status_dict)
+        actuator_status_dict = self.process_log_review_result.display_to_ui(esc2_failure_listdict, "disp_esc2_failure", actuator_status_dict)
+        actuator_status_dict = self.process_log_review_result.display_to_ui(esc3_failure_listdict, "disp_esc3_failure", actuator_status_dict)
+
+
+        # Only append if we actually have fault data
+        if log_fault_data:
+            self.log_output.append(log_fault_data)
         
-        actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_thrust_hover_listdict, "disp_actuator_thrust_hover", actuator_status_dict)
-        actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_yaw_outputs_mean_at_hover_listdict, "disp_actuator_yaw_outputs_mean_at_hover", actuator_status_dict)
-        actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_aux_main_start_value_listdict, "disp_actuator_aux_main_start_value", actuator_status_dict)
-        actuator_status_dict["status"] = len(actuator_thrust_hover_listdict) == 0 and len(actuator_yaw_outputs_mean_at_hover_listdict)==0 and len(actuator_aux_main_start_value_listdict)==0
-
-        return actuator_status_dict
-            
-    def process_data(self):        
-        actuator_status_dict={}
-        log_fault_data={}
-            
-        actuator_aux_main_start_value_listdict = self._check_aux_main_start_value()
-        log_fault_data["log_actuator_aux_main_start_value"]=actuator_aux_main_start_value_listdict
-        self.log_output.append(log_fault_data)
-            
-        actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_aux_main_start_value_listdict, "disp_actuator_aux_main_start_value", actuator_status_dict)
-        actuator_status_dict["status"] = len(actuator_aux_main_start_value_listdict)==0
-
+        actuator_status_dict["status"] = len(esc0_failure_listdict)==0 and len(esc1_failure_listdict)==0 and len(esc2_failure_listdict)==0 and len(esc3_failure_listdict)==0
+        
         if len(self.hover_ts) != 0:
             hover_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.actuator_controls0_dict["timestamp"], self.hover_ts)
             
@@ -166,5 +194,10 @@ class ActuatorStatus:
 
             actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_thrust_hover_listdict, "disp_actuator_thrust_hover", actuator_status_dict)
             actuator_status_dict = self.process_log_review_result.display_to_ui(actuator_yaw_outputs_mean_at_hover_listdict, "disp_actuator_yaw_outputs_mean_at_hover", actuator_status_dict)
-            actuator_status_dict["status"] = len(actuator_thrust_hover_listdict) == 0 and len(actuator_yaw_outputs_mean_at_hover_listdict)==0 and len(actuator_aux_main_start_value_listdict)==0
+            
+            prev_status = actuator_status_dict["status"] 
+            actuator_status_dict["status"] = prev_status and len(actuator_thrust_hover_listdict) == 0 and len(actuator_yaw_outputs_mean_at_hover_listdict)==0
+        print("************************************************")
+        print(actuator_status_dict)
+        print("*****************************")
         return actuator_status_dict

@@ -324,31 +324,60 @@ class PosVelAltEstimateStatus():
         return posvelalt_estimate_status_dict
 
     def process_data(self): 
-        if len(self.hover_ts) == 0 \
-            or (self.ulog_config.drone_type == "astro" and self.is_blue):
-            pass
-        else:
-            log_fault_data={}
-            posvelalt_estimate_status_dict={}  
+        try:
+            # Initialize empty dictionaries
+            posvelalt_estimate_status_dict = {
+                "status": False,
+                "value_status": {},
+                "value": {"message": "No data available"}
+            }
 
-            if len(self.vehicle_not_landed_indexes) > 10: 
+            # Check if we should skip processing
+            if len(self.hover_ts) == 0 or (self.ulog_config.drone_type == "astro" and self.is_blue):
+                return posvelalt_estimate_status_dict
+
+            # Validate required data exists
+            required_topics = [
+                "vehicle_local_position",
+                "vehicle_local_position_setpoint",
+                "vehicle_global_position",
+                "vehicle_gps_position",
+                "vehicle_air_data",
+                "vehicle_attitude",
+                "vehicle_attitude_setpoint"
+            ]
+
+            # Check if all required topics exist
+            for topic in required_topics:
+                if topic not in self.base_module_class.ulog_dict or self.base_module_class.ulog_dict[topic] is None:
+                    posvelalt_estimate_status_dict["value"]["message"] = f"Missing required topic: {topic}"
+                    return posvelalt_estimate_status_dict
+
+            # Only process if we have enough flight data
+            if len(self.vehicle_not_landed_indexes) > 10:
+                # Assign all the required data
                 self.vehicle_local_position = self.base_module_class.ulog_dict["vehicle_local_position"]
                 self.vehicle_local_position_setpoint = self.base_module_class.ulog_dict["vehicle_local_position_setpoint"]
-
-                self.vehicle_global_position = self.base_module_class.ulog_dict["vehicle_global_position"] 
+                self.vehicle_global_position = self.base_module_class.ulog_dict["vehicle_global_position"]
                 self.vehicle_gps_position = self.base_module_class.ulog_dict["vehicle_gps_position"]
                 self.vehicle_air_data = self.base_module_class.ulog_dict["vehicle_air_data"]
-
                 self.vehicle_attitude = self.base_module_class.ulog_dict["vehicle_attitude"]
                 self.vehicle_attitude_setpoint = self.base_module_class.ulog_dict["vehicle_attitude_setpoint"]
-            if self.hover_ts is not None:
-                timestamps = self.hover_ts + self.vehicle_motion_ts
-                posvelalt_estimate_status_dict = self._process_data_with_hover_ts()
-            elif self.vehicle_motion_ts is not None or \
-                (self.ulog_config.drone_type == "astro" and self.is_blue):
-    
-                posvelalt_estimate_status_dict = self._process_data_with_no_hover_ts()
-            
-            if posvelalt_estimate_status_dict:
-                return posvelalt_estimate_status_dict
+
+                # Process data based on hover timestamps
+                if self.hover_ts is not None:
+                    posvelalt_estimate_status_dict = self._process_data_with_hover_ts()
+                elif self.vehicle_motion_ts is not None or (self.ulog_config.drone_type == "astro" and self.is_blue):
+                    posvelalt_estimate_status_dict = self._process_data_with_no_hover_ts()
+
+            return posvelalt_estimate_status_dict
+
+        except Exception as e:
+            return {
+                "status": False,
+                "value_status": {},
+                "value": {
+                    "message": f"Error processing position/velocity/altitude data: {str(e)}"
+                }
+            }
             

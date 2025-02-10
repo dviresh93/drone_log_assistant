@@ -1,5 +1,6 @@
 # get_fw_ver: 
 # git sha: [drone, fw_version] 
+51fd50dc2faaff868cc12e2880ac70de8e2a6052: [astro, v1.2.10]
 28c270854d91bc5df77ab8f54e72b2fd233d42ea: [astro, v1.4.6]
 fb77b65957f2c2a6094e4ba966db163e9379fe50: [astro, v1.5.18]
 4ad37ef91c1fd19ff01c2085c1ff528e271a8c60: [astro, v1.6.14]
