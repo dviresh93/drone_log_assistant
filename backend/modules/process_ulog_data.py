@@ -123,34 +123,31 @@ class ProcessUlogData(threading.Thread):
                 ulog_config=base_log_parser_module.ulog_config
             )
             
-            if self.processing_mode == "batch":
-                print("Running in batch mode")
-                checks = [
-                    ("firmware_status", self._check_fw_status),
-                    ("battery_status", self._check_battery_status),
-                    ("manual_control_setpoint", self._check_manual_control_setpoint_status),
-                    ("gps_status", self._check_gps_status),
-                    ("actuator_status", self._check_actuator_status),
-                    ("sensor_status", self._check_sensor_status),
-                    ("cpu_load", self._check_cpu_load_status),
-                    ("logged_messages", self._check_logged_messages_status),
-                    ("posvelalt_estimate", self._check_posvelalt_estimate_status),
-                    ("ekf_innovations", self._check_ekf_innovations_status)
-                ]
-                
-                for i, (check_name, check_func) in enumerate(checks, 1):
-                    try:
-                        print(f"{i}. Starting {check_name} check...")
-                        result = check_func(base_log_parser_module)
-                        if result and isinstance(result, dict) and result.get("status") == "skipped":
-                            print(f"Check {check_name} skipped: {result.get('reason', 'No reason provided')}")
-                    except Exception as e:
-                        print(f"Error in {check_name} check: {str(e)}")
-                        print(f"Continuing with next check...")
-                        continue
-                
-                print("Batch mode processing complete")
+            checks = [
+                ("firmware_status", self._check_fw_status),
+                ("battery_status", self._check_battery_status),
+                ("manual_control_setpoint", self._check_manual_control_setpoint_status),
+                ("gps_status", self._check_gps_status),
+                ("actuator_status", self._check_actuator_status),
+                ("sensor_status", self._check_sensor_status),
+                ("cpu_load", self._check_cpu_load_status),
+                ("logged_messages", self._check_logged_messages_status),
+                ("posvelalt_estimate", self._check_posvelalt_estimate_status),
+                ("ekf_innovations", self._check_ekf_innovations_status)
+            ]
             
+            for i, (check_name, check_func) in enumerate(checks, 1):
+                try:
+                    print(f"{i}. Starting {check_name} check...")
+                    result = check_func(base_log_parser_module)
+                    if result and isinstance(result, dict) and result.get("status") == "skipped":
+                        print(f"Check {check_name} skipped: {result.get('reason', 'No reason provided')}")
+                except Exception as e:
+                    print(f"Error in {check_name} check: {str(e)}")
+                    print(f"Continuing with next check...")
+                    continue
+            
+            print("Log processing complete!")
             return True
             
         except Exception as e:
@@ -481,15 +478,6 @@ class ProcessUlogData(threading.Thread):
         # Update vehicle motion timestamps
         base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
         err_details = self._validate_vehicle_motion_state(base_log_parser_module)
-        
-        # Check for critical motion errors
-        if err_details and "No motion ts" in err_details["value"].keys():  
-            return [{"key": "BAD ULOG",
-                    "value": {
-                        "status": False,
-                        "value_status": False,
-                        "value": {"Error": "No vehicle motion detected"}
-                    }}]
 
         # Process results
         self._process_ulog_and_get_results(base_log_parser_module)
@@ -609,77 +597,3 @@ class ProcessUlogData(threading.Thread):
             return self._process_batch_ulog_files()
         else:
             return self._process_single_ulog_file()
-
-    def run(self):
-        try:
-            if self.ulog_files:
-                # Batch processing multiple files
-                for ulog_file in self.ulog_files:
-                    try:
-                        print(f"Processing file: {ulog_file.filename}")
-                        
-                        # Initialize base module for this file
-                        base_log_parser_module = BaseLogParserModule(ulog_file)
-                        base_log_parser_module.ulog_filename = ulog_file.filename
-                        base_log_parser_module.processing_mode = self.processing_mode
-
-                        # Validate ULG file
-                        validation_result = self._validate_ulg(base_log_parser_module.ulog_config)
-                        
-                        if not validation_result["status"]:
-                            print(f"File {ulog_file.filename} failed validation:")
-                            for key, value in validation_result["value"].items():
-                                print(f"- {key}: {value}")
-                            self.results.append(validation_result)
-                            continue
-                            
-                        # Continue with processing if validation passed
-                        base_log_parser_module.ulog_dict = self._ulog_to_dict(
-                            ulog_file, 
-                            base_log_parser_module.ulog_config.drone_type
-                        )
-                        
-                        # Process the file
-                        result = self._process_ulog_and_get_results(base_log_parser_module)
-                        self.results.append(result)
-                        
-                    except Exception as e:
-                        print(f"Error processing file {ulog_file.filename}")
-                        self.results.append({
-                            "status": False,
-                            "value_status": False,
-                            "value": {"error": str(e)},
-                            "filename": ulog_file.filename
-                        })
-                        continue
-                
-                return self.results
-                
-            else:
-                # Single file processing
-                base_log_parser_module = BaseLogParserModule(self.ulog_file_object)
-                base_log_parser_module.ulog_filename = self.ulog_filename
-                base_log_parser_module.processing_mode = self.processing_mode
-
-                validation_result = self._validate_ulg(base_log_parser_module.ulog_config)
-                
-                if not validation_result["status"]:
-                    print(f"File {self.ulog_filename} failed validation:")
-                    for key, value in validation_result["value"].items():
-                        print(f"- {key}: {value}")
-                    return validation_result
-                    
-                base_log_parser_module.ulog_dict = self._ulog_to_dict(
-                    self.ulog_file_object, 
-                    base_log_parser_module.ulog_config.drone_type
-                )
-                
-                return self._process_ulog_and_get_results(base_log_parser_module)
-                
-        except Exception as e:
-            print(f"Error in batch processing: {str(e)}")
-            return {
-                "status": False,
-                "value_status": False,
-                "value": {"error": str(e)}
-            }

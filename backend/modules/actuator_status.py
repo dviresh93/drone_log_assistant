@@ -167,9 +167,6 @@ class ActuatorStatus:
         log_fault_data["log_esc1_failure"] = esc1_failure_listdict
         log_fault_data["log_esc2_failure"] = esc2_failure_listdict
         log_fault_data["log_esc3_failure"] = esc3_failure_listdict
-        print("************************************************")
-        print(len(esc0_failure_listdict), len(esc1_failure_listdict), len(esc2_failure_listdict), len(esc3_failure_listdict))
-        print("************************************************")
         actuator_status_dict = self.process_log_review_result.display_to_ui(esc0_failure_listdict, "disp_esc0_failure", actuator_status_dict)
         actuator_status_dict = self.process_log_review_result.display_to_ui(esc1_failure_listdict, "disp_esc1_failure", actuator_status_dict)
         actuator_status_dict = self.process_log_review_result.display_to_ui(esc2_failure_listdict, "disp_esc2_failure", actuator_status_dict)
@@ -197,7 +194,4 @@ class ActuatorStatus:
             
             prev_status = actuator_status_dict["status"] 
             actuator_status_dict["status"] = prev_status and len(actuator_thrust_hover_listdict) == 0 and len(actuator_yaw_outputs_mean_at_hover_listdict)==0
-        print("************************************************")
-        print(actuator_status_dict)
-        print("*****************************")
         return actuator_status_dict

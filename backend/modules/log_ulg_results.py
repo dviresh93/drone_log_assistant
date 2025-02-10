@@ -245,7 +245,6 @@ class LogUlgParsingResults:
 
         with open(file_name, 'w') as file:  # Changed from 'a' to 'w'
             file.write("="*50 + "\n\n")    
-            print(ulg_result_dict)
             formatted_output = self._format_output_single(ulg_result_dict)
             file.write(formatted_output)
             file.write("="*50 + "\n")
