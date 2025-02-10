@@ -6,6 +6,25 @@ import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
 
 // Helper functions
 
+const formatInterval = (interval) => {
+  if (!Array.isArray(interval)) return 'Invalid interval';
+  const [start, end] = interval;
+  return `${start.toFixed(2)}s → ${end.toFixed(2)}s`;
+};
+
+const formatIntervalList = (intervals) => {
+  if (!Array.isArray(intervals) || intervals.length === 0) return 'No data';
+  return intervals.map((interval, index) => (
+    <div key={index} className="timestamp-interval">
+      <span className="interval-number">{index + 1}.</span>
+      <span className="interval-time">{formatInterval(interval)}</span>
+      <span className="interval-duration">
+        ({(interval[1] - interval[0]).toFixed(2)}s)
+      </span>
+    </div>
+  ));
+};
+
 function App() {
   const [results, setResults] = useState([]);
   const [selectedContentKey, setSelectedContentKey] = useState(null);
@@ -40,6 +59,27 @@ function App() {
         });
         
         setFileName(`${files.length} files selected`);
+        
+        const response = await fetch('/upload', {
+          method: 'POST',
+          body: formData,
+        });
+  
+        if (!response.ok) throw new Error('Network response was not ok.');
+  
+        // Instead of setting results as an array of items to choose from,
+        // directly set it as the content to display
+        const batchResults = [{
+          key: 'Batch processing Complete!',
+          value: {
+            status: true,
+            value: {
+              'Batch processing complete': 'Please download the results'
+            }
+          }
+        }];
+        setResults(batchResults);
+        setIsFileUploaded(true);
       } else {
         const file = event.target.files[0];
         setFileName(file.name);
@@ -54,11 +94,27 @@ function App() {
       if (!response.ok) throw new Error('Network response was not ok.');
   
       const data = await response.json();
-      setResults(data);
+      if (isBatchMode) {
+        // Format batch results correctly
+        const batchResults = [{
+          key: 'Batch processing Complete!',
+          value: {
+            status: true,
+            value: {
+              'Batch processing complete': 'Please download the results'
+            }
+          }
+        }];
+        setResults(batchResults);
+        setSelectedContentKey('Batch processing Complete!');
+      } else {
+        setResults(data);
+      }
       setIsFileUploaded(true);
       setSelectedContentKey(null);
     } catch (error) {
       console.error('Error uploading files:', error);
+      alert('Error processing files. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -182,6 +238,37 @@ function App() {
     return null;
   };
 
+  const renderTimestampSidebar = () => {
+    return (
+      <div className={`right-sidebar ${isRightSidebarOpen ? 'open' : 'closed'}`}>
+        <button 
+          className="toggle-button" 
+          onClick={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
+        >
+          <span className="hamburger-icon"></span>
+        </button>
+        <div className="sidebar-content">
+          <h3>Motion Timestamps</h3>
+          {Object.entries(timestamps).map(([category, intervals]) => (
+            <div key={category} className="timestamp-category">
+              <div className="category-header">
+                <span className="category-label">
+                  {category.charAt(0).toUpperCase() + category.slice(1)}
+                </span>
+                <span className="interval-count">
+                  {Array.isArray(intervals) ? intervals.length : 0} intervals
+                </span>
+              </div>
+              <div className="interval-list">
+                {formatIntervalList(intervals)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="App">
       <div className="top-section">
@@ -292,19 +379,13 @@ function App() {
             <div className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
               <button className="toggle-button" onClick={toggleSidebar}>
                 <span className="hamburger-icon"></span>
-                <span className="hamburger-icon"></span>
-                <span className="hamburger-icon"></span>
               </button>
               <div className="sidebar-content">
                 <h3 className="sidebar-title">Checks</h3>
                 {isSidebarOpen && filteredResults.map((item) => (
                   <button
                     key={item.key}
-                    onClick={() => handleButtonClick(item.key)}
-                    className={`
-                      ${item.value.status ? 'status-success' : 'status-error'}
-                      ${selectedContentKey === item.key ? 'active' : ''}
-                    `}
+                    className={`status-success`}
                   >
                     {item.key.replace(/_/g, ' ')}
                   </button>
@@ -313,7 +394,12 @@ function App() {
             </div>
             
             <div className="content">
-              {selectedContentKey && (
+              {isBatchMode && results.length > 0 && (
+                <KeyValueTable 
+                  data={results[0].value}
+                />
+              )}
+              {!isBatchMode && selectedContentKey && (
                 <KeyValueTable 
                   data={filteredResults.find(item => item.key === selectedContentKey).value} 
                 />
@@ -324,13 +410,7 @@ function App() {
       )}
     </div>
 
-    {isFileUploaded && (
-      <TimestampSidebar 
-        timestamps={timestamps}
-        isOpen={isRightSidebarOpen}
-        onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
-      />
-    )}
+    {isFileUploaded && !isBatchMode && renderTimestampSidebar()}
   </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import '../KeyValueTable.css';
 
 const KeyValueTable = ({ data }) => {
   const [openDropdown, setOpenDropdown] = useState(null);
@@ -158,38 +159,44 @@ const KeyValueTable = ({ data }) => {
     const rows = [];
     
     const traverse = (obj, parentKey = '') => {
-      Object.entries(obj).forEach(([key, value]) => {
-        if (key === 'status' || key === 'value_status') return;
-        if (typeof value === 'string' && value.includes('logs/param_diff')) return;
-        
-        const fullKey = parentKey ? `${parentKey}.${key}` : key;
-        const displayKey = fullKey.replace(/^value\./, '');
-        const hasRedDot = valueStatus && valueStatus[fullKey] === false;
-        
+      // Special handling for batch processing complete message
+      if (obj && obj['Batch processing complete']) {
         rows.push(
-          <tr key={fullKey}>
-            <td className="key-cell">
-              <div className="key-content">
-                {displayKey}
-                {hasRedDot && <span className="status-indicator"></span>}
-              </div>
-            </td>
-            <td 
-              className={`value-cell ${openDropdown === fullKey ? 'active' : ''}`}
-              onClick={(e) => {
-                if (openDropdown === fullKey) {
-                  setOpenDropdown(null);
-                } else {
-                  setOpenDropdown(fullKey);
-                }
-              }}
-            >
-              <div className="value-cell-wrapper">
-                {formatValue(value, openDropdown === fullKey)}
+          <tr key="batch-complete">
+            <td>Batch processing complete</td>
+            <td>
+              <div className="value-wrapper">
+                Please download the results
               </div>
             </td>
           </tr>
         );
+        return;
+      }
+
+      Object.entries(obj).forEach(([key, value]) => {
+        if (key === 'status' || key === 'value_status') return;
+        const fullKey = parentKey ? `${parentKey}.${key}` : key;
+        const displayKey = fullKey.replace(/^value\./, '');
+        
+        if (typeof value === 'object' && value !== null) {
+          traverse(value, fullKey);
+        } else {
+          const hasRedDot = valueStatus && valueStatus[fullKey] === false;
+          rows.push(
+            <tr key={fullKey} className={value === false ? 'needs-attention' : ''}>
+              <td>
+                {displayKey}
+                {hasRedDot && <span className="status-indicator"></span>}
+              </td>
+              <td>
+                <div className="value-wrapper">
+                  {String(value)}
+                </div>
+              </td>
+            </tr>
+          );
+        }
       });
     };
 

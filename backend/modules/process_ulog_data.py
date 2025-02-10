@@ -138,7 +138,7 @@ class ProcessUlogData(threading.Thread):
             
             for i, (check_name, check_func) in enumerate(checks, 1):
                 try:
-                    print(f"{i}. Starting {check_name} check...")
+                    print(f"{i}. {check_name} check...")
                     result = check_func(base_log_parser_module)
                     if result and isinstance(result, dict) and result.get("status") == "skipped":
                         print(f"Check {check_name} skipped: {result.get('reason', 'No reason provided')}")
@@ -171,18 +171,9 @@ class ProcessUlogData(threading.Thread):
             raise
 
     def _check_manual_control_setpoint_status(self, base_log_parser_module):
-        try:
-            print("Starting manual control setpoint check...")
-            # Check if required data exists
-            if not hasattr(base_log_parser_module, 'manual_control_setpoint_dict') or \
-               not base_log_parser_module.manual_control_setpoint_dict or \
-               len(base_log_parser_module.manual_control_setpoint_dict.get('timestamp', [])) == 0:
-                print("Warning: No manual control setpoint data available - skipping check")
-                return
-            
+        try:    
             manual_control_setpoints_instance = ManualControlSetpoint(base_log_parser_module)
             self._update_results("manual_control_setpoints_instance", manual_control_setpoints_instance)
-            print("Manual control setpoint check completed")
         except Exception as e:
             print(f"Error in manual control setpoint check: {str(e)}")
             print(f"Skipping manual control setpoint check for this file")
