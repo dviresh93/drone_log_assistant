@@ -124,7 +124,7 @@ class LogUlgParsingResults:
         self.reset_log_data()  # Reset data structures for each log
         output = ""
         invalid_data_in_ulg = False
-        
+
         if "error" in ulg_result_dict.keys() and ulg_result_dict["error"]:   
             for key, value in ulg_result_dict["error"]["value"].items():
                 if key == "Invalid FW" or key == "No vehicle pos data":
@@ -197,8 +197,7 @@ class LogUlgParsingResults:
         if ulg_result_dict['result']: 
             ulg_result = ulg_result_dict['result'][0]
         
-        if "error" in ulg_result_dict.keys():
-            
+        if ulg_result_dict["error"][0]["value"]:
             for key, value in ulg_result_dict["error"][0]["value"].items(): 
                 output += f"-> {value}\n"
             output += "\n"
@@ -249,7 +248,8 @@ class LogUlgParsingResults:
             file.write(formatted_output)
             file.write("="*50 + "\n")
 
-    def _log_results_from_batch_ulg(self, batch_ulg_results):
+    def _log_results_from_batch_ulg(self, batch_ulg_err_dict):
+        print("_log_results_from_batch_ulg")
         directory = "logs/ulog_parser_app_report/"
         os.makedirs(directory, exist_ok=True)
         
@@ -257,17 +257,17 @@ class LogUlgParsingResults:
         file_name = directory + self.drone_type + "_" + self.processing_mode + "_" + current_datetime + ".txt"
         
         with open(file_name, 'w') as file:  # Changed from 'a' to 'w'
-            for ulg_result_dict in batch_ulg_results:
+            for ulg_result_dict in batch_ulg_err_dict:
                 file.write("="*50 + "\n\n")
                 formatted_output = self._format_output_batchdata(ulg_result_dict)
                 file.write(formatted_output)
             file.write("="*50 + "\n\n")
 
-    def log_data_to_txt(self, ulg_err_dict=None, batch_ulg_results=None):
+    def log_data_to_txt(self, ulg_err_dict=None, batch_ulg_err_dict=None):
         if self.processing_mode == "single": 
             self._log_results_from_single_ulg(ulg_err_dict)
         elif self.processing_mode == "batch":
-            self._log_results_from_batch_ulg(batch_ulg_results)
+            self._log_results_from_batch_ulg(batch_ulg_err_dict)
             
     def reset_log_data(self):
         """Reset all data structures between processing different logs"""
