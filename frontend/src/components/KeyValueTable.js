@@ -80,43 +80,30 @@ const KeyValueTable = ({ data }) => {
         return (
           <>
             <div className="value-wrapper">
-              <div style={{ color: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '4px 8px', borderRadius: '4px' }}>
+              <div className="error-highlight">
                 {pairs.length} errors Min: {minValue.toFixed(2)} (at {minEntry.ts.toFixed(2)}) 
                 Max: {maxValue.toFixed(2)} (at {maxEntry.ts.toFixed(2)}) Mean: {meanValue.toFixed(2)}
               </div>
             </div>
             {isOpen && (
-              <div className="dropdown-wrapper">
-                <div className="expanded-cell-content">
-                  <div style={{ maxHeight: '400px', overflow: 'auto' }}>
-                    <table className="timestamp-table">
-                      <thead>
-                        <tr>
-                          <th>Timestamp</th>
-                          <th>Value</th>
+              <div className="expanded-cell-content">
+                <div className="scrollable-table-container">
+                  <table className="timestamp-table">
+                    <thead>
+                      <tr>
+                        <th>Timestamp</th>
+                        <th>Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entries.map((entry, index) => (
+                        <tr key={index} className={entry.value <= 0 ? 'error-row' : ''}>
+                          <td>{entry.ts.toFixed(2)}</td>
+                          <td>{entry.value.toFixed(2)}</td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {entries.map((entry, index) => {
-                          const rowHasError = entry.value <= 0; // or whatever your error condition is
-                          return (
-                            <tr 
-                              key={index} 
-                              style={rowHasError ? {
-                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                                color: '#ef4444'
-                              } : {}}
-                            >
-                              <td>{entry.ts.toFixed(2)}</td>
-                              <td style={rowHasError ? { color: '#ef4444' } : {}}>
-                                {entry.value.toFixed(2)}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}
@@ -159,44 +146,38 @@ const KeyValueTable = ({ data }) => {
     const rows = [];
     
     const traverse = (obj, parentKey = '') => {
-      // Special handling for batch processing complete message
-      if (obj && obj['Batch processing complete']) {
+      Object.entries(obj).forEach(([key, value]) => {
+        if (key === 'status' || key === 'value_status') return;
+        if (typeof value === 'string' && value.includes('logs/param_diff')) return;
+        
+        const fullKey = parentKey ? `${parentKey}.${key}` : key;
+        const displayKey = fullKey.replace(/^value\./, '');
+        const hasRedDot = valueStatus && valueStatus[fullKey] === false;
+        
         rows.push(
-          <tr key="batch-complete">
-            <td>Batch processing complete</td>
-            <td>
-              <div className="value-wrapper">
-                Please download the results
+          <tr key={fullKey}>
+            <td className="key-cell">
+              <div className="key-content">
+                {displayKey}
+                {hasRedDot && <span className="status-indicator"></span>}
+              </div>
+            </td>
+            <td 
+              className={`value-cell ${openDropdown === fullKey ? 'active' : ''}`}
+              onClick={(e) => {
+                if (openDropdown === fullKey) {
+                  setOpenDropdown(null);
+                } else {
+                  setOpenDropdown(fullKey);
+                }
+              }}
+            >
+              <div className="value-cell-wrapper">
+                {formatValue(value, openDropdown === fullKey)}
               </div>
             </td>
           </tr>
         );
-        return;
-      }
-
-      Object.entries(obj).forEach(([key, value]) => {
-        if (key === 'status' || key === 'value_status') return;
-        const fullKey = parentKey ? `${parentKey}.${key}` : key;
-        const displayKey = fullKey.replace(/^value\./, '');
-        
-        if (typeof value === 'object' && value !== null) {
-          traverse(value, fullKey);
-        } else {
-          const hasRedDot = valueStatus && valueStatus[fullKey] === false;
-          rows.push(
-            <tr key={fullKey} className={value === false ? 'needs-attention' : ''}>
-              <td>
-                {displayKey}
-                {hasRedDot && <span className="status-indicator"></span>}
-              </td>
-              <td>
-                <div className="value-wrapper">
-                  {String(value)}
-                </div>
-              </td>
-            </tr>
-          );
-        }
       });
     };
 

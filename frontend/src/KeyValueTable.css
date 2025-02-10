@@ -1,25 +1,22 @@
 .key-value-table {
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  margin: 16px 0;
-  background-color: #242424;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-collapse: collapse;
+  background-color: #2d2d2d;
+  border: 1px solid #404040;
+  table-layout: fixed;
 }
 
 .key-value-table th,
 .key-value-table td {
-  padding: 12px 16px;
+  padding: 8px 12px;
   text-align: left;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid #404040;
 }
 
 .key-value-table th {
-  background-color: #2d2d2d;
+  background-color: #363636;
+  color: #e0e0e0;
   font-weight: 500;
-  color: #f8f9fa;
 }
 
 .key-cell {
@@ -35,12 +32,11 @@
 }
 
 .status-indicator {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: 6px;
+  height: 6px;
   background-color: #ef4444;
-  display: inline-block;
-  margin-left: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .value-cell {
@@ -49,14 +45,14 @@
   width: 70%;
   transition: background-color 0.2s;
   position: relative;
-  height: 400px; /* Added fixed height */
-}
-
-.value-cell:hover {
-  background-color: #363636;
 }
 
 .value-cell.active {
+  background-color: #363636;
+  height: 400px;
+}
+
+.value-cell:hover {
   background-color: #363636;
 }
 
@@ -64,17 +60,15 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  height: 100%; /* Added */
+  height: 100%;
 }
 
 .value-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  padding: 12px 16px;
 }
 
 .expanded-cell-content {
-  height: calc(100% - 40px); /* Subtract padding */
+  height: calc(100% - 40px);
   margin-top: 8px;
   background-color: #1a1a1a;
   border: 1px solid #404040;
@@ -102,6 +96,7 @@
   background-color: #1a1a1a;
   border: 1px solid #404040;
   border-radius: 4px;
+  flex: 1;
 }
 
 .timestamp-table th {
@@ -125,7 +120,6 @@
   color: #ef4444;
 }
 
-/* Parameter diff table styles */
 .param-diff-table {
   width: 100%;
   height: 100%;
@@ -193,13 +187,12 @@
   color: #ef4444;
 }
 
-/* Error highlighting styles */
 .error-highlight {
-  color: #ef4444 !important; /* Using !important to override any existing styles */
+  color: #ef4444 !important;
   background-color: rgba(239, 68, 68, 0.1);
   padding: 4px 8px;
   border-radius: 4px;
-  display: inline-block; /* Ensure the background covers the text properly */
+  display: inline-block;
 }
 
 .timestamp-table .error-row {
@@ -210,12 +203,10 @@
   color: #ef4444 !important;
 }
 
-/* Optional: Add a visual indicator for the error state */
 .has-errors {
   border-left: 3px solid #ef4444;
 }
 
-/* Make sure table styles don't override our error styles */
 .timestamp-table tr.error-row td {
   background-color: rgba(239, 68, 68, 0.1) !important;
   color: #ef4444 !important;
@@ -225,12 +216,11 @@
   background-color: rgba(239, 68, 68, 0.1);
 }
 
-/* Add these styles */
 .batch-complete-row td {
-  background-color: rgba(34, 197, 94, 0.1);  /* Light green background */
-  color: #22c55e;  /* Green text */
+  background-color: rgba(34, 197, 94, 0.1);
+  color: #22c55e;
 }
 
 .batch-complete-row .value-wrapper {
-  color: #e0e0e0;  /* Light gray text for the value */
+  color: #e0e0e0;
 }

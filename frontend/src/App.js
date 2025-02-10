@@ -59,27 +59,6 @@ function App() {
         });
         
         setFileName(`${files.length} files selected`);
-        
-        const response = await fetch('/upload', {
-          method: 'POST',
-          body: formData,
-        });
-  
-        if (!response.ok) throw new Error('Network response was not ok.');
-  
-        // Instead of setting results as an array of items to choose from,
-        // directly set it as the content to display
-        const batchResults = [{
-          key: 'Batch processing Complete!',
-          value: {
-            status: true,
-            value: {
-              'Batch processing complete': 'Please download the results'
-            }
-          }
-        }];
-        setResults(batchResults);
-        setIsFileUploaded(true);
       } else {
         const file = event.target.files[0];
         setFileName(file.name);
@@ -95,7 +74,6 @@ function App() {
   
       const data = await response.json();
       if (isBatchMode) {
-        // Format batch results correctly
         const batchResults = [{
           key: 'Batch processing Complete!',
           value: {
@@ -106,7 +84,6 @@ function App() {
           }
         }];
         setResults(batchResults);
-        setSelectedContentKey('Batch processing Complete!');
       } else {
         setResults(data);
       }
@@ -238,37 +215,6 @@ function App() {
     return null;
   };
 
-  const renderTimestampSidebar = () => {
-    return (
-      <div className={`right-sidebar ${isRightSidebarOpen ? 'open' : 'closed'}`}>
-        <button 
-          className="toggle-button" 
-          onClick={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
-        >
-          <span className="hamburger-icon"></span>
-        </button>
-        <div className="sidebar-content">
-          <h3>Motion Timestamps</h3>
-          {Object.entries(timestamps).map(([category, intervals]) => (
-            <div key={category} className="timestamp-category">
-              <div className="category-header">
-                <span className="category-label">
-                  {category.charAt(0).toUpperCase() + category.slice(1)}
-                </span>
-                <span className="interval-count">
-                  {Array.isArray(intervals) ? intervals.length : 0} intervals
-                </span>
-              </div>
-              <div className="interval-list">
-                {formatIntervalList(intervals)}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div className="App">
       <div className="top-section">
@@ -385,7 +331,11 @@ function App() {
                 {isSidebarOpen && filteredResults.map((item) => (
                   <button
                     key={item.key}
-                    className={`status-success`}
+                    onClick={() => handleButtonClick(item.key)}
+                    className={`
+                      ${item.value.status ? 'status-success' : 'status-error'}
+                      ${selectedContentKey === item.key ? 'active' : ''}
+                    `}
                   >
                     {item.key.replace(/_/g, ' ')}
                   </button>
@@ -394,15 +344,18 @@ function App() {
             </div>
             
             <div className="content">
-              {isBatchMode && results.length > 0 && (
-                <KeyValueTable 
-                  data={results[0].value}
-                />
-              )}
-              {!isBatchMode && selectedContentKey && (
-                <KeyValueTable 
-                  data={filteredResults.find(item => item.key === selectedContentKey).value} 
-                />
+              {isBatchMode ? (
+                results.length > 0 && (
+                  <KeyValueTable 
+                    data={results[0].value}
+                  />
+                )
+              ) : (
+                selectedContentKey && (
+                  <KeyValueTable 
+                    data={filteredResults.find(item => item.key === selectedContentKey).value} 
+                  />
+                )
               )}
             </div>
           </>
@@ -410,7 +363,13 @@ function App() {
       )}
     </div>
 
-    {isFileUploaded && !isBatchMode && renderTimestampSidebar()}
+    {isFileUploaded && !isBatchMode && (
+      <TimestampSidebar 
+        timestamps={timestamps}
+        isOpen={isRightSidebarOpen}
+        onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
+      />
+    )}
   </div>
   );
 }

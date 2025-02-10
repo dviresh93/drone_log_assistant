@@ -519,6 +519,7 @@ class ProcessUlogData(threading.Thread):
     
     def _process_batch_ulog_files(self):
         try:
+            print("hey there!!!")
             for customer_log_file in self.ulog_files:
                 try:
                     print(f"processing file: {customer_log_file.filename}")
