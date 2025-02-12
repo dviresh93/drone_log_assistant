@@ -155,6 +155,19 @@ class LogUlgParsingResults:
                         if len(values) > 0:  # Only process non-empty lists
                             output += f"{str(self.ui_display_keys.get(key, key))}:\n"
                             
+                            # Special handling for ESC failures
+                            if key.startswith('log_esc') and key.endswith('_failure'):
+                                unique_failures = set()
+                                for item in values:
+                                    if isinstance(item, dict):
+                                        for _, value in item.items():
+                                            unique_failures.add(value)
+                                if unique_failures:
+                                    output += f"  Unique failure codes: {', '.join(map(str, sorted(unique_failures)))}\n\n"
+                                else:
+                                    output += "  No failures detected\n\n"
+                                continue
+
                             # Process each value independently for this log file
                             timestamp_value_pairs = []
                             for item in values:
@@ -195,46 +208,85 @@ class LogUlgParsingResults:
         return output 
         
     def _format_output_single(self, ulg_result_dict):
-        """Format the data structure for output"""
+        """Format the data structure for output with summary statistics"""
         output = ""
-        ulg_result = {}
+        invalid_data_in_ulg = False
 
-        if self.is_blue: 
-            output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Blue | FW: {self.fw_version}\n\n"
-        else:
-            output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Black | FW: {self.fw_version}\n\n"
-        
-        output = self._update_log_motion_ts_window(output)
-        
-        if "error" in ulg_result_dict:
-            output = self._update_log_error_messages(output, ulg_result_dict['error'])
+        if "error" in ulg_result_dict.keys() and ulg_result_dict["error"]:   
+            for key, value in ulg_result_dict["error"]["value"].items():
+                if key == "Invalid FW" or key == "No vehicle pos data":
+                    output += f"-> {value}\n"
+                    output += "\n"
+                    invalid_data_in_ulg = True
+                    break 
 
-        for ulg_result in ulg_result_dict['result']: 
-            for key, value in ulg_result.items():
-                # print(key, value)
-                if isinstance(value, list) and value:
-                    output += f"{str(self.ui_display_keys.get(key))}:\n"
-                    processed_data = self._process_list(value)
-                    if len(processed_data) == 1 and isinstance(processed_data[0], tuple):
-                        # Special case for single timestamp-value pair
-                        timestamp, val = processed_data[0]
-                        if timestamp == 99999999:
-                            output += f"  Value: {val}\n"
+        if not invalid_data_in_ulg:
+            # Add log file name and metadata
+            if self.is_blue: 
+                output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Blue | FW: {self.fw_version}\n\n"
+            else:
+                output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Black | FW: {self.fw_version}\n\n"
+            
+            output = self._update_log_motion_ts_window(output)
+            
+            if "error" in ulg_result_dict:
+                output = self._update_log_error_messages(output, ulg_result_dict['error'])
+
+            for ulg_result in ulg_result_dict['result']: 
+                for key, values in ulg_result.items():
+                    if isinstance(values, list) and values:
+                        output += f"{str(self.ui_display_keys.get(key, key))}:\n"
+                        
+                        # Special handling for ESC failures
+                        if key.startswith('log_esc') and key.endswith('_failure'):
+                            unique_failures = set()
+                            for item in values:
+                                if isinstance(item, dict):
+                                    for _, value in item.items():
+                                        unique_failures.add(value)
+                            if unique_failures:
+                                output += f"  Unique failure codes: {', '.join(map(str, sorted(unique_failures)))}\n\n"
+                            else:
+                                output += "  No failures detected\n\n"
+                            continue
+
+                        # Regular processing for other values
+                        timestamp_value_pairs = []
+                        for item in values:
+                            if isinstance(item, dict):
+                                for timestamp, value in item.items():
+                                    try:
+                                        ts = float(str(timestamp).split('(')[1].split(')')[0]) / 1000000
+                                        val = float(str(value).split('(')[1].split(')')[0])
+                                        timestamp_value_pairs.append((ts, val))
+                                    except (IndexError, ValueError):
+                                        try:
+                                            ts = float(str(timestamp)) / 1000000
+                                            val = float(value)
+                                            timestamp_value_pairs.append((ts, val))
+                                        except ValueError:
+                                            continue
+
+                        if timestamp_value_pairs:
+                            max_val = max(timestamp_value_pairs, key=lambda x: x[1])
+                            max_count = sum(1 for x in timestamp_value_pairs if x[1] == max_val[1])
+                            min_val = min(timestamp_value_pairs, key=lambda x: x[1])
+                            min_count = sum(1 for x in timestamp_value_pairs if x[1] == min_val[1])
+                            mean_val = sum(v for _, v in timestamp_value_pairs) / len(timestamp_value_pairs)
+                            
+                            output += f"  Max: {max_val[1]:.2f} at {max_val[0]:.2f}s (count: {max_count})\n"
+                            output += f"  Min: {min_val[1]:.2f} at {min_val[0]:.2f}s (count: {min_count})\n"
+                            output += f"  Mean: {mean_val:.2f}\n"
+                            output += "\n"
                         else:
-                            output += "  " + self.create_table_header()
-                            output += f"  {str(timestamp).ljust(12)} | {str(val).ljust(10)}\n"
-                    else:
-                        # Multiple timestamp-value pairs
-                        if any(isinstance(item, tuple) for item in processed_data):
-                            output += "  " + self.create_table_header()
-                            for item in processed_data:
-                                if isinstance(item, tuple):
-                                    timestamp, val = item
-                                    output += f"  {str(timestamp).ljust(12)} | {str(val).ljust(10)}\n"
+                            processed_data = self._process_list(values)
+                            if len(processed_data) == 1:
+                                if isinstance(processed_data[0], tuple):
+                                    _, val = processed_data[0]
+                                    output += f"  Value: {val}\n\n"
                                 else:
-                                    output += f"  {item}\n"
-                    output += "\n"  # Add extra line between parameters
-        
+                                    output += f"  Value: {processed_data[0]}\n\n"
+
         return output
 
     def _log_results_from_single_ulg(self, ulg_result_dict): 
