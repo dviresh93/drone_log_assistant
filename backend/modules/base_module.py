@@ -7,7 +7,7 @@ class BaseLogParserModule:
         self.ulog_object = None
         self.ulog_filename = None
         self.is_blue = None
-        self.is_pos_data_available = None
+        self.pos_data_available = None
         self.processing_mode = None
         self.ulog_dict = None
         self.hover_ts = []

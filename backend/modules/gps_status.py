@@ -2,12 +2,15 @@ class GpsStatus:
     def __init__(self, base_module_class):
         self.ulog_config = base_module_class.ulog_config
         self.is_blue = base_module_class.is_blue
+        self.pos_data_available = base_module_class.pos_data_available
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
         
         self.gps_data_dict = None
         self.vehicle_land_detected_ts = None
-        if not self.is_blue:  
+        
+        if (not self.is_blue) or \
+            (self.is_blue and self.pos_data_available):  
             self.gps_data_dict = base_module_class.ulog_dict["vehicle_gps_position"]
             self.vehicle_land_detected_ts = base_module_class.ulog_dict["vehicle_land_detected"]
 
@@ -73,14 +76,7 @@ class GpsStatus:
         return gps_notlanded_indexes
     
     def process_data(self): 
-        print("in GPS status")
-        print(self.ulog_config.drone_type, self.is_blue)
-        if (self.ulog_config.drone_type == "astro" and self.is_blue): 
-            pass
-        else: 
-            gps_status_dict={}
-            
-
+        if self.gps_data_dict:
             # get closest timestamps from gps data when the vehicle is not landed  
             gps_notlanded_indexes = self._get_gps_notlanded_indexes()
             
@@ -104,6 +100,4 @@ class GpsStatus:
             gps_status_dict = self.process_log_review_result.display_to_ui(gps_fix_err_listdict, "disp_gps_fix", gps_status_dict)
             gps_status_dict["status"] = len(gps_satellites_used_listdict) == 0 and len(gps_eph_listdict) == 0 \
                 and len(gps_jamming_indicator_listdict) == 0 and len(gps_fix_err_listdict) == 0
-
-            if gps_status_dict: 
-                return gps_status_dict
+            return gps_status_dict

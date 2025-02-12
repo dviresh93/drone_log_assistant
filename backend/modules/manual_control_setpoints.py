@@ -4,12 +4,17 @@ class ManualControlSetpoint:
         self.in_motion_ts = base_module_class.vehicle_motion_ts
         self.ulog_config = base_module_class.ulog_config
         self.is_blue = base_module_class.is_blue
-        self.manual_control_setpoint_dict = base_module_class.ulog_dict["manual_control_setpoint"]
-        self.vehicle_status = base_module_class.ulog_dict["vehicle_status"]
-        self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance  
-        self.process_log_review_result = base_module_class.process_log_review_result
+        self.manual_control_setpoint_dict = None
+        self.vehicle_status = None
         self.log_output=base_module_class.log_output
-        
+        self.process_log_review_result = base_module_class.process_log_review_result
+        self.pos_data_available = base_module_class.pos_data_available
+        if (not self.is_blue) or \
+            (self.is_blue and self.pos_data_available):
+            self.manual_control_setpoint_dict = base_module_class.ulog_dict["manual_control_setpoint"]
+            self.vehicle_status = base_module_class.ulog_dict["vehicle_status"]
+            self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance  
+
     def manual_control_present(self):
         # get indexs for manual_control_setpoint topic, when the vehicle is hovering  
         tmp_ts = []
@@ -98,9 +103,9 @@ class ManualControlSetpoint:
     
     def process_data(self):
         
-        if not len(self.hover_ts) == 0 \
-            or ((self.ulog_config.drone_type == "astro" and self.is_blue)): 
- 
+        if self.vehicle_status is not None and \
+            self.manual_control_setpoint_dict is not None: 
+
             manual_control_status_dict={}
             
             # manual_control_setpoint_hover_listdict, manual_control_setpoint_motion_listdict, manual_control_interval_check_listdict = self.manual_control_present()
@@ -119,5 +124,4 @@ class ManualControlSetpoint:
             # manual_control_status_dict["status"] = len(manual_control_setpoint_hover_listdict)==0 and len(manual_control_setpoint_motion_listdict)==0 and len(manual_control_interval_check_listdict)==0 
             manual_control_status_dict["status"] = len(manual_control_setpoint_hover_listdict)==0 and len(manual_control_interval_check_listdict)==0 
             
-            if manual_control_status_dict: 
-                return manual_control_status_dict
+            return manual_control_status_dict

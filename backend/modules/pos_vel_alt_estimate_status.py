@@ -348,11 +348,11 @@ class PosVelAltEstimateStatus():
             "vehicle_attitude_setpoint"
         ]
 
-        # Check if all required topics exist
-        for topic in required_topics:
-            if topic not in self.base_module_class.ulog_dict or self.base_module_class.ulog_dict[topic] is None:
-                posvelalt_estimate_status_dict["value"]["message"] = f"Missing required topic: {topic}"
-                return posvelalt_estimate_status_dict
+        # # Check if all required topics exist
+        # for topic in required_topics:
+        #     if topic not in self.base_module_class.ulog_dict or self.base_module_class.ulog_dict[topic] is None:
+        #         posvelalt_estimate_status_dict["value"]["message"] = f"Missing required topic: {topic}"
+        #         return posvelalt_estimate_status_dict
 
         # Only process if we have enough flight data
         if len(self.vehicle_not_landed_indexes) > 10:

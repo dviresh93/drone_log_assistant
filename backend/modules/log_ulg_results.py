@@ -317,7 +317,6 @@ class LogUlgParsingResults:
             file.write("="*50 + "\n\n")
 
     def log_data_to_txt(self, ulg_err_dict=None, batch_ulg_err_dict=None):
-        print("log_data_to_txt", self.processing_mode)
         if self.processing_mode == "single": 
             self._log_results_from_single_ulg(ulg_err_dict)
         elif self.processing_mode == "batch":
