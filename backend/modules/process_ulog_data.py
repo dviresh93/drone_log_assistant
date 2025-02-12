@@ -316,7 +316,11 @@ class ProcessUlogData(threading.Thread):
 
         if (base_log_parser_module.ulog_config.drone_type == "astro" and base_log_parser_module.is_blue):
             error_details["No vehicle pos data"] = "vehicle_local_position topic not present"
-            
+            err_dict = {
+                "status": False,
+                "value_status": False,
+                "value": error_details
+            }
             return err_dict
         if len(base_log_parser_module.hover_ts) == 0:
             error_details["Hover Status"] = "No hover sections present in the log"
@@ -429,8 +433,7 @@ class ProcessUlogData(threading.Thread):
 
         # Initial validation
         err_details = self._validate_ulg(base_log_parser_module.ulog_config)
-        bad_ulg = False
-
+        
         if err_details:
             if "Invalid FW" in err_details["value"].keys():
                 return [{"key": "ULOG ERR: Invalid log", "value": err_details}]
@@ -448,22 +451,8 @@ class ProcessUlogData(threading.Thread):
         base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
         err_details = self._validate_vehicle_motion_state(base_log_parser_module)
         
-        if 'error' in ulg_err_dict:
-            self.processed_results_list.append({
-                "key": "ULOG WARN: Vehicle motion state", 
-                "value": ulg_err_dict["error"][0]
-            })
-
         # Process results
         self._process_ulog_and_get_results(base_log_parser_module)
-
-        # Prepare error dictionary
-        ulg_err_dict = {
-            "filename": self.ulog_filename,
-            "result": base_log_parser_module.log_output
-        }
-        if err_details: 
-            ulg_err_dict["error"] = [err_details]
 
         # Get timestamp windows
         hover_ts_window = self._get_ts_windows(base_log_parser_module, "hover")
@@ -485,8 +474,13 @@ class ProcessUlogData(threading.Thread):
             }
         })
         
+        ulg_dict={}
+        ulg_dict["filename"] = self.ulog_filename
+        ulg_dict["result"] = base_log_parser_module.log_output
+        ulg_dict["error"] = err_details
+        
         # Log results
-        self._log_ulg_parsing_results(base_log_parser_module, ulg_err_dict=ulg_err_dict)
+        self._log_ulg_parsing_results(base_log_parser_module, ulg_err_dict=ulg_dict)
         
         # Sort and return results
         return sorted(
@@ -496,7 +490,7 @@ class ProcessUlogData(threading.Thread):
     
     def _process_batch_ulog_files(self):
         try:
-            batch_ulg_err_dict=[]
+            batch_ulg_err_dict_list=[]
             for customer_log_file in self.ulog_files:
                 try:
                     print(f"processing file: {customer_log_file.filename}")
@@ -533,11 +527,11 @@ class ProcessUlogData(threading.Thread):
                     )
                     base_log_parser_module.is_blue = self._is_blue_variant(base_log_parser_module.ulog_config)
                     err_details = self._validate_vehicle_motion_state(base_log_parser_module)
-                    if 'error' in ulg_err_dict:
-                        self.processed_results_list.append({
-                            "key": "ULOG WARN: Vehicle motion state", 
-                            "value": ulg_err_dict["error"][0]
-                        })
+                    # if 'error' in ulg_err_dict:
+                    #     self.processed_results_list.append({
+                    #         "key": "ULOG WARN: Vehicle motion state", 
+                    #         "value": ulg_err_dict["error"][0]
+                    #     })
 
                     # Update vehicle motion timestamps
                     base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module)
@@ -545,13 +539,13 @@ class ProcessUlogData(threading.Thread):
                     # Process results
                     self._process_ulog_and_get_results(base_log_parser_module)
 
-                    # Prepare error dictionary
-                    ulg_err_dict = {
-                        "filename": self.ulog_filename,
-                        "result": base_log_parser_module.log_output
-                    }
-                    if err_details: 
-                        ulg_err_dict["error"] = [err_details]
+                    # # Prepare error dictionary
+                    # ulg_err_dict = {
+                    #     "filename": self.ulog_filename,
+                    #     "result": base_log_parser_module.log_output
+                    # }
+                    # if err_details: 
+                    #     ulg_err_dict["error"] = [err_details]
 
                     # Get timestamp windows
                     hover_ts_window = self._get_ts_windows(base_log_parser_module, "hover")
@@ -577,7 +571,7 @@ class ProcessUlogData(threading.Thread):
                     ulg_dict["filename"] = self.ulog_filename
                     ulg_dict["result"] = base_log_parser_module.log_output
                     ulg_dict["error"] = err_details
-                    batch_ulg_err_dict.append(ulg_dict)
+                    batch_ulg_err_dict_list.append(ulg_dict)
 
                 except Exception as e:
                     print(f"Error processing file {customer_log_file.filename}: {str(e)}")
@@ -588,7 +582,7 @@ class ProcessUlogData(threading.Thread):
                     })
                     continue
             # Log results
-            self._log_ulg_parsing_results(base_log_parser_module, batch_ulg_err_dict=batch_ulg_err_dict)
+            self._log_ulg_parsing_results(base_log_parser_module, batch_ulg_err_dict=batch_ulg_err_dict_list)
             # Sort and return results
             return sorted(
                 self.processed_results_list,

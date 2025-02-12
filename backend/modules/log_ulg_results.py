@@ -13,9 +13,9 @@ class LogUlgParsingResults:
         self.ui_display_keys = self._get_ui_display_keys()
         self.processing_mode = base_module_class.processing_mode
         # Initialize empty windows instead of taking from base_module_class
-        self.hover_ts_window = []
-        self.movement_ts_window = []
-        self.fastforward_ts_window = []
+        self.hover_ts_window = base_module_class.hover_ts_window
+        self.movement_ts_window = base_module_class.movement_ts_window
+        self.fastforward_ts_window = base_module_class.fastforward_ts_window
         
     def _docker_log(self, message, level="INFO"):
         timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -65,28 +65,28 @@ class LogUlgParsingResults:
         header = f"{'Time(s)'.ljust(width1)} | {'Value'.ljust(width2)}\n"
         separator = f"{'-' * width1} | {'-' * width2}\n"
         return header + separator
-    
+
     def _update_log_motion_ts_window(self, output): 
         # Format hover timestamps only if they exist
         if self.hover_ts_window:
             output += "Hover timestamps:\n"
             for start, end in self.hover_ts_window:
                 output += f"{start:.2f}\t{end:.2f}\n"
-        output += "\n"
+            output += "\n"
 
         # Format motion timestamps only if they exist
         if self.movement_ts_window:
             output += "Motion timestamps:\n"
             for start, end in self.movement_ts_window:
                 output += f"{start:.2f}\t{end:.2f}\n"
-        output += "\n"
+            output += "\n"
 
         # Format fastforward timestamps only if they exist
         if self.fastforward_ts_window:
             output += "Fastforward timestamps:\n"
             for start, end in self.fastforward_ts_window:
                 output += f"{start:.2f}\t{end:.2f}\n"
-        output += "\n"
+            output += "\n"
 
         return output
 
@@ -144,8 +144,10 @@ class LogUlgParsingResults:
             ulg_result = ulg_result_dict['result']
             
             # Extract timestamps from this specific log file
-            self._extract_timestamps_from_result(ulg_result)
             output = self._update_log_motion_ts_window(output)
+            
+            if "error" in ulg_result_dict:
+                output = self._update_log_error_messages(output, ulg_result_dict['error'])
 
             for data in ulg_result:
                 if isinstance(data, dict):
@@ -184,6 +186,14 @@ class LogUlgParsingResults:
                                 output += "\n"
         return output
 
+    def _update_log_error_messages(self, output, err_dict): 
+        # Remove debug print statements
+        for key, error in err_dict['value'].items():
+            # Handle both dictionary and string error messages
+            output += f"{key}: {error}\n"
+            output += "\n"
+        return output 
+        
     def _format_output_single(self, ulg_result_dict):
         """Format the data structure for output"""
         output = ""
@@ -194,22 +204,16 @@ class LogUlgParsingResults:
         else:
             output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Black | FW: {self.fw_version}\n\n"
         
-        if ulg_result_dict['result']: 
-            ulg_result = ulg_result_dict['result'][0]
-        
-        if ulg_result_dict["error"][0]["value"]:
-            for key, value in ulg_result_dict["error"][0]["value"].items(): 
-                output += f"-> {value}\n"
-            output += "\n"
-
         output = self._update_log_motion_ts_window(output)
+        
+        if "error" in ulg_result_dict:
+            output = self._update_log_error_messages(output, ulg_result_dict['error'])
 
-        for key, value in ulg_result.items():
-            output += f"{str(self.ui_display_keys.get(key))}:\n"
-            if isinstance(value, list):
-                if not value:
-                    output += "  PASS\n"  # Changed from "No faults recorded"
-                else:
+        for ulg_result in ulg_result_dict['result']: 
+            for key, value in ulg_result.items():
+                # print(key, value)
+                if isinstance(value, list) and value:
+                    output += f"{str(self.ui_display_keys.get(key))}:\n"
                     processed_data = self._process_list(value)
                     if len(processed_data) == 1 and isinstance(processed_data[0], tuple):
                         # Special case for single timestamp-value pair
@@ -229,9 +233,7 @@ class LogUlgParsingResults:
                                     output += f"  {str(timestamp).ljust(12)} | {str(val).ljust(10)}\n"
                                 else:
                                     output += f"  {item}\n"
-                output += "\n"  # Add extra line between parameters
-            else:
-                output += f"  {value}\n\n"
+                    output += "\n"  # Add extra line between parameters
         
         return output
 
@@ -249,14 +251,12 @@ class LogUlgParsingResults:
             file.write("="*50 + "\n")
 
     def _log_results_from_batch_ulg(self, batch_ulg_err_dict):
-        print("_log_results_from_batch_ulg")
         directory = "logs/ulog_parser_app_report/"
         os.makedirs(directory, exist_ok=True)
         
         current_datetime = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
         file_name = directory + self.drone_type + "_" + self.processing_mode + "_" + current_datetime + ".txt"
-        
-        with open(file_name, 'w') as file:  # Changed from 'a' to 'w'
+        with open(file_name, 'a') as file:  # Changed from 'a' to 'w'
             for ulg_result_dict in batch_ulg_err_dict:
                 file.write("="*50 + "\n\n")
                 formatted_output = self._format_output_batchdata(ulg_result_dict)
@@ -264,6 +264,7 @@ class LogUlgParsingResults:
             file.write("="*50 + "\n\n")
 
     def log_data_to_txt(self, ulg_err_dict=None, batch_ulg_err_dict=None):
+        print("log_data_to_txt", self.processing_mode)
         if self.processing_mode == "single": 
             self._log_results_from_single_ulg(ulg_err_dict)
         elif self.processing_mode == "batch":
