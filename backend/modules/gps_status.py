@@ -5,8 +5,11 @@ class GpsStatus:
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
         
-        self.gps_data_dict = base_module_class.ulog_dict["vehicle_gps_position"]
-        self.vehicle_land_detected_ts = base_module_class.ulog_dict["vehicle_land_detected"]
+        self.gps_data_dict = None
+        self.vehicle_land_detected_ts = None
+        if not self.is_blue:  
+            self.gps_data_dict = base_module_class.ulog_dict["vehicle_gps_position"]
+            self.vehicle_land_detected_ts = base_module_class.ulog_dict["vehicle_land_detected"]
 
         self.gps_status_dict = {}
         self.log_output=base_module_class.log_output
@@ -70,6 +73,8 @@ class GpsStatus:
         return gps_notlanded_indexes
     
     def process_data(self): 
+        print("in GPS status")
+        print(self.ulog_config.drone_type, self.is_blue)
         if (self.ulog_config.drone_type == "astro" and self.is_blue): 
             pass
         else: 

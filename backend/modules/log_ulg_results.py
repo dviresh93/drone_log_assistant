@@ -125,13 +125,12 @@ class LogUlgParsingResults:
         output = ""
         invalid_data_in_ulg = False
 
-        if "error" in ulg_result_dict.keys() and ulg_result_dict["error"]:   
-            for key, value in ulg_result_dict["error"]["value"].items():
-                if key == "Invalid FW" or key == "No vehicle pos data":
-                    output += f"-> {value}\n"
-                    output += "\n"
-                    invalid_data_in_ulg = True
-                    break 
+        # if "error" in ulg_result_dict.keys() and ulg_result_dict["error"]["value"]:            for key, value in ulg_result_dict["error"]["value"].items():
+        #     if key == "Invalid FW" or key == "No vehicle pos data":
+        #         output += f"-> {value}\n"
+        #         output += "\n"
+        #         invalid_data_in_ulg = True
+        #         break 
         
         if not invalid_data_in_ulg: 
             # Add log file name
@@ -146,7 +145,7 @@ class LogUlgParsingResults:
             # Extract timestamps from this specific log file
             output = self._update_log_motion_ts_window(output)
             
-            if "error" in ulg_result_dict:
+            if "error" in ulg_result_dict.keys() and ulg_result_dict["error"]["value"]:
                 output = self._update_log_error_messages(output, ulg_result_dict['error'])
 
             for data in ulg_result:
@@ -212,13 +211,15 @@ class LogUlgParsingResults:
         output = ""
         invalid_data_in_ulg = False
 
-        if "error" in ulg_result_dict.keys() and ulg_result_dict["error"]:   
-            for key, value in ulg_result_dict["error"]["value"].items():
-                if key == "Invalid FW" or key == "No vehicle pos data":
-                    output += f"-> {value}\n"
-                    output += "\n"
-                    invalid_data_in_ulg = True
-                    break 
+        # if "error" in ulg_result_dict.keys() and ulg_result_dict["error"]["value"]:   
+        #     print("error key present")
+        #     print(ulg_result_dict["error"])
+        #     for key, value in ulg_result_dict["error"]["value"].items():
+        #         if key == "Invalid FW" or key == "No vehicle pos data":
+        #             output += f"-> {value}\n"
+        #             output += "\n"
+        #             invalid_data_in_ulg = True
+        #             break 
 
         if not invalid_data_in_ulg:
             # Add log file name and metadata
@@ -229,7 +230,7 @@ class LogUlgParsingResults:
             
             output = self._update_log_motion_ts_window(output)
             
-            if "error" in ulg_result_dict:
+            if "error" in ulg_result_dict.keys() and ulg_result_dict["error"]["value"]:
                 output = self._update_log_error_messages(output, ulg_result_dict['error'])
 
             for ulg_result in ulg_result_dict['result']: 

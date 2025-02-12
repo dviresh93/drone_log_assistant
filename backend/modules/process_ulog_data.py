@@ -373,13 +373,22 @@ class ProcessUlogData(threading.Thread):
 
             return base_log_parser_module
     
-    def _is_blue_variant(self, ulog_config): 
-        blue_autostart_values = [4512, 1002014]
-        if ulog_config.params_from_ulog["SYS_AUTOSTART"] in blue_autostart_values: 
-            return True
-        else:
-            return False
+    def _check_is_pos_data_available(self, base_log_parser_module): 
+        base_log_parser_module.is_pos_data_available = not (
+            base_log_parser_module.ulog_config.drone_type == "astro" and \
+                base_log_parser_module.ulog_config.params_from_ulog["SDLOG_NO_POS_DAT"] == 1
+        )
+        return base_log_parser_module
     
+    def _check_is_blue_variant(self, base_log_parser_module): 
+        req_blue_autostart_values = base_log_parser_module.ulog_config.get_threshold("blue_autostart_values")
+        drone_autostart_value = base_log_parser_module.ulog_config.params_from_ulog["SYS_AUTOSTART"]
+        if drone_autostart_value in req_blue_autostart_values: 
+             base_log_parser_module.is_blue = True
+        else:
+            base_log_parser_module.is_blue = False
+        return base_log_parser_module
+
     def _get_ts_windows(self, base_log_parser_module, motion_type):
         timestamps = []
         diff_thr = 3
@@ -445,8 +454,8 @@ class ProcessUlogData(threading.Thread):
             base_log_parser_module.ulog_object, 
             base_log_parser_module.ulog_config.drone_type
         )
-        base_log_parser_module.is_blue = self._is_blue_variant(base_log_parser_module.ulog_config)
-
+        base_log_parser_module = self._check_is_blue_variant(base_log_parser_module)
+        base_log_parser_module = self._check_is_pos_data_available(base_log_parser_module)
         # Update vehicle motion timestamps
         base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module) 
         err_details = self._validate_vehicle_motion_state(base_log_parser_module)
@@ -525,7 +534,7 @@ class ProcessUlogData(threading.Thread):
                         base_log_parser_module.ulog_object,
                         base_log_parser_module.ulog_config.drone_type
                     )
-                    base_log_parser_module.is_blue = self._is_blue_variant(base_log_parser_module.ulog_config)
+                    base_log_parser_module = self._is_blue_variant(base_log_parser_module)
                     err_details = self._validate_vehicle_motion_state(base_log_parser_module)
                     # if 'error' in ulg_err_dict:
                     #     self.processed_results_list.append({

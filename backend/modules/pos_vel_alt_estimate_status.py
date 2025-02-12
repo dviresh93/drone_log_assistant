@@ -294,10 +294,6 @@ class PosVelAltEstimateStatus():
         # log_fault_data["roll_rate_tracking_err"] = roll_rate_tracking_err_listdict
         # log_fault_data["pitch_rate_tracking_err"] = pitch_rate_tracking_err_listdict
         # log_fault_data["yaw_rate_tracking_err"] = yaw_rate_tracking_err_listdict
-        self.log_output.append(log_fault_data)
-        print("log_fault_data")
-        print(log_fault_data)
-        print("**********************************")
 
         # create a dict to be displayed to UI
         posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_x, "disp_pos_estimate_err_x", posvelalt_estimate_status_dict)
@@ -329,15 +325,17 @@ class PosVelAltEstimateStatus():
     def process_data(self): 
         # try:
         # Initialize empty dictionaries
-        posvelalt_estimate_status_dict = {
-            "status": False,
-            "value_status": {},
-            "value": {"message": "No data available"}
-        }
+        posvelalt_estimate_status_dict={}
+        # posvelalt_estimate_status_dict = {
+        #     "status": False,
+        #     "value_status": {},
+        #     "value": {"message": "No data available"}
+        # }
 
         # Check if we should skip processing
         if len(self.hover_ts) == 0 or (self.ulog_config.drone_type == "astro" and self.is_blue):
-            return posvelalt_estimate_status_dict
+            # return posvelalt_estimate_status_dict
+            pass
 
         # Validate required data exists
         required_topics = [
@@ -372,10 +370,9 @@ class PosVelAltEstimateStatus():
                 posvelalt_estimate_status_dict = self._process_data_with_hover_ts()
             elif self.vehicle_motion_ts is not None or (self.ulog_config.drone_type == "astro" and self.is_blue):
                 posvelalt_estimate_status_dict = self._process_data_with_no_hover_ts()
-            print('posvelalt_estimate_status_dict')
-            print(posvelalt_estimate_status_dict["status"])
+        
+        if posvelalt_estimate_status_dict: 
             return posvelalt_estimate_status_dict
-
         # except Exception as e:
         #     return {
         #         "status": False,
