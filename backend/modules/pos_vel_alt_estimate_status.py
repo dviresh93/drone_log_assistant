@@ -294,6 +294,7 @@ class PosVelAltEstimateStatus():
         # log_fault_data["roll_rate_tracking_err"] = roll_rate_tracking_err_listdict
         # log_fault_data["pitch_rate_tracking_err"] = pitch_rate_tracking_err_listdict
         # log_fault_data["yaw_rate_tracking_err"] = yaw_rate_tracking_err_listdict
+        self.log_output.append(log_fault_data)
 
         # create a dict to be displayed to UI
         posvelalt_estimate_status_dict = self.process_log_review_result.display_to_ui(pos_estimate_err_listdict_x, "disp_pos_estimate_err_x", posvelalt_estimate_status_dict)

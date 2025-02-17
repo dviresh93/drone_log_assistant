@@ -20,6 +20,9 @@ class BaseLogParserModule:
         self.process_log_review_result = None 
         self.vehicle_motion_state_instance = None
         self.log_output=[]
+        self.ulg_err = {}
+        self.logging_data = []
+        self.module_err = None # just a place holder for now
     
     # def process_data(): 
     #     pass 

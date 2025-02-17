@@ -60,7 +60,7 @@ def download_batch_log():
             return jsonify({'error': 'Log directory not found'}), 404
             
         # Get list of all batch log files in the directory
-        log_files = [f for f in os.listdir(directory) if 'batch' in f and f.endswith('.txt')]
+        log_files = [f for f in os.listdir(directory) if f.endswith('.txt')]
         
         if not log_files:
             return jsonify({'error': 'No batch log files found'}), 404
