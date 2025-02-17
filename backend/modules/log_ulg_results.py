@@ -3,6 +3,9 @@ import os
 import datetime
 import numpy as np
 import yaml
+import logging
+
+logger = logging.getLogger(__name__)
 
 class LogUlgParsingResults:
     def __init__(self):
@@ -79,13 +82,33 @@ class LogUlgParsingResults:
 
         return output
 
-    def _update_log_error_messages(self, error_dict, output):
-        # Remove debug print statements
-        for key, error in error_dict.items():
-            if error_dict[key]: 
-                output += f"{key}: {error}\n"
-                output += "\n"
-        return output 
+    def _update_log_error_messages(self, data_object, output):
+        """Format error messages for log output"""
+        try:
+            err_dict = data_object.ulg_err
+            
+            for error_type, errors in err_dict.items():
+                if errors:  # Only process non-empty error lists
+                    output += f"\n=== {error_type} ===\n"
+                    for error in errors:
+                        if isinstance(error, dict):
+                            if 'value' in error:
+                                for key, msg in error['value'].items():
+                                    output += f"- {key}: {msg}\n"
+                            else:
+                                for key, value in error.items():
+                                    if isinstance(value, dict):
+                                        for k, v in value.items():
+                                            output += f"- {k}: {v}\n"
+                                    else:
+                                        output += f"- {key}: {value}\n"
+                    output += "\n"
+            
+            return output
+            
+        except Exception as e:
+            logger.error(f"Error in _update_log_error_messages: {str(e)}", exc_info=True)
+            raise
 
     def _format_results_from_modules(self, data_object, output):
         for result in data_object.log_output:
@@ -146,27 +169,44 @@ class LogUlgParsingResults:
 
     def _format_output(self, data_object):
         """Format the data structure for output with summary statistics"""
-        output = ""
-        if data_object.is_blue is True:
-            output += f"Log: {data_object.ulog_filename} | Drone Type: {data_object.ulog_config.drone_type} Blue | FW: {data_object.ulog_config.fw_version}\n\n"
-        else:
-            output += f"Log: {data_object.ulog_filename} | Drone Type: {data_object.ulog_config.drone_type} Black | FW: {data_object.ulog_config.fw_version}\n\n"
-        
-        output = self._update_log_error_messages(data_object.ulg_err, output)
-        output = self._update_log_motion_ts_window(data_object, output)
-        output = self._format_results_from_modules(data_object, output)
-        return output
+        try:
+            output = ""
+            if data_object.is_blue is True:
+                output += f"Log: {data_object.ulog_filename} | Drone Type: {data_object.ulog_config.drone_type} Blue | FW: {data_object.ulog_config.fw_version}\n\n"
+            else:
+                output += f"Log: {data_object.ulog_filename} | Drone Type: {data_object.ulog_config.drone_type} Black | FW: {data_object.ulog_config.fw_version}\n\n"
+            
+            output = self._update_log_error_messages(data_object, output)
+            
+            output = self._update_log_motion_ts_window(data_object, output)
+            
+            output = self._format_results_from_modules(data_object, output)
+            
+            return output
+            
+        except Exception as e:
+            logger.error(f"Error in _format_output: {str(e)}", exc_info=True)
+            raise
 
     # File Operations
     def log_data_to_txt(self, logging_data):
-        directory = "logs/ulog_parser_app_report/"
-        os.makedirs(directory, exist_ok=True)
-        
-        current_datetime = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-        file_name = directory + "_" + current_datetime + ".txt"
-        with open(file_name, 'a') as file:
-            for data in logging_data:
-                file.write("="*50 + "\n\n")
-                formatted_output = self._format_output(data)
-                file.write(formatted_output)
-            file.write("="*50 + "\n\n")
+        """Log processing results to a text file"""
+        try:
+            directory = "logs/ulog_parser_app_report/"
+            os.makedirs(directory, exist_ok=True)
+            
+            current_datetime = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+            file_name = directory + current_datetime + ".txt"
+            
+            with open(file_name, 'w') as file:
+                for data in logging_data:
+                    file.write("="*50 + "\n\n")
+                    formatted_output = self._format_output(data)
+                    file.write(formatted_output)
+                    file.write("="*50 + "\n\n")
+                    
+            return file_name
+            
+        except Exception as e:
+            logger.error(f"Error writing to log file: {str(e)}", exc_info=True)
+            raise

@@ -146,6 +146,11 @@ const KeyValueTable = ({ data }) => {
     const rows = [];
     
     const traverse = (obj, parentKey = '') => {
+      if (!obj || typeof obj !== 'object') {
+        console.warn('Invalid data structure:', obj);
+        return;
+      }
+
       Object.entries(obj).forEach(([key, value]) => {
         if (key === 'status' || key === 'value_status') return;
         if (typeof value === 'string' && value.includes('logs/param_diff')) return;
@@ -154,8 +159,15 @@ const KeyValueTable = ({ data }) => {
         const displayKey = fullKey.replace(/^value\./, '');
         const hasRedDot = valueStatus && valueStatus[fullKey] === false;
         
+        // Handle error messages specially
+        const isError = key === 'Error' || key.startsWith('Error ');
+        const className = isError ? 'error-row' : '';
+        
+        // Format the value display
+        const displayValue = value === undefined ? 'No error details available' : value;
+        
         rows.push(
-          <tr key={fullKey}>
+          <tr key={fullKey} className={className}>
             <td className="key-cell">
               <div className="key-content">
                 {displayKey}
@@ -164,16 +176,10 @@ const KeyValueTable = ({ data }) => {
             </td>
             <td 
               className={`value-cell ${openDropdown === fullKey ? 'active' : ''}`}
-              onClick={(e) => {
-                if (openDropdown === fullKey) {
-                  setOpenDropdown(null);
-                } else {
-                  setOpenDropdown(fullKey);
-                }
-              }}
+              onClick={() => setOpenDropdown(openDropdown === fullKey ? null : fullKey)}
             >
               <div className="value-cell-wrapper">
-                {formatValue(value, openDropdown === fullKey)}
+                {formatValue(displayValue, openDropdown === fullKey)}
               </div>
             </td>
           </tr>
@@ -181,7 +187,23 @@ const KeyValueTable = ({ data }) => {
       });
     };
 
-    traverse(data);
+    // Ensure we have a valid object to traverse
+    if (data && typeof data === 'object') {
+      traverse(data);
+    } else {
+      console.warn('Invalid data passed to KeyValueTable:', data);
+      rows.push(
+        <tr key="error">
+          <td className="key-cell">Error</td>
+          <td className="value-cell">
+            <div className="value-cell-wrapper">
+              Invalid data format
+            </div>
+          </td>
+        </tr>
+      );
+    }
+    
     return rows;
   };
 

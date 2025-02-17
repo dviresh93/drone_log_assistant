@@ -5,14 +5,25 @@ from flask import Flask, request, jsonify, Response, send_file
 from flask_cors import CORS
 from pyulog import ULog
 from collections import OrderedDict
+import glob
+from datetime import datetime
 
 from modules.process_ulog_data import ProcessUlogData
 
-# Configure logging
-logging.basicConfig(level=logging.DEBUG, format='%(asctime)s %(levelname)s %(message)s')
-
+# Configure Flask logging
 app = Flask(__name__)
 CORS(app)
+
+# Configure logging - keep ERROR level
+logging.basicConfig(
+    level=logging.ERROR,
+    format='%(asctime)s [%(levelname)s] %(message)s',
+    handlers=[
+        logging.StreamHandler()
+    ]
+)
+
+logger = logging.getLogger(__name__)
 
 last_processed_data = None
 
@@ -21,35 +32,40 @@ def display_results_to_webpage(output):
 
 @app.route('/download_app_log', methods=['GET'])
 def download_app_log():
+    logger.debug("=== Starting download_app_log ===")
     try:
-        directory = "logs/ulog_parser_app_report/"
+        # Get list of files in the log directory
+        log_dir = "logs/ulog_parser_app_report/"
+        files = glob.glob(f"{log_dir}/*.txt")
         
-        if not os.path.exists(directory):
-            return jsonify({'error': 'Log directory not found'}), 404
+        if not files:
+            logger.error("No log files found")
+            return "No log files available", 404
             
-        # Get list of all log files in the directory
-        log_files = [f for f in os.listdir(directory) if f.endswith('.txt')]
+        # Get the most recent file
+        latest_file = max(files, key=os.path.getctime)
+        logger.debug(f"Latest log file: {latest_file}")
+        logger.debug(f"File creation time: {datetime.fromtimestamp(os.path.getctime(latest_file))}")
+        logger.debug(f"File modification time: {datetime.fromtimestamp(os.path.getmtime(latest_file))}")
+        logger.debug(f"File size: {os.path.getsize(latest_file)} bytes")
         
-        if not log_files:
-            return jsonify({'error': 'No log files found'}), 404
-            
-        # Sort files by modification time to get the most recent one
-        latest_log = max(log_files, key=lambda x: os.path.getmtime(os.path.join(directory, x)))
-        log_file_path = os.path.join(directory, latest_log)
+        # Add cache control headers to prevent caching
+        response = send_file(
+            latest_file,
+            mimetype='text/plain',
+            as_attachment=True,
+            download_name=os.path.basename(latest_file)
+        )
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
         
-        if os.path.exists(log_file_path):
-            print(f"Found latest log file: {log_file_path}")
-            return send_file(
-                log_file_path,
-                as_attachment=True,
-                download_name=latest_log
-            )
-        else:
-            return jsonify({'error': 'Log file not found'}), 404
-            
+        logger.debug("Successfully prepared file for download")
+        return response
+        
     except Exception as e:
-        print(f"Error in download_app_log: {str(e)}")
-        return jsonify({'error': f'An error occurred while downloading the application log: {str(e)}'}), 500
+        logger.error(f"Error in download_app_log: {str(e)}", exc_info=True)
+        return str(e), 500
 
 @app.route('/download_batch_log', methods=['GET'])
 def download_batch_log():
@@ -118,40 +134,27 @@ def download_param_diff():
 def main_function():
     global last_processed_data
     try:
-        # Debug logging
         files = request.files.getlist('customerLog')
-        logging.info('Number of files received: %d', len(files))
 
         if len(files) == 1:
-            # Single file processing - existing logic
-            logging.info('Processing mode: Single')
-            
-            # customer_ulog_file_object = ULog(customer_log_file.stream)
             process_ulog_data = ProcessUlogData(
-                processing_mode = "single", 
-                ulog_files = files
+                processing_mode="single", 
+                ulog_files=files
             )
             results = process_ulog_data.get_results()
             last_processed_data = results
-            
-            logging.info('Single file processing completed successfully')
             return jsonify(results)
         else:
-            # Batch processing with detailed logging
-            logging.info('Processing mode: Batch')
-
             process_ulog_data = ProcessUlogData(
-                processing_mode = "batch", 
-                ulog_files = files 
+                processing_mode="batch", 
+                ulog_files=files 
             )
             results = process_ulog_data.get_results()
             last_processed_data = results
-            
-            logging.info('Batch file processing completed successfully')
             return jsonify(results)
             
     except Exception as e:
-        logging.error('Error in upload route: %s', e, exc_info=True)
+        logger.error(f'Error in upload route: {str(e)}', exc_info=True)
         return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
