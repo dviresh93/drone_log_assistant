@@ -168,25 +168,33 @@ class LogUlgParsingResults:
         return output
 
     def _format_output(self, data_object):
-        """Format the data structure for output with summary statistics"""
-        try:
-            output = ""
-            if data_object.is_blue is True:
-                output += f"Log: {data_object.ulog_filename} | Drone Type: {data_object.ulog_config.drone_type} Blue | FW: {data_object.ulog_config.fw_version}\n\n"
-            else:
-                output += f"Log: {data_object.ulog_filename} | Drone Type: {data_object.ulog_config.drone_type} Black | FW: {data_object.ulog_config.fw_version}\n\n"
+        output = f"Log: {data_object.ulog_filename}\n\n"
+        
+        # Check for corrupted files first
+        if data_object.ulg_err.get("Invalid FW"):
+            for error in data_object.ulg_err["Invalid FW"]:
+                if isinstance(error, dict) and 'value' in error:
+                    if 'Corrupted File' in error['value']:
+                        output += f"=== Invalid FW ===\n"
+                        output += f"- {error['value']['Corrupted File']}\n\n"
+                        return output  # Return immediately for corrupted files
+        
+        # Process other errors
+        output = self._update_log_error_messages(data_object, output)
+        
+        # Only continue with rest of formatting if file is valid
+        if not data_object.ulg_err.get("Invalid FW"):
+            if hasattr(data_object, 'ulog_config') and data_object.ulog_config:
+                if data_object.is_blue:
+                    output += f"Drone Type: {data_object.ulog_config.drone_type} Blue | FW: {data_object.ulog_config.fw_version}\n\n"
+                else:
+                    output += f"Drone Type: {data_object.ulog_config.drone_type} Black | FW: {data_object.ulog_config.fw_version}\n\n"
             
-            output = self._update_log_error_messages(data_object, output)
-            
+            # Add rest of the data only for valid files
             output = self._update_log_motion_ts_window(data_object, output)
-            
             output = self._format_results_from_modules(data_object, output)
-            
-            return output
-            
-        except Exception as e:
-            logger.error(f"Error in _format_output: {str(e)}", exc_info=True)
-            raise
+        
+        return output
 
     # File Operations
     def log_data_to_txt(self, logging_data):

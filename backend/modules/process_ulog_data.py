@@ -84,101 +84,73 @@ class ProcessUlogData(threading.Thread):
             logger.debug("Attempting to read ULog file...")
             base_log_parser_module.ulog_object = ULog(base_log_parser_module.customer_log_file.stream)
             logger.debug("Successfully created ULog object")
-            
-            # Check if basic ULog attributes are present and valid
-            logger.debug("Checking ULog attributes...")
-            if not hasattr(base_log_parser_module.ulog_object, 'data_list'):
-                logger.debug("ERROR: No data_list attribute found")
-                error_obj = {
-                    "status": False,
-                    "value_status": False,
-                    "value": {
-                        "Corrupted File": f"The file {base_log_parser_module.customer_log_file.filename} appears to be corrupted (no data_list found)"
-                    }
-                }
-                logger.debug(f"Returning error object: {error_obj}")
-                base_log_parser_module.ulg_err["Invalid FW"].append(error_obj)
-                return base_log_parser_module
-
-            if not base_log_parser_module.ulog_object.data_list:
-                logger.debug("ERROR: data_list is empty")
-                error_obj = {
-                    "status": False,
-                    "value_status": False,
-                    "value": {
-                        "Corrupted File": f"The file {base_log_parser_module.customer_log_file.filename} appears to be corrupted (empty data_list)"
-                    }
-                }
-                logger.debug(f"Returning error object: {error_obj}")
-                base_log_parser_module.ulg_err["Invalid FW"].append(error_obj)
-                return base_log_parser_module
-
-            logger.debug(f"Data list length: {len(base_log_parser_module.ulog_object.data_list)}")
-            if len(base_log_parser_module.ulog_object.data_list) < 1:
-                logger.debug("ERROR: No valid data sections")
-                error_obj = {
-                    "status": False,
-                    "value_status": False,
-                    "value": {
-                        "Corrupted File": f"The file {base_log_parser_module.customer_log_file.filename} contains no valid data sections"
-                    }
-                }
-                logger.debug(f"Returning error object: {error_obj}")
-                base_log_parser_module.ulg_err["Invalid FW"].append(error_obj)
-                return base_log_parser_module
-
-            # Try to load config
-            logger.debug("Attempting to load config...")
-            try:
-                base_log_parser_module.ulog_config = LoadConfig(
-                    ulog_file_object = base_log_parser_module.ulog_object,
-                    ulog_file_name = base_log_parser_module.ulog_filename
-                )
-                logger.debug("Successfully loaded config")
-            except Exception as config_error:
-                logger.debug(f"ERROR loading config: {str(config_error)}")
-                error_obj = {
-                    "status": False,
-                    "value_status": False,
-                    "value": {
-                        "Corrupted File": f"The file {base_log_parser_module.customer_log_file.filename} has invalid configuration data: {str(config_error)}"
-                    }
-                }
-                logger.debug(f"Returning error object: {error_obj}")
-                base_log_parser_module.ulg_err["Invalid FW"].append(error_obj)
-                return base_log_parser_module
-
-        except TypeError as e:
-            logger.debug(f"TypeError caught: {str(e)}")
-            error_obj = {
-                "status": False,
-                "value_status": False,
-                "value": {
-                    "Invalid File Format": f"The file {base_log_parser_module.customer_log_file.filename} is not a valid ULog file: {str(e)}"
-                }
-            }
-            logger.debug(f"Returning error object: {error_obj}")
-            base_log_parser_module.ulg_err["Invalid FW"].append(error_obj)
-            return base_log_parser_module
-        except ValueError as e:
-            logger.debug(f"ValueError caught: {str(e)}")
-            error_obj = {
-                "status": False,
-                "value_status": False,
-                "value": {
-                    "Corrupted File": f"The file {base_log_parser_module.customer_log_file.filename} contains invalid data: {str(e)}"
-                }
-            }
-            logger.debug(f"Returning error object: {error_obj}")
-            base_log_parser_module.ulg_err["Invalid FW"].append(error_obj)
-            return base_log_parser_module
         except Exception as e:
-            logger.debug(f"Unexpected error caught: {str(e)}")
+            error_msg = f"Corrupted File: The file {base_log_parser_module.customer_log_file.filename} is invalid or corrupted"
+            base_log_parser_module.ulg_err["Invalid FW"].append({
+                "value": {
+                    "Corrupted File": error_msg
+                }
+            })
+            return base_log_parser_module
+
+        # Continue with rest of validation if file is not corrupted
+        # Check if basic ULog attributes are present and valid
+        logger.debug("Checking ULog attributes...")
+        if not hasattr(base_log_parser_module.ulog_object, 'data_list'):
+            logger.debug("ERROR: No data_list attribute found")
             error_obj = {
                 "status": False,
                 "value_status": False,
                 "value": {
-                    "Error": f"Unexpected error processing {base_log_parser_module.customer_log_file.filename}: {str(e)}"
+                    "Corrupted File": f"The file {base_log_parser_module.customer_log_file.filename} appears to be corrupted (no data_list found)"
+                }
+            }
+            logger.debug(f"Returning error object: {error_obj}")
+            base_log_parser_module.ulg_err["Invalid FW"].append(error_obj)
+            return base_log_parser_module
+
+        if not base_log_parser_module.ulog_object.data_list:
+            logger.debug("ERROR: data_list is empty")
+            error_obj = {
+                "status": False,
+                "value_status": False,
+                "value": {
+                    "Corrupted File": f"The file {base_log_parser_module.customer_log_file.filename} appears to be corrupted (empty data_list)"
+                }
+            }
+            logger.debug(f"Returning error object: {error_obj}")
+            base_log_parser_module.ulg_err["Invalid FW"].append(error_obj)
+            return base_log_parser_module
+
+        logger.debug(f"Data list length: {len(base_log_parser_module.ulog_object.data_list)}")
+        if len(base_log_parser_module.ulog_object.data_list) < 1:
+            logger.debug("ERROR: No valid data sections")
+            error_obj = {
+                "status": False,
+                "value_status": False,
+                "value": {
+                    "Corrupted File": f"The file {base_log_parser_module.customer_log_file.filename} contains no valid data sections"
+                }
+            }
+            logger.debug(f"Returning error object: {error_obj}")
+            base_log_parser_module.ulg_err["Invalid FW"].append(error_obj)
+            return base_log_parser_module
+
+        # Try to load config
+        logger.debug("Attempting to load config...")
+        try:
+            base_log_parser_module.ulog_config = LoadConfig(
+                ulog_file_object = base_log_parser_module.ulog_object,
+                ulog_file_name = base_log_parser_module.ulog_filename
+            )
+            logger.debug("Successfully loaded config")
+        except Exception as config_error:
+            logger.debug(f"ERROR loading config: {str(config_error)}")
+            error_obj = {
+                "status": False,
+                "value_status": False,
+                "value": {
+                    "Corrupted File": f"The file {base_log_parser_module.customer_log_file.filename} has invalid configuration data: {str(config_error)}"
                 }
             }
             logger.debug(f"Returning error object: {error_obj}")
@@ -211,7 +183,7 @@ class ProcessUlogData(threading.Thread):
         return base_log_parser_module
 
     def _validate_ulg_topics(self, base_log_parser_module):
-        required_topics = ["vehicle_local_position", "vehicle_gps_position"]
+        required_topics = ["vehicle_local_position", "vehicle_gps_position", "vehicle_global_position", "vehicle_local_position_setpoint"]
         missing_topics = []
         err_details = {}
         
@@ -225,6 +197,7 @@ class ProcessUlogData(threading.Thread):
                 missing_topics.append(topic)
         
         if missing_topics:
+            logger.info("missing topics present....") 
             err_details["status"] = False
             err_details["value_status"] = False
             err_details["value"] = {"Missing Topics": f"Required topics not found: {', '.join(missing_topics)}"}
@@ -258,83 +231,72 @@ class ProcessUlogData(threading.Thread):
 
     # Processing Methods
     def _process_ulg_and_get_result(self):
-        logger.debug("\n=== Starting ULog Processing ===")
-        batch_ulg_err_dict_list = []
-        base_log_parser_module = None
-        is_single_file = len(self.ulog_files) == 1
-        logger.debug(f"Processing mode: {'Single' if is_single_file else 'Batch'}")
-        logger.debug(f"Number of files to process: {len(self.ulog_files)}")
+        try:
+            is_single_file = len(self.ulog_files) == 1
+            batch_ulg_err_dict_list = []
 
-        for customer_log_file in self.ulog_files:
-            logger.debug(f"\nProcessing file: {customer_log_file.filename}")
-            
-            # Initialize base module
-            logger.debug("Initializing base module...")
-            base_log_parser_module = self._initialize_baseclass_module(customer_log_file)
-            
-            # Initial validation
-            logger.debug("Starting validation...")
-            base_log_parser_module = self._validate_ulg(base_log_parser_module)
-            logger.debug(f"Validation complete. Errors found: {bool(base_log_parser_module.ulg_err['Invalid FW'])}")
-
-            # Handle validation errors
-            if base_log_parser_module.ulg_err["Invalid FW"] or \
-                base_log_parser_module.ulg_err["Req ulg topics not present"]:
-                logger.debug("Validation errors detected:")
-                logger.debug(f"Invalid FW errors: {base_log_parser_module.ulg_err['Invalid FW']}")
-                logger.debug(f"Missing topics: {base_log_parser_module.ulg_err['Req ulg topics not present']}")
+            for customer_log_file in self.ulog_files:
+                print(f"\nDEBUG: Starting processing for file: {customer_log_file.filename}", flush=True)
                 
-                error_info = {
-                    "filename": customer_log_file.filename,
-                    "errors": base_log_parser_module.ulg_err
-                }
-                logger.debug(f"Error info: {error_info}")
-                batch_ulg_err_dict_list.append(error_info)
-                
-                if is_single_file:
-                    logger.debug("Single file mode - formatting error for display")
-                    formatted_error = self._format_error_for_display(error_info)
-                    logger.debug(f"Formatted error structure: {formatted_error}")
-                    self.processed_results_list = [formatted_error]  # Replace instead of append
-                    logger.debug(f"Final results list: {self.processed_results_list}")
+                try:
+                    base_log_parser_module = self._initialize_baseclass_module(customer_log_file)
+                    print("\nDEBUG: Successfully initialized base module", flush=True)
+                except Exception as e:
+                    print(f"\nDEBUG: Failed to initialize base module: {str(e)}", flush=True)
+                    base_log_parser_module = BaseLogParserModule()
+                    base_log_parser_module.ulg_err = defaultdict(list)
+                    base_log_parser_module.ulog_filename = customer_log_file.filename
+                    base_log_parser_module.ulg_err["Invalid FW"].append({
+                        "value": {
+                            "Corrupted File": "Invalid data format"
+                        }
+                    })
                     self.batch_processing_objects_list.append(base_log_parser_module)
-                    return self.processed_results_list
-                continue
+                    if is_single_file:
+                        self._log_ulg_parsing_results()
+                        return [{"key": "Error", "value": "Invalid data format"}]
+                    continue
 
-            # Process valid file
-            logger.debug("File passed validation, proceeding with processing...")
-            base_log_parser_module = self._update_base_parser_module_with_ulg(base_log_parser_module)
-            base_log_parser_module = self._process_ulog_and_get_results(base_log_parser_module)
-            self.batch_processing_objects_list.append(base_log_parser_module)
-            logger.debug("Log processing complete!")
+                # Initial validation
+                base_log_parser_module = self._validate_ulg(base_log_parser_module)
+                print("\nDEBUG: After validation, errors:", base_log_parser_module.ulg_err)
 
-        # Add error summary for batch processing
-        if batch_ulg_err_dict_list and not is_single_file:
-            logger.debug("Adding batch processing errors to results")
-            formatted_errors = self._format_batch_errors(batch_ulg_err_dict_list)
-            logger.debug(f"Formatted batch errors: {formatted_errors}")
-            self.processed_results_list.insert(0, {
-                "key": "Processing Errors",
-                "value": formatted_errors
-            })
+                if base_log_parser_module.ulg_err.get("Invalid FW") or \
+                   base_log_parser_module.ulg_err.get("Req ulg topics not present"): 
+                    print("\nDEBUG: Validation failed, logging error")
+                    self.batch_processing_objects_list.append(base_log_parser_module)
+                    error_info = {
+                        "filename": customer_log_file.filename,
+                        "errors": base_log_parser_module.ulg_err
+                    }
+                    batch_ulg_err_dict_list.append(error_info)
+                    
+                    if is_single_file:
+                        self._log_ulg_parsing_results()
+                        formatted_error = self._format_error_for_display(error_info)
+                        return [formatted_error]
+                    continue
 
-        # Log all results including errors
-        logger.debug("\nLogging final results...")
-        self._log_ulg_parsing_results()
-        
-        logger.debug("\nFinal processed results list:")
-        for result in self.processed_results_list:
-            logger.debug(f"Key: {result.get('key')}")
-            logger.debug(f"Value type: {type(result.get('value'))}")
-            logger.debug(f"Value: {result.get('value')}")
-        
-        # Return sorted results
-        sorted_results = sorted(
-            self.processed_results_list,
-            key=lambda x: self._get_sort_index(x['key'])
-        )
-        logger.debug(f"\nReturning {len(sorted_results)} sorted results")
-        return sorted_results
+                # Process valid file
+                base_log_parser_module = self._update_base_parser_module_with_ulg(base_log_parser_module)
+                base_log_parser_module = self._process_ulog_and_get_results(base_log_parser_module)
+                self.batch_processing_objects_list.append(base_log_parser_module)
+
+            # After processing all files
+            self._log_ulg_parsing_results()
+            
+            if is_single_file:
+                return self.processed_results_list
+            else:
+                # Format all errors for batch mode
+                formatted_results = []
+                for error_info in batch_ulg_err_dict_list:
+                    formatted_results.append(self._format_error_for_display(error_info))
+                return formatted_results if batch_ulg_err_dict_list else self.processed_results_list
+
+        except Exception as e:
+            logger.error(f"Error in _process_ulg_and_get_result: {str(e)}", exc_info=True)
+            raise
 
     # Helper Methods
     def _get_sort_index(self, key):

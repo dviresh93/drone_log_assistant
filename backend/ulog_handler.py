@@ -10,18 +10,12 @@ from datetime import datetime
 
 from modules.process_ulog_data import ProcessUlogData
 
+logging.basicConfig(level=logging.DEBUG, format='%(asctime)s %(levelname)s %(message)s')
+
 # Configure Flask logging
 app = Flask(__name__)
 CORS(app)
 
-# Configure logging - keep ERROR level
-logging.basicConfig(
-    level=logging.ERROR,
-    format='%(asctime)s [%(levelname)s] %(message)s',
-    handlers=[
-        logging.StreamHandler()
-    ]
-)
 
 logger = logging.getLogger(__name__)
 
