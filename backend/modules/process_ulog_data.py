@@ -85,7 +85,7 @@ class ProcessUlogData(threading.Thread):
             base_log_parser_module.ulog_object = ULog(base_log_parser_module.customer_log_file.stream)
             logger.debug("Successfully created ULog object")
         except Exception as e:
-            error_msg = f"Corrupted File: The file {base_log_parser_module.customer_log_file.filename} is invalid or corrupted"
+            error_msg = f"Corrupted File: The file {base_log_parser_module.customer_log_file.filename} corrupted. Unable to intialize Ulog Object"
             base_log_parser_module.ulg_err["Invalid FW"].append({
                 "value": {
                     "Corrupted File": error_msg
@@ -229,20 +229,21 @@ class ProcessUlogData(threading.Thread):
         
         return base_log_parser_module
 
-    # Processing Methods
+# Processing Methods
     def _process_ulg_and_get_result(self):
         try:
+            print(f"\n=== Starting batch processing of {len(self.ulog_files)} files ===\n")
             is_single_file = len(self.ulog_files) == 1
             batch_ulg_err_dict_list = []
 
             for customer_log_file in self.ulog_files:
-                print(f"\nDEBUG: Starting processing for file: {customer_log_file.filename}", flush=True)
+                print(f"\n>>> Processing file: {customer_log_file.filename} <<<\n")
                 
                 try:
                     base_log_parser_module = self._initialize_baseclass_module(customer_log_file)
-                    print("\nDEBUG: Successfully initialized base module", flush=True)
+                    print(f"Successfully initialized base module for {customer_log_file.filename}")
                 except Exception as e:
-                    print(f"\nDEBUG: Failed to initialize base module: {str(e)}", flush=True)
+                    print(f"Failed to initialize base module for {customer_log_file.filename}: {str(e)}")
                     base_log_parser_module = BaseLogParserModule()
                     base_log_parser_module.ulg_err = defaultdict(list)
                     base_log_parser_module.ulog_filename = customer_log_file.filename
@@ -259,7 +260,7 @@ class ProcessUlogData(threading.Thread):
 
                 # Initial validation
                 base_log_parser_module = self._validate_ulg(base_log_parser_module)
-                print("\nDEBUG: After validation, errors:", base_log_parser_module.ulg_err)
+                print(f"Validation complete for {customer_log_file.filename}")
 
                 if base_log_parser_module.ulg_err.get("Invalid FW") or \
                    base_log_parser_module.ulg_err.get("Req ulg topics not present"): 
@@ -406,7 +407,8 @@ class ProcessUlogData(threading.Thread):
                 ("cpu_load", self._check_cpu_load_status),
                 ("logged_messages", self._check_logged_messages_status),
                 ("posvelalt_estimate", self._check_posvelalt_estimate_status),
-                ("ekf_innovations", self._check_ekf_innovations_status)
+                ("ekf_innovations", self._check_ekf_innovations_status), 
+                ("param_diff", self._check_param_diff_status)
             ]
             
             
@@ -562,8 +564,8 @@ class ProcessUlogData(threading.Thread):
         )
         base_log_parser_module = self._check_is_blue_variant(base_log_parser_module)
         base_log_parser_module = self._check_is_pos_data_available(base_log_parser_module)
-        # Update vehicle motion timestamps
         base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module)
+        
         # Get timestamp windows
         base_log_parser_module.hover_ts_window = base_log_parser_module.vehicle_motion_state_instance.get_ts_windows(base_log_parser_module, "hover")
         base_log_parser_module.movement_ts_window = base_log_parser_module.vehicle_motion_state_instance.get_ts_windows(base_log_parser_module, "movement")
@@ -578,8 +580,6 @@ class ProcessUlogData(threading.Thread):
                 "fastforward": base_log_parser_module.fastforward_ts_window
             }
         })
-        
-        self.batch_processing_objects_list.append(base_log_parser_module)
         
         return base_log_parser_module
 

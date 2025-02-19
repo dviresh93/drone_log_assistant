@@ -9,6 +9,7 @@ logger = logging.getLogger(__name__)
 
 class LogUlgParsingResults:
     def __init__(self):
+        self.processed_files = set()  # Track processed files
         self.ui_display_keys = self._get_ui_display_keys()
 
     # Configuration and Setup Methods
@@ -168,6 +169,11 @@ class LogUlgParsingResults:
         return output
 
     def _format_output(self, data_object):
+        # Skip if we've already processed this file
+        if data_object.ulog_filename in self.processed_files:
+            return ""
+            
+        self.processed_files.add(data_object.ulog_filename)
         output = f"Log: {data_object.ulog_filename}\n\n"
         
         # Check for corrupted files first
@@ -197,8 +203,8 @@ class LogUlgParsingResults:
         return output
 
     # File Operations
-    def log_data_to_txt(self, logging_data):
-        """Log processing results to a text file"""
+    def log_data_to_txt(self, batch_processing_objects_list):
+        self.processed_files.clear()  # Clear processed files at start of new batch
         try:
             directory = "logs/ulog_parser_app_report/"
             os.makedirs(directory, exist_ok=True)
@@ -207,7 +213,7 @@ class LogUlgParsingResults:
             file_name = directory + current_datetime + ".txt"
             
             with open(file_name, 'w') as file:
-                for data in logging_data:
+                for data in batch_processing_objects_list:
                     file.write("="*50 + "\n\n")
                     formatted_output = self._format_output(data)
                     file.write(formatted_output)
