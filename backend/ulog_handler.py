@@ -117,9 +117,29 @@ class UlogHandler:
             self.logger.error(f"Error in download_param_diff: {str(e)}")
             return jsonify({'error': f'An error occurred while downloading the file: {str(e)}'}), 500
 
+    def process_uploaded_files(self, request):
+        all_files = []
+        
+        # Get direct file uploads
+        direct_files = request.files.getlist('customerLog')
+        all_files.extend(direct_files)
+        
+        # Handle uploaded directories
+        for file_obj in request.files.getlist('customerLog'):
+            if file_obj.filename.endswith('/'):  # It's a directory
+                directory_path = file_obj.filename
+                # Recursively get all .ulg files from the directory
+                for root, dirs, files in os.walk(directory_path):
+                    for file in files:
+                        if file.endswith('.ulg'):
+                            file_path = os.path.join(root, file)
+                            all_files.append(file_path)
+        
+        return all_files
+
     def main_function(self):
         try:
-            files = request.files.getlist('customerLog')
+            files = self.process_uploaded_files(request)
 
             if len(files) == 1:
                 process_ulog_data = ProcessUlogData(
