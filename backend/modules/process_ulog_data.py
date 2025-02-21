@@ -166,8 +166,6 @@ class ProcessUlogData(threading.Thread):
         if not base_log_parser_module.ulg_err["Invalid FW"]:
             logger.debug("Running topic validation...")
             base_log_parser_module = self._validate_ulg_topics(base_log_parser_module)
-            logger.debug("Running vehicle motion state validation...")
-            base_log_parser_module = self._validate_vehicle_motion_state(base_log_parser_module)
         
         logger.debug(f"=== Validation complete. Final error state: {base_log_parser_module.ulg_err} ===\n")
         return base_log_parser_module
@@ -280,6 +278,7 @@ class ProcessUlogData(threading.Thread):
 
                 # Process valid file
                 base_log_parser_module = self._update_base_parser_module_with_ulg(base_log_parser_module)
+                base_log_parser_module = self._validate_vehicle_motion_state(base_log_parser_module)
                 base_log_parser_module = self._process_ulog_and_get_results(base_log_parser_module)
                 self.batch_processing_objects_list.append(base_log_parser_module)
 
@@ -493,8 +492,9 @@ class ProcessUlogData(threading.Thread):
 
     def _check_param_diff_status(self, base_log_parser_module):
         try:
-            param_diff_instance = ParamDiff(base_log_parser_module)
-            self._update_results("param_diff_instance", param_diff_instance)
+            if len (self.ulog_files) == 1:
+                param_diff_instance = ParamDiff(base_log_parser_module)
+                self._update_results("param_diff_instance", param_diff_instance)
         except Exception as e:
             logger.error(f"Error in parameter diff check: {str(e)}", exc_info=True)
             raise
