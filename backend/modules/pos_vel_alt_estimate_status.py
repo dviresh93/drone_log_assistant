@@ -77,35 +77,40 @@ class PosVelAltEstimateStatus():
         return vel_estimate_err_listdict_x, vel_estimate_err_listdict_y, vel_estimate_err_listdict_z
         
     def _fusedgps_alt_tracking(self, fused_alt_indexes, gps_indexes): 
-        # here we are checking to see if the fused altitude estimate alings with real fps data
-        ref_fused_idx = fused_alt_indexes[0]
-        ref_gps_idx = gps_indexes[0]
-
-        ref_fused_alt = self.vehicle_global_position["alt"][ref_fused_idx]
-        ref_gps_alt = self.vehicle_gps_position["alt"][ref_gps_idx]
-        
         alt_tracking_err_listdict=[]
-        for idx in range(len(fused_alt_indexes)):
-            temp_dict={}
+        if fused_alt_indexes and gps_indexes:  
+            # here we are checking to see if the fused altitude estimate alings with real fps data
+            ref_fused_idx = fused_alt_indexes[0]
+            ref_gps_idx = gps_indexes[0]
 
-            fused_alt_idx = fused_alt_indexes[idx]
-            gps_alt_idx = gps_indexes[idx]
+            ref_fused_alt = self.vehicle_global_position["alt"][ref_fused_idx]
+            ref_gps_alt = self.vehicle_gps_position["alt"][ref_gps_idx]
+            print("*****************************************")
+            print(len(fused_alt_indexes), len(gps_indexes))
+            print("*****************************************")
 
-            fused_alt = abs(self.vehicle_global_position["alt"][fused_alt_idx] - ref_fused_alt)
-            gps_alt = abs((self.vehicle_gps_position["alt"][gps_alt_idx] - ref_gps_alt)/1000)
+            for idx in range(len(fused_alt_indexes)):
+                temp_dict={}
 
-            alt_tracking_err = abs(fused_alt - gps_alt)
-            if alt_tracking_err > self.ulog_config.get_threshold("fusedgps_tracking_err"): 
-                temp_dict[self.vehicle_global_position["timestamp"][fused_alt_idx]]=alt_tracking_err
-                alt_tracking_err_listdict.append(temp_dict)
+                fused_alt_idx = fused_alt_indexes[idx]
+                gps_alt_idx = gps_indexes[idx]
+
+                fused_alt = abs(self.vehicle_global_position["alt"][fused_alt_idx] - ref_fused_alt)
+                gps_alt = abs((self.vehicle_gps_position["alt"][gps_alt_idx] - ref_gps_alt)/1000)
+
+                alt_tracking_err = abs(fused_alt - gps_alt)
+                if alt_tracking_err > self.ulog_config.get_threshold("fusedgps_tracking_err"): 
+                    temp_dict[self.vehicle_global_position["timestamp"][fused_alt_idx]]=alt_tracking_err
+                    alt_tracking_err_listdict.append(temp_dict)
 
         return alt_tracking_err_listdict
     
     def _vehicle_angle_tracking(self, vehicle_attitude_indexes, vehicle_attitude_sp_indexes): 
+        roll_tracking_err_listdict=[]
+        pitch_tracking_err_listdict=[]
+        yaw_tracking_err_listdict=[]
+
         for idx in range(len(vehicle_attitude_indexes)): 
-            roll_tracking_err_listdict=[]
-            pitch_tracking_err_listdict=[]
-            yaw_tracking_err_listdict=[]
 
             vehicle_attitude_idx =  vehicle_attitude_indexes[idx]
             vehicle_attitude_sp_idx = vehicle_attitude_sp_indexes[idx]
@@ -190,12 +195,14 @@ class PosVelAltEstimateStatus():
 
     def _get_fused_gps_indexes(self, timestamps): 
         temp_ts_arr=[]
-        global_position_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_global_position["timestamp"], timestamps)
+        # gps_position has higher number of datapoints, that fused global position
+        gps_position_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_gps_position["timestamp"], timestamps)
     
-        for index in global_position_indexes: 
-            temp_ts_arr.append(self.vehicle_global_position["timestamp"][index]/1000000)
-        gps_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_gps_position["timestamp"], temp_ts_arr)
-        return global_position_indexes, gps_indexes
+        for index in gps_position_indexes: 
+            temp_ts_arr.append(self.vehicle_gps_position["timestamp"][index]/1000000)
+        global_position_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.vehicle_global_position["timestamp"], temp_ts_arr)
+        
+        return global_position_indexes, gps_position_indexes
 
     # @TODO: need to implement: Roll/pitch/yaw rates tracking, no more than ~20% overshoot.
     # def _rpy_rate_tracking(self,vehicle_attitude_indexes, vehicle_attitude_sp_indexes):
@@ -271,7 +278,12 @@ class PosVelAltEstimateStatus():
         # get timestamp index
         local_position_indexes, local_position_setpoint_indexes = self._get_local_position_setpoint_indexes(timestamps) 
         global_position_indexes, gps_indexes = self._get_fused_gps_indexes(timestamps)
-        vehicle_attitude_indexes, vehicle_attitude_sp_indexes = self._get_vehicle_attitude_indexes(timestamps)
+
+        # here we need to get vehicle_attitude_indexes closest to fused_gps_indexes since we will comparing those 2
+        # to validate altitude tracking
+
+        global_pos_ts = [self.vehicle_global_position["timestamp"][idx]/1000000 for idx in global_position_indexes]
+        vehicle_attitude_indexes, vehicle_attitude_sp_indexes = self._get_vehicle_attitude_indexes(global_pos_ts)
         
         # process data
         pos_estimate_err_listdict_x, pos_estimate_err_listdict_y, pos_estimate_err_listdict_z = self._check_pos_estimate_tracking_err(local_position_indexes, local_position_setpoint_indexes)
@@ -324,15 +336,9 @@ class PosVelAltEstimateStatus():
         return posvelalt_estimate_status_dict
 
     def process_data(self): 
-        # try:
         # Initialize empty dictionaries
         posvelalt_estimate_status_dict={}
-        # posvelalt_estimate_status_dict = {
-        #     "status": False,
-        #     "value_status": {},
-        #     "value": {"message": "No data available"}
-        # }
-
+        
         # Check if we should skip processing
         if len(self.hover_ts) == 0 or (self.ulog_config.drone_type == "astro" and self.is_blue):
             # return posvelalt_estimate_status_dict
@@ -348,12 +354,6 @@ class PosVelAltEstimateStatus():
             "vehicle_attitude",
             "vehicle_attitude_setpoint"
         ]
-
-        # # Check if all required topics exist
-        # for topic in required_topics:
-        #     if topic not in self.base_module_class.ulog_dict or self.base_module_class.ulog_dict[topic] is None:
-        #         posvelalt_estimate_status_dict["value"]["message"] = f"Missing required topic: {topic}"
-        #         return posvelalt_estimate_status_dict
 
         # Only process if we have enough flight data
         if len(self.vehicle_not_landed_indexes) > 10:
@@ -374,12 +374,3 @@ class PosVelAltEstimateStatus():
         
         if posvelalt_estimate_status_dict: 
             return posvelalt_estimate_status_dict
-        # except Exception as e:
-        #     return {
-        #         "status": False,
-        #         "value_status": {},
-        #         "value": {
-        #             "message": f"Error processing position/velocity/altitude data: {str(posvelalt_estimate_status_dict)}"
-        #         }
-        #     }
-            
