@@ -18,7 +18,7 @@ class BaseLogParserModule:
         self.fastforward_ts_window = []
         self.vehicle_not_landed_indexes = []
         self.process_log_review_result = None 
-        self.vehicle_motion_state_instance = None
+        self.vehicle_motion_state_instance = GetVehicleMotionStateTS()
         self.log_output=[]
         self.ulg_err = {}
         self.logging_data = []
