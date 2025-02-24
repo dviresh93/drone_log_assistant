@@ -4,12 +4,18 @@ log_gps_satellites_used : Satellite count
 log_gps_eph: GPS Horizontal accuracy
 log_gps_jamming_indicator: GPS jamming
 log_gps_fix: GPS Fix Err
-# battery
+# battery - for astro
 log_battery_voltage_v: Batteries voltages present
 log_battery_current_a: Batteries current present
 log_battery_remaining: Batteries SOC present
-log_battery_current_hover: Batteries current check at hover
-log_battery_5V: Battery 5V check 
+log_battery_current_hover: Batteries current check at hover 
+# battery - for alta
+log_combined_voltage: Batteries voltages present
+log_combined_current: Batteries current present
+log_combined_soc: Batteries SOC present
+log_combined_current_at_hover: Batteries current check at hover
+# common for both : alta and astro
+log_battery_5V: Battery 5V check
 # fw
 log_fw_version: Firmware Version
 log_drone_type: Drone Type
@@ -29,6 +35,11 @@ log_magnetometer_norm: Magnetometer Norm check
 log_actuator_thrust_hover: Actuator Thrust 0.5 at hover
 log_actuator_yaw_outputs_mean_at_hover: Actuator controls mean of yaw at hover
 log_actuator_aux_main_start_value:  Aux main starting value
+
+log_esc0_failure: ESC 1 (front-right)  
+log_esc1_failure: ESC 2 (back-right)
+log_esc2_failure: ESC 3 (back-left)
+log_esc3_failure: ESC 4 (front-left) 
 
 log_pos_estimate_err_x: Position setpoint tracking on X  
 log_pos_estimate_err_y: Position setpoint tracking on Y

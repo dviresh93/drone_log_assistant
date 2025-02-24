@@ -3,28 +3,28 @@ import os
 import datetime
 import numpy as np
 import yaml
-class LogUlgParsingResults: 
-    def __init__(self, base_module_class):
-        self.log_output = base_module_class.log_output
-        self.drone_type = base_module_class.ulog_config.drone_type
-        self.fw_version = base_module_class.ulog_config.fw_version
-        self.is_blue = base_module_class.is_blue
-        self.ui_display_keys = self._get_ui_display_keys()
-        self.processing_mode = base_module_class.processing_mode
-        self.hover_ts_window = base_module_class.hover_ts_window 
-        self.movement_ts_window = base_module_class.movement_ts_window 
-        self.fastforward_ts_window = base_module_class.fastforward_ts_window 
-        
-    def _docker_log(self, message, level="INFO"):
-        timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        sys.stderr.write(f"{timestamp} {level} {message}\n")
-        sys.stderr.flush()
+import logging
 
+logger = logging.getLogger(__name__)
+
+class LogUlgParsingResults:
+    def __init__(self):
+        self.processed_files = set()  # Track processed files
+        self.ui_display_keys = self._get_ui_display_keys()
+
+    # Configuration and Setup Methods
     def _get_ui_display_keys(self):
         file_location = f"config/ulg_app_thr/app_log_keymap.yaml"
         with open(file_location, 'r') as file:
             return yaml.safe_load(file)
 
+    def reset_log_data(self):
+        """Reset all data structures between processing different logs"""
+        self.hover_ts_window = []
+        self.movement_ts_window = []
+        self.fastforward_ts_window = []
+
+    # Data Type Conversion and Formatting Methods
     def _convert_np_value(self, value):
         """Convert numpy values to native Python types"""
         if isinstance(value, (np.integer, np.floating)):
@@ -55,188 +55,172 @@ class LogUlgParsingResults:
                     value = self._format_value(v)
                     processed_list.append((key, value))
             else:
-                processed_list.append(self.format_value(item))
+                processed_list.append(self._format_value(item))
         return processed_list
 
-    def create_table_header(self, width1=12, width2=10):
-        """Create a table header with given column widths"""
-        header = f"{'Time(s)'.ljust(width1)} | {'Value'.ljust(width2)}\n"
-        separator = f"{'-' * width1} | {'-' * width2}\n"
-        return header + separator
-    
-    def _update_log_motion_ts_window(self, output): 
-        # Format hover timestamps
-        output += "Hover timestamps:\n"
-        for start, end in self.hover_ts_window:
-            output += f"{start:.2f}\t{end:.2f}\n"
-        output += "\n"
-
-        # Format motion timestamps
-        output += "Motion timestamps:\n"
-        for start, end in self.movement_ts_window:
-            output += f"{start:.2f}\t{end:.2f}\n"
-        output += "\n"
-
-        # Format fastforward timestamps
-        output += "Fastforward timestamps:\n"
-        for start, end in self.fastforward_ts_window:
-            output += f"{start:.2f}\t{end:.2f}\n"
-        output += "\n"
-
-        return output
-    
-    def _format_output_single(self, ulg_result_dict):
-        """Format the data structure for output"""
-        output = ""
-        
-        if self.is_blue: 
-            output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Blue | FW: {self.fw_version}\n\n"
-        else:
-            output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Black | FW: {self.fw_version}\n\n"
-        
-        ulg_result = ulg_result_dict['result'][0]
-        
-        if "error" in ulg_result_dict.keys():
-            
-            for key, value in ulg_result_dict["error"][0]["value"].items(): 
-                output += f"-> {value}\n"
+    # Output Formatting Methods
+    def _update_log_motion_ts_window(self, data_object, output):
+        # Format hover timestamps only if they exist
+        if data_object.hover_ts_window:
+            output += "Hover timestamps:\n"
+            for start, end in data_object.hover_ts_window:
+                output += f"{start:.2f}\t{end:.2f}\n"
             output += "\n"
 
-        output = self._update_log_motion_ts_window(output)
+        # Format motion timestamps only if they exist
+        if data_object.movement_ts_window:
+            output += "Motion timestamps:\n"
+            for start, end in data_object.movement_ts_window:
+                output += f"{start:.2f}\t{end:.2f}\n"
+            output += "\n"
 
-        for key, value in ulg_result.items():
-            output += f"{str(self.ui_display_keys.get(key))}:\n"
-            if isinstance(value, list):
-                if not value:
-                    output += "  PASS\n"  # Changed from "No faults recorded"
-                else:
-                    processed_data = self._process_list(value)
-                    if len(processed_data) == 1 and isinstance(processed_data[0], tuple):
-                        # Special case for single timestamp-value pair
-                        timestamp, val = processed_data[0]
-                        if timestamp == 99999999:
-                            output += f"  Value: {val}\n"
+        # Format fastforward timestamps only if they exist
+        if data_object.fastforward_ts_window:
+            output += "Fastforward timestamps:\n"
+            for start, end in data_object.fastforward_ts_window:
+                output += f"{start:.2f}\t{end:.2f}\n"
+            output += "\n"
+
+        return output
+
+    def _update_log_error_messages(self, data_object, output):
+        """Format error messages for log output"""
+        try:
+            err_dict = data_object.ulg_err
+            
+            for error_type, errors in err_dict.items():
+                if errors:  # Only process non-empty error lists
+                    output += f"\n=== {error_type} ===\n"
+                    for error in errors:
+                        if isinstance(error, dict):
+                            if 'value' in error:
+                                for key, msg in error['value'].items():
+                                    output += f"- {key}: {msg}\n"
+                            else:
+                                for key, value in error.items():
+                                    if isinstance(value, dict):
+                                        for k, v in value.items():
+                                            output += f"- {k}: {v}\n"
+                                    else:
+                                        output += f"- {key}: {value}\n"
+                    output += "\n"
+            
+            return output
+            
+        except Exception as e:
+            logger.error(f"Error in _update_log_error_messages: {str(e)}", exc_info=True)
+            raise
+
+    def _format_results_from_modules(self, data_object, output):
+        for result in data_object.log_output:
+            for key, values in result.items():
+                if isinstance(values, list) and values:
+                    output += f"{str(self.ui_display_keys.get(key, key))}:\n"
+                    
+                    # Special handling for ESC failures
+                    if key.startswith('log_esc') and key.endswith('_failure'):
+                        unique_failures = set()
+                        for item in values:
+                            if isinstance(item, dict):
+                                for _, value in item.items():
+                                    unique_failures.add(value)
+                        if unique_failures:
+                            output += f"  Unique failure codes: {', '.join(map(str, sorted(unique_failures)))}\n\n"
                         else:
-                            output += "  " + self.create_table_header()
-                            output += f"  {str(timestamp).ljust(12)} | {str(val).ljust(10)}\n"
+                            output += "  No failures detected\n\n"
+                        continue
+
+                    # Regular processing for other values
+                    timestamp_value_pairs = []
+                    for item in values:
+                        if isinstance(item, dict):
+                            for timestamp, value in item.items():
+                                try:
+                                    ts = float(str(timestamp).split('(')[1].split(')')[0]) / 1000000
+                                    val = float(str(value).split('(')[1].split(')')[0])
+                                    timestamp_value_pairs.append((ts, val))
+                                except (IndexError, ValueError):
+                                    try:
+                                        ts = float(str(timestamp)) / 1000000
+                                        val = float(value)
+                                        timestamp_value_pairs.append((ts, val))
+                                    except ValueError:
+                                        continue
+
+                    if timestamp_value_pairs:
+                        max_val = max(timestamp_value_pairs, key=lambda x: x[1])
+                        max_count = sum(1 for x in timestamp_value_pairs if x[1] == max_val[1])
+                        min_val = min(timestamp_value_pairs, key=lambda x: x[1])
+                        min_count = sum(1 for x in timestamp_value_pairs if x[1] == min_val[1])
+                        mean_val = sum(v for _, v in timestamp_value_pairs) / len(timestamp_value_pairs)
+                        
+                        output += f"  Max: {max_val[1]:.2f} at {max_val[0]:.2f}s (count: {max_count})\n"
+                        output += f"  Min: {min_val[1]:.2f} at {min_val[0]:.2f}s (count: {min_count})\n"
+                        output += f"  Mean: {mean_val:.2f}\n"
+                        output += "\n"
                     else:
-                        # Multiple timestamp-value pairs
-                        if any(isinstance(item, tuple) for item in processed_data):
-                            output += "  " + self.create_table_header()
-                            for item in processed_data:
-                                if isinstance(item, tuple):
-                                    timestamp, val = item
-                                    output += f"  {str(timestamp).ljust(12)} | {str(val).ljust(10)}\n"
-                                else:
-                                    output += f"  {item}\n"
-                output += "\n"  # Add extra line between parameters
-            else:
-                output += f"  {value}\n\n"
+                        processed_data = self._process_list(values)
+                        if len(processed_data) == 1:
+                            if isinstance(processed_data[0], tuple):
+                                _, val = processed_data[0]
+                                output += f"  Value: {val}\n\n"
+                            else:
+                                output += f"  Value: {processed_data[0]}\n\n"
+        return output
+
+    def _format_output(self, data_object):
+        # Skip if we've already processed this file
+        if data_object.ulog_filename in self.processed_files:
+            return ""
+            
+        self.processed_files.add(data_object.ulog_filename)
+        output = f"Log: {data_object.ulog_filename}\n\n"
+        
+        # Check for corrupted files first
+        if data_object.ulg_err.get("Invalid FW"):
+            for error in data_object.ulg_err["Invalid FW"]:
+                if isinstance(error, dict) and 'value' in error:
+                    if 'Corrupted File' in error['value']:
+                        output += f"=== Invalid FW ===\n"
+                        output += f"- {error['value']['Corrupted File']}\n\n"
+                        return output  # Return immediately for corrupted files
+        
+        # Process other errors
+        output = self._update_log_error_messages(data_object, output)
+        
+        # Only continue with rest of formatting if file is valid
+        if not data_object.ulg_err.get("Invalid FW"):
+            if hasattr(data_object, 'ulog_config') and data_object.ulog_config:
+                if data_object.is_blue:
+                    output += f"Drone Type: {data_object.ulog_config.drone_type} Blue | FW: {data_object.ulog_config.fw_version}\n\n"
+                else:
+                    output += f"Drone Type: {data_object.ulog_config.drone_type} Black | FW: {data_object.ulog_config.fw_version}\n\n"
+            
+            # Add rest of the data only for valid files
+            output = self._update_log_motion_ts_window(data_object, output)
+            output = self._format_results_from_modules(data_object, output)
         
         return output
 
-
-    def _format_output_batchdata(self, ulg_result_dict):
-        """Format a single ULG result dictionary with statistics for each key"""
-        output = ""
-        invalid_data_in_ulg = False
-
-        if "error" in ulg_result_dict.keys() and ulg_result_dict["error"] :   
-            for key, value in ulg_result_dict["error"]["value"].items(): 
-                if key == "Invalid FW" or key == "No vehicle pos data":
-                    output += f"-> {value}\n"
-                output += "\n"
-                invalid_data_in_ulg = True
-                break 
-
-        if not invalid_data_in_ulg: 
-            # Add log file name
-            if self.is_blue: 
-                output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Blue | FW: {self.fw_version}\n\n"
-            else:
-                output += f"Log: {ulg_result_dict['filename']} | Drone Type: {self.drone_type} Black | FW: {self.fw_version}\n\n"        
+    # File Operations
+    def log_data_to_txt(self, batch_processing_objects_list):
+        self.processed_files.clear()  # Clear processed files at start of new batch
+        try:
+            directory = "logs/ulog_parser_app_report/"
+            os.makedirs(directory, exist_ok=True)
             
-            # Process results
-            ulg_result = ulg_result_dict['result']
-
-            output = self._update_log_motion_ts_window(output)
-            for data in ulg_result:
-                if isinstance(data, dict):
-                    for key, values in data.items():
-                        if len(values) > 0:  # Only process non-empty lists
-                            output += f"{str(self.ui_display_keys.get(key, key))}:\n"
-                            
-                            # Create a list of (timestamp, value) pairs
-                            timestamp_value_pairs = []
-                            for item in values:
-                                if isinstance(item, dict):
-                                    for timestamp, value in item.items():
-                                        try:
-                                            # Convert timestamp to seconds
-                                            ts = float(str(timestamp).split('(')[1].split(')')[0]) / 1000000
-                                            val = float(str(value).split('(')[1].split(')')[0])
-                                            timestamp_value_pairs.append((ts, val))
-                                        except (IndexError, ValueError):
-                                            try:
-                                                ts = float(str(timestamp)) / 1000000
-                                                val = float(value)
-                                                timestamp_value_pairs.append((ts, val))
-                                            except ValueError:
-                                                continue
-                            
-                            if timestamp_value_pairs:
-                                # Find max value and its timestamp
-                                max_val = max(timestamp_value_pairs, key=lambda x: x[1])
-                                max_count = sum(1 for x in timestamp_value_pairs if x[1] == max_val[1])
-                                
-                                # Find min value and its timestamp
-                                min_val = min(timestamp_value_pairs, key=lambda x: x[1])
-                                min_count = sum(1 for x in timestamp_value_pairs if x[1] == min_val[1])
-                                
-                                # Calculate mean
-                                mean_val = sum(v for _, v in timestamp_value_pairs) / len(timestamp_value_pairs)
-                                
-                                # Format output
-                                output += f"  Max: {max_val[1]:.2f} at {max_val[0]:.2f}s (count: {max_count})\n"
-                                output += f"  Min: {min_val[1]:.2f} at {min_val[0]:.2f}s (count: {min_count})\n"
-                                output += f"  Mean: {mean_val:.2f}\n"
-                                output += "\n"
-        
-        return output
-    
-    def _log_results_from_single_ulg(self, ulg_result_dict): 
-        directory = "logs/ulog_parser_app_report/"
-        if not os.path.exists(directory):
-            os.makedirs(directory)
-        
-        current_datetime = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-        file_name = directory + self.drone_type + "_" + current_datetime + ".txt"
-
-        with open(file_name, 'a') as file:
-            file.write("="*50 + "\n\n")    
-            formatted_output = self._format_output_single(ulg_result_dict)
-            file.write(formatted_output)
-            file.write("="*50 + "\n")
-
-    def _log_results_from_batch_ulg(self, batch_ulg_results):
-        directory = "logs/ulog_parser_app_report/"
-        if not os.path.exists(directory):
-            os.makedirs(directory)
-        
-        current_datetime = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-        file_name = directory + self.drone_type + "_" + self.processing_mode + "_" + current_datetime + ".txt"
-
-        with open(file_name, 'a') as file:
-            file.write("="*50 + "\n\n")
-            # format output to display in txt file
-            for ulg_result_dict in batch_ulg_results:
-                formatted_output = self._format_output_batchdata(ulg_result_dict)  # Pass individual dict
-                file.write(formatted_output)
-            file.write("="*50 + "\n\n")
-
-    def log_data_to_txt(self, ulg_err_dict=None, batch_ulg_results=None):
-        if self.processing_mode == "single": 
-            self._log_results_from_single_ulg(ulg_err_dict)
-        elif self.processing_mode == "batch":
-                self._log_results_from_batch_ulg(batch_ulg_results)
+            current_datetime = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+            file_name = directory + current_datetime + ".txt"
             
+            with open(file_name, 'w') as file:
+                for data in batch_processing_objects_list:
+                    file.write("="*50 + "\n\n")
+                    formatted_output = self._format_output(data)
+                    file.write(formatted_output)
+                    file.write("="*50 + "\n\n")
+                    
+            return file_name
+            
+        except Exception as e:
+            logger.error(f"Error writing to log file: {str(e)}", exc_info=True)
+            raise

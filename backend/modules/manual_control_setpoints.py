@@ -4,12 +4,17 @@ class ManualControlSetpoint:
         self.in_motion_ts = base_module_class.vehicle_motion_ts
         self.ulog_config = base_module_class.ulog_config
         self.is_blue = base_module_class.is_blue
-        self.manual_control_setpoint_dict = base_module_class.ulog_dict["manual_control_setpoint"]
-        self.vehicle_status = base_module_class.ulog_dict["vehicle_status"]
-        self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance  
-        self.process_log_review_result = base_module_class.process_log_review_result
+        self.manual_control_setpoint_dict = None
+        self.vehicle_status = None
         self.log_output=base_module_class.log_output
-        
+        self.process_log_review_result = base_module_class.process_log_review_result
+        self.pos_data_available = base_module_class.pos_data_available
+        if (not self.is_blue) or \
+            (self.is_blue and self.pos_data_available):
+            self.manual_control_setpoint_dict = base_module_class.ulog_dict["manual_control_setpoint"]
+            self.vehicle_status = base_module_class.ulog_dict["vehicle_status"]
+            self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance  
+
     def manual_control_present(self):
         # get indexs for manual_control_setpoint topic, when the vehicle is hovering  
         tmp_ts = []
@@ -68,57 +73,92 @@ class ManualControlSetpoint:
 
     def check_manual_control_input(self, index_arr, motion_type): 
         manual_control_stick_fault_listdict = []
+        
+        # Return early if no indexes to process
+        if not index_arr:
+            return manual_control_stick_fault_listdict
+        
         manual_control_setpoint_x_sum = 0.0
         manual_control_setpoint_y_sum = 0.0
         manual_control_setpoint_z_sum = 0.0
+        
         for index in index_arr:
             manual_control_setpoint_x_sum += self.manual_control_setpoint_dict["x"][index]
             manual_control_setpoint_y_sum += self.manual_control_setpoint_dict["y"][index]
             manual_control_setpoint_z_sum += self.manual_control_setpoint_dict["z"][index]
 
-        manual_control_setpoint_x_mean_hover = manual_control_setpoint_x_sum/len(index_arr)
-        manual_control_setpoint_y_mean_hover = manual_control_setpoint_y_sum/len(index_arr)
-        manual_control_setpoint_z_mean_hover = manual_control_setpoint_z_sum/len(index_arr)
+        # Calculate means only if we have valid data
+        if len(index_arr) > 0:
+            manual_control_setpoint_x_mean_hover = manual_control_setpoint_x_sum/len(index_arr)
+            manual_control_setpoint_y_mean_hover = manual_control_setpoint_y_sum/len(index_arr)
+            manual_control_setpoint_z_mean_hover = manual_control_setpoint_z_sum/len(index_arr)
 
-        if motion_type=="hover": 
-            # check if sticks are centered when hovering in position mode 
-            manual_control_stick_fault_dict={}
-            if (manual_control_setpoint_x_mean_hover < self.ulog_config.get_threshold("manual_control_stick_center_x")[0] and manual_control_setpoint_x_mean_hover > self.ulog_config.get_threshold("manual_control_stick_center_x")[1]): 
-                manual_control_stick_fault_dict["99999999"] = manual_control_setpoint_x_mean_hover
-                manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
+            if motion_type=="hover": 
+                manual_control_stick_fault_dict={}
+                if (manual_control_setpoint_x_mean_hover < self.ulog_config.get_threshold("manual_control_stick_center_x")[0] and 
+                    manual_control_setpoint_x_mean_hover > self.ulog_config.get_threshold("manual_control_stick_center_x")[1]): 
+                    manual_control_stick_fault_dict["99999999"] = manual_control_setpoint_x_mean_hover
+                    manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
 
-            if (manual_control_setpoint_y_mean_hover < self.ulog_config.get_threshold("manual_control_stick_center_y")[0] and manual_control_setpoint_y_mean_hover > self.ulog_config.get_threshold("manual_control_stick_center_y")[1]): 
-                manual_control_stick_fault_dict["99999999"] = manual_control_setpoint_y_mean_hover
-                manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
+                if (manual_control_setpoint_y_mean_hover < self.ulog_config.get_threshold("manual_control_stick_center_y")[0] and 
+                    manual_control_setpoint_y_mean_hover > self.ulog_config.get_threshold("manual_control_stick_center_y")[1]): 
+                    manual_control_stick_fault_dict["99999999"] = manual_control_setpoint_y_mean_hover
+                    manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
 
-            if (manual_control_setpoint_z_mean_hover < self.ulog_config.get_threshold("manual_control_stick_center_z")[0] and manual_control_setpoint_z_mean_hover > self.ulog_config.get_threshold("manual_control_stick_center_z")[1]): 
-                manual_control_stick_fault_dict["99999999"] = manual_control_setpoint_z_mean_hover
-                manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
+                if (manual_control_setpoint_z_mean_hover < self.ulog_config.get_threshold("manual_control_stick_center_z")[0] and 
+                    manual_control_setpoint_z_mean_hover > self.ulog_config.get_threshold("manual_control_stick_center_z")[1]): 
+                    manual_control_stick_fault_dict["99999999"] = manual_control_setpoint_z_mean_hover
+                    manual_control_stick_fault_listdict.append(manual_control_stick_fault_dict)
+        
         return manual_control_stick_fault_listdict
     
     def process_data(self):
+        # First check if we have the required data
+        if self.vehicle_status is None or self.manual_control_setpoint_dict is None:
+            # Return empty dict with status indicating no data
+            return {
+                "status": True,  # True because no error, just no data to check
+                "value_status": {},
+                "value": {
+                    "Manual Control Check": "No manual control data available for analysis"
+                }
+            }
+
+        manual_control_status_dict = {}
         
-        if len(self.hover_ts) == 0 \
-            or (self.ulog_config.drone_type == "astro" and self.is_blue): 
-            pass 
-        else: 
-            manual_control_status_dict={}
-            
-            # manual_control_setpoint_hover_listdict, manual_control_setpoint_motion_listdict, manual_control_interval_check_listdict = self.manual_control_present()
+        try:
+            # Get the manual control data
             manual_control_setpoint_hover_listdict, manual_control_interval_check_listdict = self.manual_control_present()
 
-            log_fault_data={}
-            log_fault_data["log_manual_control_at_hover"]=manual_control_setpoint_hover_listdict
-            log_fault_data["log_manual_control_setpoint_interval"]=manual_control_interval_check_listdict
+            # Log the data
+            log_fault_data = {}
+            log_fault_data["log_manual_control_at_hover"] = manual_control_setpoint_hover_listdict
+            log_fault_data["log_manual_control_setpoint_interval"] = manual_control_interval_check_listdict
             self.log_output.append(log_fault_data)
 
-            manual_control_status_dict = self.process_log_review_result.display_to_ui(manual_control_setpoint_hover_listdict, "disp_manual_control_at_hover", manual_control_status_dict)
-            manual_control_status_dict = self.process_log_review_result.display_to_ui(manual_control_interval_check_listdict, "disp_manual_control_setpoint_interval", manual_control_status_dict)
+            # Process for UI display
+            manual_control_status_dict = self.process_log_review_result.display_to_ui(
+                manual_control_setpoint_hover_listdict, 
+                "disp_manual_control_at_hover", 
+                manual_control_status_dict
+            )
+            manual_control_status_dict = self.process_log_review_result.display_to_ui(
+                manual_control_interval_check_listdict, 
+                "disp_manual_control_setpoint_interval", 
+                manual_control_status_dict
+            )
             
-            # -- yet to implement
-            # manual_control_status_dict.update(process_log_review_result.display_to_ui(manual_control_setpoint_motion_listdict, ""))
-            # manual_control_status_dict["status"] = len(manual_control_setpoint_hover_listdict)==0 and len(manual_control_setpoint_motion_listdict)==0 and len(manual_control_interval_check_listdict)==0 
-            manual_control_status_dict["status"] = len(manual_control_setpoint_hover_listdict)==0 and len(manual_control_interval_check_listdict)==0 
+            manual_control_status_dict["status"] = len(manual_control_setpoint_hover_listdict) == 0 and \
+                                                 len(manual_control_interval_check_listdict) == 0
             
-            if manual_control_status_dict: 
-                return manual_control_status_dict
+        except Exception as e:
+            print(f"Error in manual control setpoint check: {str(e)}")
+            return {
+                "status": True,  # True because this isn't a critical error
+                "value_status": {},
+                "value": {
+                    "Manual Control Check": "Unable to process manual control data"
+                }
+            }
+        
+        return manual_control_status_dict

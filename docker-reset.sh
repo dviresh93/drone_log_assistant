@@ -51,6 +51,44 @@ kill_port_process() {
     fi
 }
 
+# Function to clean up Docker disk space
+docker_cleanup() {
+    print_status "Starting Docker cleanup process..."
+    
+    # Get initial disk usage
+    initial_space=$(docker system df -v)
+    
+    # Remove unused images
+    print_status "Removing unused Docker images..."
+    docker image prune -af
+    check_status "Successfully removed unused images" "Failed to remove unused images"
+    
+    # Clean build cache
+    print_status "Cleaning Docker build cache..."
+    docker builder prune -f
+    check_status "Successfully cleaned build cache" "Failed to clean build cache"
+    
+    # Remove unused volumes
+    print_status "Removing unused volumes..."
+    docker volume prune -f
+    check_status "Successfully removed unused volumes" "Failed to remove volumes"
+    
+    # Clean entire system (containers, networks, images not in use)
+    print_status "Performing system-wide Docker cleanup..."
+    docker system prune -af
+    check_status "Successfully performed system-wide cleanup" "Failed to perform system-wide cleanup"
+    
+    # Get final disk usage
+    final_space=$(docker system df -v)
+    
+    print_status "Docker cleanup completed!"
+    print_status "Disk space summary:"
+    echo -e "${YELLOW}Before cleanup:${NC}"
+    echo "$initial_space"
+    echo -e "${GREEN}After cleanup:${NC}"
+    echo "$final_space"
+}
+
 # Main reset function
 docker_reset() {
     print_status "Starting Docker reset process..."
@@ -63,10 +101,6 @@ docker_reset() {
     print_status "Removing all containers..."
     docker rm $(docker ps -aq) 2>/dev/null || true
     
-    # Remove all images (optional - commented out by default)
-    # print_status "Removing all images..."
-    # docker rmi $(docker images -q) 2>/dev/null || true
-    
     # Remove all volumes
     print_status "Removing all volumes..."
     docker volume rm $(docker volume ls -q) 2>/dev/null || true
@@ -74,6 +108,9 @@ docker_reset() {
     # Remove all networks
     print_status "Removing all networks..."
     docker network prune -f 2>/dev/null || true
+    
+    # Execute the cleanup function
+    docker_cleanup
     
     # Kill processes on common Docker ports
     kill_port_process 3000

@@ -6,6 +6,25 @@ import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
 
 // Helper functions
 
+const formatInterval = (interval) => {
+  if (!Array.isArray(interval)) return 'Invalid interval';
+  const [start, end] = interval;
+  return `${start.toFixed(2)}s → ${end.toFixed(2)}s`;
+};
+
+const formatIntervalList = (intervals) => {
+  if (!Array.isArray(intervals) || intervals.length === 0) return 'No data';
+  return intervals.map((interval, index) => (
+    <div key={index} className="timestamp-interval">
+      <span className="interval-number">{index + 1}.</span>
+      <span className="interval-time">{formatInterval(interval)}</span>
+      <span className="interval-duration">
+        ({(interval[1] - interval[0]).toFixed(2)}s)
+      </span>
+    </div>
+  ));
+};
+
 function App() {
   const [results, setResults] = useState([]);
   const [selectedContentKey, setSelectedContentKey] = useState(null);
@@ -54,11 +73,25 @@ function App() {
       if (!response.ok) throw new Error('Network response was not ok.');
   
       const data = await response.json();
-      setResults(data);
+      if (isBatchMode) {
+        const batchResults = [{
+          key: 'Batch processing Complete!',
+          value: {
+            status: true,
+            value: {
+              'Batch processing complete': 'Please download the results'
+            }
+          }
+        }];
+        setResults(batchResults);
+      } else {
+        setResults(data);
+      }
       setIsFileUploaded(true);
       setSelectedContentKey(null);
     } catch (error) {
       console.error('Error uploading files:', error);
+      alert('Error processing files. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -292,8 +325,6 @@ function App() {
             <div className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
               <button className="toggle-button" onClick={toggleSidebar}>
                 <span className="hamburger-icon"></span>
-                <span className="hamburger-icon"></span>
-                <span className="hamburger-icon"></span>
               </button>
               <div className="sidebar-content">
                 <h3 className="sidebar-title">Checks</h3>
@@ -313,10 +344,18 @@ function App() {
             </div>
             
             <div className="content">
-              {selectedContentKey && (
-                <KeyValueTable 
-                  data={filteredResults.find(item => item.key === selectedContentKey).value} 
-                />
+              {isBatchMode ? (
+                results.length > 0 && (
+                  <KeyValueTable 
+                    data={results[0].value}
+                  />
+                )
+              ) : (
+                selectedContentKey && (
+                  <KeyValueTable 
+                    data={filteredResults.find(item => item.key === selectedContentKey).value} 
+                  />
+                )
               )}
             </div>
           </>
@@ -324,7 +363,7 @@ function App() {
       )}
     </div>
 
-    {isFileUploaded && (
+    {isFileUploaded && !isBatchMode && (
       <TimestampSidebar 
         timestamps={timestamps}
         isOpen={isRightSidebarOpen}

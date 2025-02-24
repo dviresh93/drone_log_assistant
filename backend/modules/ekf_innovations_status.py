@@ -8,12 +8,17 @@ class EKFInnovationsStatus:
         self.log_output=base_module_class.log_output
         self.hover_ts = base_module_class.hover_ts
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
-
-        if self.ulog_config.drone_type=="altax": 
-            self.ekf2_innovations = base_module_class.ulog_dict["ekf2_innovations"]
-        if self.ulog_config.drone_type=="astro": 
-            self.estimator_innovations = base_module_class.ulog_dict["estimator_innovations"]
-            self.estimator_innovation_variances = base_module_class.ulog_dict["estimator_innovation_variances"]
+        self.pos_data_available = base_module_class.pos_data_available
+        self.ekf2_innovations = None
+        self.estimator_innovations = None
+        self.estimator_innovation_variances = None
+        if (not self.is_blue) or \
+            (self.is_blue and self.pos_data_available):
+            if self.ulog_config.drone_type=="altax": 
+                self.ekf2_innovations = base_module_class.ulog_dict["ekf2_innovations"]
+            if self.ulog_config.drone_type=="astro": 
+                self.estimator_innovations = base_module_class.ulog_dict["estimator_innovations"]
+                self.estimator_innovation_variances = base_module_class.ulog_dict["estimator_innovation_variances"]
     
     def _check_mag_innovations_astro(self, innovation_indexes, innovation_variance_indexes): 
         mag_innov_err_x_listdict, mag_innov_err_y_listdict, mag_innov_err_z_listdict = [], [], []
@@ -349,10 +354,7 @@ class EKFInnovationsStatus:
         return ekf_innovations_status_dict
 
     def process_data(self): 
-        if len(self.hover_ts) == 0 or \
-            (self.ulog_config.drone_type == "astro" and self.is_blue):
-            pass
-        else: 
+        if self.ekf2_innovations or self.estimator_innovations or self.estimator_innovation_variances:
             ekf_innovations_status_dict={}
             if self.ulog_config.drone_type=="altax":
                 ekf_innovations_status_dict = self._process_innov_data_altax()

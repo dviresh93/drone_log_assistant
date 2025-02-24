@@ -7,6 +7,7 @@ class BaseLogParserModule:
         self.ulog_object = None
         self.ulog_filename = None
         self.is_blue = None
+        self.pos_data_available = None
         self.processing_mode = None
         self.ulog_dict = None
         self.hover_ts = []
@@ -17,8 +18,11 @@ class BaseLogParserModule:
         self.fastforward_ts_window = []
         self.vehicle_not_landed_indexes = []
         self.process_log_review_result = None 
-        self.vehicle_motion_state_instance = None
+        self.vehicle_motion_state_instance = GetVehicleMotionStateTS()
         self.log_output=[]
+        self.ulg_err = {}
+        self.logging_data = []
+        self.module_err = None # just a place holder for now
     
     # def process_data(): 
     #     pass 

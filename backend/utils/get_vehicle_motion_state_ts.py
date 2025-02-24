@@ -114,3 +114,48 @@ class GetVehicleMotionStateTS:
                 seen.add(closest_index)
 
         return closest_timestamps_index
+    
+    def get_ts_windows(self, base_log_parser_module, motion_type):
+        """
+        Groups timestamps into windows/intervals based on time differences between consecutive timestamps.
+        
+        Args:
+            base_log_parser_module: Module containing different types of motion timestamps
+            motion_type: String indicating the type of motion ("hover", "movement", or "fastforward")
+        
+        Returns:
+            list: List of timestamp intervals [start_time, end_time]
+        """
+        timestamps = []
+        diff_thr = 3  # Threshold for time difference (in seconds) between consecutive timestamps
+
+        start_idx = 0  # Index to track start of current window
+        end_idx = 0    # Index to track end of current window
+        interval = []   # List to store all time windows
+        timestamps = [] # List to store relevant timestamps based on motion type
+
+        # Select appropriate timestamps based on motion type
+        if motion_type == "hover": 
+            timestamps = base_log_parser_module.hover_ts
+        elif motion_type == "movement":
+            timestamps = base_log_parser_module.vehicle_motion_ts
+        elif motion_type == "fastforward":
+            timestamps = base_log_parser_module.fastforward_ts
+
+        # Process timestamps using sliding window approach
+        while(end_idx < len(timestamps)-1):
+            ts_interval = []
+            ts_interval.append(round(timestamps[start_idx], 2))  # Add start time of current window
+
+            # Keep extending the window until time difference exceeds threshold
+            diff = 0
+            while diff < diff_thr and end_idx < len(timestamps)-1: 
+                end_idx += 1
+                # Calculate time difference between consecutive timestamps
+                diff = timestamps[end_idx] - timestamps[end_idx-1]
+                
+            ts_interval.append(round(timestamps[end_idx-1], 2))  # Add end time of current window
+            start_idx = end_idx  # Move start index to current end for next window
+            interval.append(ts_interval)  # Add the complete interval to list
+            
+        return interval

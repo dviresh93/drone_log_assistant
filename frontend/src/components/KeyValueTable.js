@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import '../KeyValueTable.css';
 
 const KeyValueTable = ({ data }) => {
   const [openDropdown, setOpenDropdown] = useState(null);
@@ -79,43 +80,30 @@ const KeyValueTable = ({ data }) => {
         return (
           <>
             <div className="value-wrapper">
-              <div style={{ color: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '4px 8px', borderRadius: '4px' }}>
+              <div className="error-highlight">
                 {pairs.length} errors Min: {minValue.toFixed(2)} (at {minEntry.ts.toFixed(2)}) 
                 Max: {maxValue.toFixed(2)} (at {maxEntry.ts.toFixed(2)}) Mean: {meanValue.toFixed(2)}
               </div>
             </div>
             {isOpen && (
-              <div className="dropdown-wrapper">
-                <div className="expanded-cell-content">
-                  <div style={{ maxHeight: '400px', overflow: 'auto' }}>
-                    <table className="timestamp-table">
-                      <thead>
-                        <tr>
-                          <th>Timestamp</th>
-                          <th>Value</th>
+              <div className="expanded-cell-content">
+                <div className="scrollable-table-container">
+                  <table className="timestamp-table">
+                    <thead>
+                      <tr>
+                        <th>Timestamp</th>
+                        <th>Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entries.map((entry, index) => (
+                        <tr key={index} className={entry.value <= 0 ? 'error-row' : ''}>
+                          <td>{entry.ts.toFixed(2)}</td>
+                          <td>{entry.value.toFixed(2)}</td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {entries.map((entry, index) => {
-                          const rowHasError = entry.value <= 0; // or whatever your error condition is
-                          return (
-                            <tr 
-                              key={index} 
-                              style={rowHasError ? {
-                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                                color: '#ef4444'
-                              } : {}}
-                            >
-                              <td>{entry.ts.toFixed(2)}</td>
-                              <td style={rowHasError ? { color: '#ef4444' } : {}}>
-                                {entry.value.toFixed(2)}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}
@@ -158,6 +146,11 @@ const KeyValueTable = ({ data }) => {
     const rows = [];
     
     const traverse = (obj, parentKey = '') => {
+      if (!obj || typeof obj !== 'object') {
+        console.warn('Invalid data structure:', obj);
+        return;
+      }
+
       Object.entries(obj).forEach(([key, value]) => {
         if (key === 'status' || key === 'value_status') return;
         if (typeof value === 'string' && value.includes('logs/param_diff')) return;
@@ -166,8 +159,15 @@ const KeyValueTable = ({ data }) => {
         const displayKey = fullKey.replace(/^value\./, '');
         const hasRedDot = valueStatus && valueStatus[fullKey] === false;
         
+        // Handle error messages specially
+        const isError = key === 'Error' || key.startsWith('Error ');
+        const className = isError ? 'error-row' : '';
+        
+        // Format the value display
+        const displayValue = value === undefined ? 'No error details available' : value;
+        
         rows.push(
-          <tr key={fullKey}>
+          <tr key={fullKey} className={className}>
             <td className="key-cell">
               <div className="key-content">
                 {displayKey}
@@ -176,16 +176,10 @@ const KeyValueTable = ({ data }) => {
             </td>
             <td 
               className={`value-cell ${openDropdown === fullKey ? 'active' : ''}`}
-              onClick={(e) => {
-                if (openDropdown === fullKey) {
-                  setOpenDropdown(null);
-                } else {
-                  setOpenDropdown(fullKey);
-                }
-              }}
+              onClick={() => setOpenDropdown(openDropdown === fullKey ? null : fullKey)}
             >
               <div className="value-cell-wrapper">
-                {formatValue(value, openDropdown === fullKey)}
+                {formatValue(displayValue, openDropdown === fullKey)}
               </div>
             </td>
           </tr>
@@ -193,7 +187,23 @@ const KeyValueTable = ({ data }) => {
       });
     };
 
-    traverse(data);
+    // Ensure we have a valid object to traverse
+    if (data && typeof data === 'object') {
+      traverse(data);
+    } else {
+      console.warn('Invalid data passed to KeyValueTable:', data);
+      rows.push(
+        <tr key="error">
+          <td className="key-cell">Error</td>
+          <td className="value-cell">
+            <div className="value-cell-wrapper">
+              Invalid data format
+            </div>
+          </td>
+        </tr>
+      );
+    }
+    
     return rows;
   };
 
