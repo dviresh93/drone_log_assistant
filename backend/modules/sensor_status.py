@@ -118,18 +118,27 @@ class SensorStatus:
         return mag_norm_err_listdict
     
 
-    def _process_data_with_fastforward_ts(self, fastforward_ts_indexes):
-        sensor_status_dict={}
-        log_fault_data={}
-
+    def _process_data_with_fastforward_ts(self, sensor_status_dict, fastforward_ts_indexes): 
+        # Get accelerometer fault data for each axis during fast forward
         accel_fault_x_ff_listdict, accel_fault_y_ff_listdict, accel_fault_z_ff_listdict = self._check_raw_accel_data_fastforward(fastforward_ts_indexes)
+
+        # Combine all accelerometer faults
         combined_accel_ff = accel_fault_x_ff_listdict + accel_fault_y_ff_listdict + accel_fault_z_ff_listdict
+        
+        # Log the fault data
+        self.log_output.append({
+            "log_accel_noise_data_fastforward": combined_accel_ff
+        })
 
-        log_fault_data["log_accel_noise_data_fastforward"] = combined_accel_ff
-        self.log_output.append(log_fault_data)
+        # Create and return the sensor status dictionary
+        sensor_status_dict = self.process_log_review_result.display_to_ui(
+            combined_accel_ff, 
+            "disp_accel_noise_data_fastforward",
+            sensor_status_dict
+        )
 
-        sensor_status_dict = self.process_log_review_result.display_to_ui(combined_accel_ff, "disp_accel_noise_data_fastforward",sensor_status_dict)
-        sensor_status_dict["status"] = len(combined_accel_ff) == 0
+        sensor_status_dict["status"] = (sensor_status_dict["status"] and  len(combined_accel_ff) == 0)
+        
         return sensor_status_dict
 
     def _process_mag_norm_data(self):
@@ -144,8 +153,7 @@ class SensorStatus:
         sensor_status_dict["status"] = len(mag_norm_err_listdict)==0
         return sensor_status_dict 
 
-    def _process_data_with_hover_ts(self, hover_ts_indexes): 
-        sensor_status_dict={}
+    def _process_data_with_hover_ts(self, sensor_status_dict, hover_ts_indexes): 
         log_fault_data={}
         
         accel_fault_x_hover_listdict, accel_fault_y_hover_listdict, accel_fault_z_hover_listdict, gyro_fault_x_hover_listdict, gyro_fault_y_hover_listdict, gyro_fault_z_hover_listdict = self._check_accel_gyro_data_hover(hover_ts_indexes)
@@ -162,39 +170,21 @@ class SensorStatus:
         sensor_status_dict = self.process_log_review_result.display_to_ui(combined_gyro_hover, "disp_gyro_noise_data_hover", sensor_status_dict)
 
         sensor_status_dict["status"] = len(combined_accel_hover) == 0 and len(combined_gyro_hover) == 0
-    
-        return sensor_status_dict
-
-    def _process_data_with_fastforward_ts(self, fastforward_ts_indexes): 
-        sensor_status_dict={}
-        log_fault_data={}
-
-        accel_fault_x_ff_listdict, accel_fault_y_ff_listdict, accel_fault_z_ff_listdict = self._check_raw_accel_data_fastforward(fastforward_ts_indexes)
-
-        combined_accel_ff = accel_fault_x_ff_listdict + accel_fault_y_ff_listdict + accel_fault_z_ff_listdict
         
-        log_fault_data["log_accel_noise_data_fastforward"] = combined_accel_ff
-
-        self.log_output.append(log_fault_data)
-
-        sensor_status_dict = self.process_log_review_result.display_to_ui(combined_accel_ff, "disp_accel_noise_data_fastforward",sensor_status_dict)
-
-        sensor_status_dict["status"] = len(combined_accel_ff) == 0
-    
         return sensor_status_dict
 
     def process_data(self):
         sensor_status_dict={}
 
         sensor_status_dict = self._process_mag_norm_data()
-
+        
         if len(self.hover_ts) != 0:
             hover_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.hover_ts)
-            sensor_status_dict = self._process_data_with_hover_ts(hover_ts_indexes)
+            sensor_status_dict = self._process_data_with_hover_ts(sensor_status_dict, hover_ts_indexes)
         
-        if len(self.fastforward_ts) != 0: 
+        elif len(self.fastforward_ts) != 0: 
                 fastforward_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.fastforward_ts)
-                sensor_status_dict = self._process_data_with_fastforward_ts(fastforward_ts_indexes)
+                sensor_status_dict = self._process_data_with_fastforward_ts(sensor_status_dict, fastforward_ts_indexes)
         
         if sensor_status_dict:
             return sensor_status_dict
