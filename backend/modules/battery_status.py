@@ -1,7 +1,7 @@
 class BatteryStatus(): 
     def __init__(self, base_module_class):
         self.bat0_dict = base_module_class.ulog_dict["battery_status_0"]
-        self.bat1_dict = base_module_class.ulog_dict["battery_status_0"]
+        self.bat1_dict = base_module_class.ulog_dict["battery_status_1"]
         self.system_power = base_module_class.ulog_dict["system_power"]
         self.is_blue = base_module_class.is_blue
         self.hover_ts = base_module_class.hover_ts
