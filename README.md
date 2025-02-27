@@ -2,14 +2,19 @@
 
 ## Using the Tool
 This is currently getting hosted on my personal aws, to access it visit: 
-https://tinyurl.com/ulog-parser
+https://tinyurl.com/parseulg
 
 1. Upload a ulog file. Green tabs indicate a pass, and red tabs indicate a failed/need inspection check.
-2. This tool generates a param diff report for every log file uploaded, you can download this with download button 
+2. FAILED checks: For the checks that failed, click on the tab with errors, it will expand and show the faile values with timestamps in milliseconds. To inspect further use PlotJuggler, for comparing timestamps with auterion suite logs, or logs.px4.io, convert timestams from seconds to minutes
+3. Param Diff:  For every log file uploaded, you can download this with download button 
 Internally it stores them at: ulog_parser_webapp/backend/logs/param_diff_log
-3. You tool also generate app log, it stores timestamps and values for the failed test in a txt file for future reference and better debugging. Timestamps are in seconds
+4. App log: Stores timestamps and values for the failed test in a txt file for future reference and better debugging. Timestamps are in seconds
 It stores them at : ulog_parser_webapp/backend/ogs/ulog_parser_app_report
-4. For the checks that failed, inspect further use PlotJuggler, for comparing timestamps with auterion suite logs, or logs.px4.io, convert timestams from seconds to minutes
+
+## PASS/FAIL: CRITERIA/GUIDE: 
+For astro FAIL if: 
+ - Any of these topcis are RED: Actuator data, IMU data check, cpu & ram usage check, pos vel alt tracking, ekf innovations check, Input RC check, Validate FW Check 
+ - If Battery health check is red, then click on it, if battery current check at hover is just out for range (12, 18) like say 20, it will be marked as red, and total number of those errors is < 10, then >this check can be passed, since its only slightly out of range, and not too many errors, else FAIL. All the other checks must be green, else FAIL.  
 
 ### Constraints
 - Min support version for : astro: v1.5.18 altax: v1.3.6
