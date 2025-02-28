@@ -47,7 +47,7 @@ magnetometer_norm_spike: &magnetometer_norm_spike [0.65]  # Maximum field streng
 # GPS Parameters
 gps_satellites_used: &gps_satellites_used 18         # Minimum satellites
 gps_jamming_indicator: &gps_jamming_indicator [20]   # Maximum jamming level
-gps_fix_err: &gps_fix_err 4                         # GPS fix type
+gps_fix_err: &gps_fix_err [4, 0]                         # GPS fix type
 gps_eph: &gps_eph 0.5                               # Position accuracy (m)
 gps_eph_rtk: &gps_eph_rtk 0.05                      # RTK accuracy (m)
 
