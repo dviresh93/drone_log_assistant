@@ -31,7 +31,7 @@ magnetometer_norm_spike: &magnetometer_norm_spike [0.7]
 # GPS thresholds
 gps_satellites_used: &gps_satellites_used 18
 gps_jamming_indicator: &gps_jamming_indicator 20
-gps_fix_err: &gps_fix_err 4
+gps_fix_err: &gps_fix_err [4, 0]
 gps_eph: &gps_eph 0.5
 gps_eph_rtk: &gps_eph_rtk 0.05
 

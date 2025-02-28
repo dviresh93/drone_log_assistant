@@ -61,7 +61,7 @@ class GpsStatus:
         gps_fix_err_listdict=[]
         for index in gps_notlanded_indexes: 
             tmp_dict={}
-            if self.gps_data_dict["fix_type"][index]==self.ulog_config.get_threshold("gps_fix_err"): 
+            if self.gps_data_dict["fix_type"][index] in self.ulog_config.get_threshold("gps_fix_err"): 
                 tmp_dict[self.gps_data_dict["timestamp"][index]]=self.gps_data_dict["fix_type"][index]
                 gps_fix_err_listdict.append(tmp_dict)
         return gps_fix_err_listdict
