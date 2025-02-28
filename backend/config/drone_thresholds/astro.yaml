@@ -1,6 +1,7 @@
 # Firmware versions
 fw_version: &fw_version ["v1.2.10", "v1.4.6", "v1.5.18", "v1.6.14", "v1.7.2", "v1.9.0", "v1.9.2"]
-blue_autostart_values:  &blue_autostart_values [1002014]
+blue_autostart_values:  &blue_autostart_values [1002014, 1002004]
+
 # Flight velocity thresholds
 fastfwd_flight_vel: &fastfwd_flight_vel [-10, 10]
 hover_flight_vel: &hover_flight_vel [-0.2, 0.2]
