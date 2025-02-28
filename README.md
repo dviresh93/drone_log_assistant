@@ -46,4 +46,5 @@ sudo apt-get install docker-compose
 
 ## Project Documentation
 - [Project Todo's/roadmap/braindump](https://docs.google.com/document/d/1pTCY0YA-20DkAHzHnJZbEh7n0wO2gGdwymcTZyWWrAE/edit?usp=sharing)
-- [Validation testing sheet](https://docs.google.com/spreadsheets/d/1vjbLrlLsgHv0u8WYT9we2FzjMH00Uf6mdTNBuoIc8QI/edit?gid=228814460#gid=228814460)
+- [Ulog Tool validation tests](https://docs.google.com/spreadsheets/d/1oZUmYCKCToLg70_41R3RHUoC49IVkhnvc-n9-GA6IIc/edit?gid=1290340434#gid=1290340434)
+- [Individual tests sheet](https://docs.google.com/spreadsheets/d/1vjbLrlLsgHv0u8WYT9we2FzjMH00Uf6mdTNBuoIc8QI/edit?gid=228814460#gid=228814460)
