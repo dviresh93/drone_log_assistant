@@ -387,3 +387,28 @@ tr:hover td {
 .right-sidebar.closed .sidebar-content {
   opacity: 0;
 }
+
+/* Add this to your existing App.css */
+.ai-summary-wrapper {
+  width: 100%;
+  padding: 10px 20px;
+  box-sizing: border-box;
+  margin-bottom: 15px;
+  grid-column: 1 / -1; /* Make it span across all columns if using grid */
+  order: -1; /* Place it at the top if using flexbox */
+  position: relative;
+  z-index: 1;
+}
+
+/* If your main-content is using flexbox, add this */
+.main-content {
+  display: flex;
+  flex-direction: column;
+}
+
+/* If your main-content is using grid, add this */
+.main-content {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+}

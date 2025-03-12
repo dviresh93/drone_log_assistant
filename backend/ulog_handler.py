@@ -7,8 +7,10 @@ from pyulog import ULog
 from collections import OrderedDict
 import glob
 from datetime import datetime
+import traceback
 
 from modules.process_ulog_data import ProcessUlogData
+from modules.ai_agent_endpoint import AiAgentEndpoint
 
 class UlogHandler:
     def __init__(self): 
@@ -20,6 +22,7 @@ class UlogHandler:
         CORS(self.app)
         self.logger = logging.getLogger(__name__)
         self.last_processed_data = None
+        self.base_log_parser_module=None
         
         # Register routes
         self._register_routes()
@@ -29,6 +32,7 @@ class UlogHandler:
         self.app.route('/download_app_log', methods=['GET'])(self.download_app_log)
         self.app.route('/download_batch_log', methods=['GET'])(self.download_batch_log)
         self.app.route('/download_param_diff', methods=['GET'])(self.download_param_diff)
+        self.app.route('/get_ai_summary', methods=['GET'])(self.get_ai_summary)
 
     def display_results_to_webpage(self, output):
         return Response(output, content_type='text/plain')
@@ -47,6 +51,10 @@ class UlogHandler:
             # Get the most recent file
             latest_file = max(files, key=os.path.getctime)
             self.logger.debug(f"Latest log file: {latest_file}")
+            self.base_log_parser_module.log_files = latest_file
+            
+            # Don't add AI summary to headers - it contains newlines
+            # ai_summary = self._get_ai_generated_summary()
             
             # Add cache control headers to prevent caching
             response = send_file(
@@ -58,6 +66,8 @@ class UlogHandler:
             response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
             response.headers["Pragma"] = "no-cache"
             response.headers["Expires"] = "0"
+            # Don't add AI summary to headers
+            # response.headers["X-AI-Summary"] = ai_summary
             
             self.logger.debug("Successfully prepared file for download")
             return response
@@ -74,7 +84,7 @@ class UlogHandler:
                 return jsonify({'error': 'Log directory not found'}), 404
                 
             log_files = [f for f in os.listdir(directory) if f.endswith('.txt')]
-            
+
             if not log_files:
                 return jsonify({'error': 'No batch log files found'}), 404
                 
@@ -82,16 +92,100 @@ class UlogHandler:
             log_file_path = os.path.join(directory, latest_log)
             
             if os.path.exists(log_file_path):
-                return send_file(
+                self.base_log_parser_module.log_files = log_file_path
+                # Don't add AI summary to headers
+                # ai_summary = self._get_ai_generated_summary()
+                
+                # Create response without AI summary in headers
+                response = send_file(
                     log_file_path,
                     as_attachment=True,
                     download_name=latest_log
                 )
+                # Don't add AI summary to headers
+                # response.headers["X-AI-Summary"] = ai_summary
+                return response
             else:
                 return jsonify({'error': 'Log file not found'}), 404
                 
         except Exception as e:
             return jsonify({'error': f'An error occurred while downloading the batch log: {str(e)}'}), 500
+
+    def get_ai_summary(self):
+        self.logger.info("=== Starting get_ai_summary ===")
+        try:
+            # Get list of files in the log directory
+            log_dir = "logs/ulog_parser_app_report/"
+            self.logger.info(f"Looking for log files in: {log_dir}")
+            files = glob.glob(f"{log_dir}/*.txt")
+            self.logger.info(f"Found {len(files)} log files")
+            
+            if not files:
+                self.logger.error("No log files found")
+                return jsonify({'error': 'No log files found'}), 404
+                
+            # Get the most recent file
+            latest_file = max(files, key=os.path.getctime)
+            self.logger.info(f"Latest log file: {latest_file}")
+            
+            # Make sure base_log_parser_module is initialized
+            if not hasattr(self, 'base_log_parser_module') or self.base_log_parser_module is None:
+                self.logger.warning("base_log_parser_module is None, initializing a new instance")
+                from modules.process_ulog_data import ProcessUlogData
+                self.base_log_parser_module = ProcessUlogData(processing_mode="single")
+            
+            self.base_log_parser_module.log_files = latest_file
+            self.logger.info(f"Set log_files to: {self.base_log_parser_module.log_files}")
+            
+            # Get the AI summary
+            self.logger.info("Calling _get_ai_generated_summary")
+            ai_summary = self._get_ai_generated_summary()
+            self.logger.info(f"Received AI summary: {ai_summary[:100]}...")
+            
+            # Return the properly formatted response
+            response_data = {
+                'summary': ai_summary,
+                'log_file': os.path.basename(latest_file)
+            }
+            self.logger.info(f"Sending response with summary length: {len(ai_summary)}")
+            
+            return jsonify(response_data)
+            
+        except Exception as e:
+            self.logger.error(f"Error getting AI summary: {str(e)}", exc_info=True)
+            return jsonify({'error': str(e), 'traceback': traceback.format_exc()}), 500
+
+    def _get_ai_generated_summary(self): 
+        self.logger.info("=== Starting _get_ai_generated_summary ===")
+        try:
+            self.logger.info("Creating AiAgentEndpoint instance")
+            ai_agent_class = AiAgentEndpoint(self.base_log_parser_module)
+            
+            self.logger.info("Calling summarize_ulog_results")
+            ai_summary = ai_agent_class.summarize_ulog_results()
+            self.logger.info(f"Raw AI Summary type: {type(ai_summary)}")
+            
+            # Check if the summary is a dictionary with a 'text' field
+            if isinstance(ai_summary, dict):
+                self.logger.info(f"AI summary is a dict with keys: {ai_summary.keys()}")
+                if 'text' in ai_summary:
+                    self.logger.info("Extracting 'text' field from summary dict")
+                    return ai_summary['text']
+                else:
+                    self.logger.info("No 'text' field in summary dict, returning string representation")
+                    return str(ai_summary)
+            # If it's a string, return it directly
+            elif isinstance(ai_summary, str):
+                self.logger.info("AI summary is already a string")
+                return ai_summary
+            # If it's some other format, convert to string
+            else:
+                self.logger.info(f"Converting AI summary of type {type(ai_summary)} to string")
+                return str(ai_summary)
+            
+        except Exception as e:
+            self.logger.error(f"Error generating AI summary: {str(e)}", exc_info=True)
+            return f"Error generating summary: {str(e)}"
 
     def download_param_diff(self):
         try:
@@ -152,7 +246,7 @@ class UlogHandler:
                     ulog_files=files 
                 )
                 
-            results = process_ulog_data.get_results()
+            results, self.base_log_parser_module = process_ulog_data.get_results()
             self.last_processed_data = results
             return jsonify(results)
                 

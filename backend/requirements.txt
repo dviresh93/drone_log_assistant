@@ -2,3 +2,10 @@ flask
 flask-cors
 pyulog
 pyyaml
+langchain
+langchain-core
+langchain-openai
+openai
+numpy
+plotly
+rerun-sdk

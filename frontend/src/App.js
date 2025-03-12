@@ -3,6 +3,7 @@ import './App.css';
 import KeyValueTable from './components/KeyValueTable';
 import Loader from './components/Loader';
 import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
+import AISummary from './components/AISummary';
 
 // Helper functions
 
@@ -35,6 +36,7 @@ function App() {
   const [isBatchMode, setIsBatchMode] = useState(false);
   const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
+  const [aiRefreshTrigger, setAiRefreshTrigger] = useState(0);
 
   const handleFileUpload = async (event) => {
     if (!event.target.files || event.target.files.length === 0) return;
@@ -89,6 +91,7 @@ function App() {
       }
       setIsFileUploaded(true);
       setSelectedContentKey(null);
+      setAiRefreshTrigger(prev => prev + 1);
     } catch (error) {
       console.error('Error uploading files:', error);
       alert('Error processing files. Please try again.');
@@ -315,62 +318,66 @@ function App() {
       </div>
   
       <div className="main-content">
-      {loading ? (
-        <div className="loader-container">
-          <Loader />
-        </div>
-      ) : (
-        isFileUploaded && (
-          <>
-            <div className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
-              <button className="toggle-button" onClick={toggleSidebar}>
-                <span className="hamburger-icon"></span>
-              </button>
-              <div className="sidebar-content">
-                <h3 className="sidebar-title">Checks</h3>
-                {isSidebarOpen && filteredResults.map((item) => (
-                  <button
-                    key={item.key}
-                    onClick={() => handleButtonClick(item.key)}
-                    className={`
-                      ${item.value.status ? 'status-success' : 'status-error'}
-                      ${selectedContentKey === item.key ? 'active' : ''}
-                    `}
-                  >
-                    {item.key.replace(/_/g, ' ')}
-                  </button>
-                ))}
+        {loading ? (
+          <div className="loader-container">
+            <Loader />
+          </div>
+        ) : (
+          isFileUploaded && (
+            <>
+              <div className="ai-summary-wrapper">
+                <AISummary refreshTrigger={aiRefreshTrigger} />
               </div>
-            </div>
-            
-            <div className="content">
-              {isBatchMode ? (
-                results.length > 0 && (
-                  <KeyValueTable 
-                    data={results[0].value}
-                  />
-                )
-              ) : (
-                selectedContentKey && (
-                  <KeyValueTable 
-                    data={filteredResults.find(item => item.key === selectedContentKey).value} 
-                  />
-                )
-              )}
-            </div>
-          </>
-        )
+              
+              <div className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
+                <button className="toggle-button" onClick={toggleSidebar}>
+                  <span className="hamburger-icon"></span>
+                </button>
+                <div className="sidebar-content">
+                  <h3 className="sidebar-title">Checks</h3>
+                  {isSidebarOpen && filteredResults.map((item) => (
+                    <button
+                      key={item.key}
+                      onClick={() => handleButtonClick(item.key)}
+                      className={`
+                        ${item.value.status ? 'status-success' : 'status-error'}
+                        ${selectedContentKey === item.key ? 'active' : ''}
+                      `}
+                    >
+                      {item.key.replace(/_/g, ' ')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              
+              <div className="content">
+                {isBatchMode ? (
+                  results.length > 0 && (
+                    <KeyValueTable 
+                      data={results[0].value}
+                    />
+                  )
+                ) : (
+                  selectedContentKey && (
+                    <KeyValueTable 
+                      data={filteredResults.find(item => item.key === selectedContentKey).value} 
+                    />
+                  )
+                )}
+              </div>
+            </>
+          )
+        )}
+      </div>
+
+      {isFileUploaded && !isBatchMode && (
+        <TimestampSidebar 
+          timestamps={timestamps}
+          isOpen={isRightSidebarOpen}
+          onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
+        />
       )}
     </div>
-
-    {isFileUploaded && !isBatchMode && (
-      <TimestampSidebar 
-        timestamps={timestamps}
-        isOpen={isRightSidebarOpen}
-        onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
-      />
-    )}
-  </div>
   );
 }
 

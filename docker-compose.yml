@@ -10,6 +10,7 @@ services:
     environment:
       - FLASK_ENV=production
       - PYTHONUNBUFFERED=1
+      - OPENAI_API_KEY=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
 
   frontend:
     build: ./frontend
