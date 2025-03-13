@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './App.css';
 import KeyValueTable from './components/KeyValueTable';
 import Loader from './components/Loader';
@@ -218,6 +218,86 @@ function App() {
     return null;
   };
 
+  useEffect(() => {
+    const style = document.createElement('style');
+    style.textContent = `
+      /* Layout adjustments */
+      .App {
+        display: grid;
+        grid-template-rows: 60px 1fr 396px;
+        grid-template-columns: 21% 58% 21%;
+        grid-template-areas:
+          "top top top"
+          "left center right"
+          "bottom bottom bottom";
+        height: 100vh;
+        width: 100vw;
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+      }
+      
+      .top-section {
+        grid-area: top;
+        position: relative !important;
+        width: 100% !important;
+      }
+      
+      .sidebar {
+        grid-area: left;
+        position: relative !important;
+        width: 100% !important;
+        height: 100% !important;
+        top: auto !important;
+        left: auto !important;
+      }
+      
+      .content {
+        grid-area: center;
+        position: relative !important;
+        margin-right: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+      
+      .timestamp-sidebar {
+        grid-area: right;
+        position: relative !important;
+        width: 100% !important;
+        height: 100% !important;
+        top: auto !important;
+        right: 0 !important;
+      }
+      
+      .ai-summary-wrapper {
+        grid-area: bottom;
+        position: relative !important;
+        width: 100% !important;
+        height: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      
+      .ai-summary-container {
+        height: 100% !important;
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+      }
+      
+      /* Fix for the main content layout */
+      .main-content {
+        display: contents !important;
+        margin-top: 0 !important;
+        height: auto !important;
+      }
+    `;
+    document.head.appendChild(style);
+    
+    return () => {
+      document.head.removeChild(style);
+    };
+  }, []);
+
   return (
     <div className="App">
       <div className="top-section">
@@ -368,15 +448,15 @@ function App() {
             </>
           )
         )}
+        
+        {isFileUploaded && !isBatchMode && (
+          <TimestampSidebar 
+            timestamps={timestamps}
+            isOpen={isRightSidebarOpen}
+            onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
+          />
+        )}
       </div>
-
-      {isFileUploaded && !isBatchMode && (
-        <TimestampSidebar 
-          timestamps={timestamps}
-          isOpen={isRightSidebarOpen}
-          onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
-        />
-      )}
     </div>
   );
 }
