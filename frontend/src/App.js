@@ -276,12 +276,15 @@ function App() {
         height: 100% !important;
         padding: 0 !important;
         margin: 0 !important;
+        overflow: hidden !important;
       }
       
       .ai-summary-container {
         height: 100% !important;
         padding-top: 0 !important;
         margin-top: 0 !important;
+        overflow-y: auto !important;
+        max-height: 100% !important;
       }
       
       /* Fix for the main content layout */

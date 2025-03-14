@@ -253,7 +253,7 @@ class ProcessUlogData(threading.Thread):
                     self.batch_processing_objects_list.append(base_log_parser_module)
                     if is_single_file:
                         self._log_ulg_parsing_results()
-                        return [{"key": "Error", "value": "Invalid data format"}]
+                        return [{"key": "Error", "value": "Invalid data format"}], base_log_parser_module
                     continue
 
                 # Initial validation
@@ -273,7 +273,7 @@ class ProcessUlogData(threading.Thread):
                     if is_single_file:
                         self._log_ulg_parsing_results()
                         formatted_error = self._format_error_for_display(error_info)
-                        return [formatted_error]
+                        return [formatted_error], base_log_parser_module
                     continue
 
                 # Process valid file
