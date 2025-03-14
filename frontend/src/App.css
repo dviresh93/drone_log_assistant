@@ -12,6 +12,11 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
 }
 
 /* Header/Navigation Bar */
@@ -28,6 +33,7 @@ body {
   gap: 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   height: 60px;
+  box-sizing: border-box;
 }
 
 .action-group {
@@ -124,6 +130,10 @@ body {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  box-sizing: border-box;
 }
 
 .sidebar.closed {
@@ -200,7 +210,10 @@ body {
   background-color: #1a1a1a;
   overflow-y: auto;
   margin-right: 320px; /* Add space for timestamps */
-
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  box-sizing: border-box;
 }
 
 /* Upload Group */
@@ -373,6 +386,10 @@ tr:hover td {
   border-left: 1px solid #333;
   padding: 16px;
   overflow-y: auto;
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  box-sizing: border-box;
 }
 
 .right-sidebar.closed {
@@ -398,6 +415,10 @@ tr:hover td {
   order: -1; /* Place it at the top if using flexbox */
   position: relative;
   z-index: 1;
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  box-sizing: border-box;
 }
 
 /* If your main-content is using flexbox, add this */

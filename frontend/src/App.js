@@ -4,6 +4,7 @@ import KeyValueTable from './components/KeyValueTable';
 import Loader from './components/Loader';
 import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
 import AISummary from './components/AISummary';
+import ResizableGridLayout from './components/ResizableGridLayout';
 
 // Helper functions
 
@@ -302,8 +303,9 @@ function App() {
   }, []);
 
   return (
-    <div className="App">
-      <div className="top-section">
+    <ResizableGridLayout>
+      {/* Top section */}
+      <div slot="top" className="top-section">
         <div className="header-container">
           <div className="action-group">
             <div className="upload-group">
@@ -399,59 +401,48 @@ function App() {
           </div>
         </div>
       </div>
-  
-      <div className="main-content">
-        {loading ? (
-          <div className="loader-container">
-            <Loader />
-          </div>
+      
+      {/* Left sidebar */}
+      <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
+        <button className="toggle-button" onClick={toggleSidebar}>
+          <span className="hamburger-icon"></span>
+        </button>
+        <div className="sidebar-content">
+          <h3 className="sidebar-title">Checks</h3>
+          {isSidebarOpen && filteredResults.map((item) => (
+            <button
+              key={item.key}
+              onClick={() => handleButtonClick(item.key)}
+              className={`
+                ${item.value.status ? 'status-success' : 'status-error'}
+                ${selectedContentKey === item.key ? 'active' : ''}
+              `}
+            >
+              {item.key.replace(/_/g, ' ')}
+            </button>
+          ))}
+        </div>
+      </div>
+      
+      {/* Center content */}
+      <div slot="center" className="content">
+        {isBatchMode ? (
+          results.length > 0 && (
+            <KeyValueTable 
+              data={results[0].value}
+            />
+          )
         ) : (
-          isFileUploaded && (
-            <>
-              <div className="ai-summary-wrapper">
-                <AISummary refreshTrigger={aiRefreshTrigger} />
-              </div>
-              
-              <div className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
-                <button className="toggle-button" onClick={toggleSidebar}>
-                  <span className="hamburger-icon"></span>
-                </button>
-                <div className="sidebar-content">
-                  <h3 className="sidebar-title">Checks</h3>
-                  {isSidebarOpen && filteredResults.map((item) => (
-                    <button
-                      key={item.key}
-                      onClick={() => handleButtonClick(item.key)}
-                      className={`
-                        ${item.value.status ? 'status-success' : 'status-error'}
-                        ${selectedContentKey === item.key ? 'active' : ''}
-                      `}
-                    >
-                      {item.key.replace(/_/g, ' ')}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              
-              <div className="content">
-                {isBatchMode ? (
-                  results.length > 0 && (
-                    <KeyValueTable 
-                      data={results[0].value}
-                    />
-                  )
-                ) : (
-                  selectedContentKey && (
-                    <KeyValueTable 
-                      data={filteredResults.find(item => item.key === selectedContentKey).value} 
-                    />
-                  )
-                )}
-              </div>
-            </>
+          selectedContentKey && (
+            <KeyValueTable 
+              data={filteredResults.find(item => item.key === selectedContentKey).value} 
+            />
           )
         )}
-        
+      </div>
+      
+      {/* Right sidebar */}
+      <div slot="right">
         {isFileUploaded && !isBatchMode && (
           <TimestampSidebar 
             timestamps={timestamps}
@@ -460,7 +451,12 @@ function App() {
           />
         )}
       </div>
-    </div>
+      
+      {/* Bottom section */}
+      <div slot="bottom" className="ai-summary-wrapper">
+        <AISummary refreshTrigger={aiRefreshTrigger} />
+      </div>
+    </ResizableGridLayout>
   );
 }
 

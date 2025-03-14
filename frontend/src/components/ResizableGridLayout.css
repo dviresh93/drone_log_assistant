@@ -1,0 +1,38 @@
+.resizable-grid-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.resizable-grid-top {
+  flex: 0 0 60px; /* Fixed height for top section */
+}
+
+.resizable-grid-middle {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.resizable-grid-center {
+  flex: 1;
+  overflow: auto;
+}
+
+/* Override some ResizablePanel styles to fit our grid layout */
+.resizable-grid-middle .resizable-container {
+  height: 100%;
+}
+
+.resizable-grid-layout > .resizable-container {
+  width: 100% !important;
+}
+
+/* Make content containers take full size */
+.resizable-content {
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+} 
