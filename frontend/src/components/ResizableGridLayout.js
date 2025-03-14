@@ -8,6 +8,16 @@ const ResizableGridLayout = ({ children }) => {
   const [rightSize, setRightSize] = useState(280);
   const [bottomSize, setBottomSize] = useState(396);
   
+  // Add state for panel modes
+  const [leftMode, setLeftMode] = useState('normal'); // normal, minimized
+  const [rightMode, setRightMode] = useState('normal'); // normal, minimized
+  const [bottomMode, setBottomMode] = useState('normal'); // normal, minimized, fullscreen
+  
+  // Store previous sizes when minimizing
+  const [prevLeftSize, setPrevLeftSize] = useState(leftSize);
+  const [prevRightSize, setPrevRightSize] = useState(rightSize);
+  const [prevBottomSize, setPrevBottomSize] = useState(bottomSize);
+
   // Get children by slot name
   const getChildBySlot = (slot) => {
     return React.Children.toArray(children).find(
@@ -22,6 +32,44 @@ const ResizableGridLayout = ({ children }) => {
   const rightSection = getChildBySlot('right');
   const bottomSection = getChildBySlot('bottom');
 
+  // Handle mode changes
+  const handleLeftModeChange = () => {
+    if (leftMode === 'normal') {
+      setPrevLeftSize(leftSize);
+      setLeftSize(40);
+      setLeftMode('minimized');
+    } else {
+      setLeftSize(prevLeftSize);
+      setLeftMode('normal');
+    }
+  };
+
+  const handleRightModeChange = () => {
+    if (rightMode === 'normal') {
+      setPrevRightSize(rightSize);
+      setRightSize(40);
+      setRightMode('minimized');
+    } else {
+      setRightSize(prevRightSize);
+      setRightMode('normal');
+    }
+  };
+
+  const handleBottomModeChange = (mode) => {
+    if (mode === bottomMode) return;
+    
+    if (mode === 'minimized') {
+      setPrevBottomSize(bottomSize);
+      setBottomSize(40);
+    } else if (mode === 'fullscreen') {
+      setPrevBottomSize(bottomSize);
+      setBottomSize(window.innerHeight - 60);
+    } else {
+      setBottomSize(prevBottomSize);
+    }
+    setBottomMode(mode);
+  };
+
   return (
     <div className="resizable-grid-layout">
       {/* Top section - fixed height */}
@@ -34,9 +82,11 @@ const ResizableGridLayout = ({ children }) => {
         <ResizablePanel 
           direction="right" 
           initialSize={leftSize}
-          minSize={200}
+          minSize={40}
           maxSize={500}
           onResize={setLeftSize}
+          mode={leftMode}
+          onModeChange={handleLeftModeChange}
         >
           {leftSection}
         </ResizablePanel>
@@ -50,9 +100,11 @@ const ResizableGridLayout = ({ children }) => {
         <ResizablePanel 
           direction="left" 
           initialSize={rightSize}
-          minSize={200}
+          minSize={40}
           maxSize={500}
           onResize={setRightSize}
+          mode={rightMode}
+          onModeChange={handleRightModeChange}
         >
           {rightSection}
         </ResizablePanel>
@@ -62,9 +114,12 @@ const ResizableGridLayout = ({ children }) => {
       <ResizablePanel 
         direction="top" 
         initialSize={bottomSize}
-        minSize={200}
-        maxSize={600}
+        minSize={40}
+        maxSize={window.innerHeight - 60}
         onResize={setBottomSize}
+        mode={bottomMode}
+        onModeChange={handleBottomModeChange}
+        allowFullscreen
       >
         {bottomSection}
       </ResizablePanel>

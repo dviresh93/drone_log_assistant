@@ -135,7 +135,17 @@ const debugLog = (message, data = {}) => {
   }
 };
 
-const ResizablePanel = ({ direction, initialSize, minSize, maxSize, onResize, children }) => {
+const ResizablePanel = ({ 
+  direction, 
+  initialSize, 
+  minSize, 
+  maxSize, 
+  onResize, 
+  children,
+  mode = 'normal',
+  onModeChange,
+  allowFullscreen = false 
+}) => {
   const [size, setSize] = useState(initialSize);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef(null);
@@ -246,23 +256,57 @@ const ResizablePanel = ({ direction, initialSize, minSize, maxSize, onResize, ch
     };
   }, [handleMouseMove, handleMouseUp, removeOverlay]);
 
+  // Add control buttons to the panel
+  const renderControls = () => {
+    return (
+      <div className="panel-controls">
+        <button 
+          className={`panel-control-button ${mode === 'minimized' ? 'active' : ''}`}
+          onClick={() => onModeChange('minimized')}
+          title="Minimize"
+        >
+          <span className="icon">_</span>
+        </button>
+        <button 
+          className={`panel-control-button ${mode === 'normal' ? 'active' : ''}`}
+          onClick={() => onModeChange('normal')}
+          title="Normal"
+        >
+          <span className="icon">□</span>
+        </button>
+        {allowFullscreen && (
+          <button 
+            className={`panel-control-button ${mode === 'fullscreen' ? 'active' : ''}`}
+            onClick={() => onModeChange('fullscreen')}
+            title="Full Screen"
+          >
+            <span className="icon">▢</span>
+          </button>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div 
       ref={containerRef}
-      className={`resizable-container ${direction} ${isDragging ? 'is-dragging' : ''}`}
+      className={`resizable-container ${direction} ${mode} ${isDragging ? 'is-dragging' : ''}`}
       style={{
         transform: 'translate3d(0,0,0)',
         width: direction === 'left' || direction === 'right' ? `${size}px` : '100%',
         height: direction === 'top' || direction === 'bottom' ? `${size}px` : '100%'
       }}
     >
+      {renderControls()}
       <div className="resizable-content">
         {children}
       </div>
-      <div
-        className={`resize-handle resize-handle-${direction}`}
-        onMouseDown={handleMouseDown}
-      />
+      {mode === 'normal' && (
+        <div
+          className={`resize-handle resize-handle-${direction}`}
+          onMouseDown={handleMouseDown}
+        />
+      )}
     </div>
   );
 };
