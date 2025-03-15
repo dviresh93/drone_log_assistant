@@ -144,7 +144,8 @@ const ResizablePanel = ({
   children,
   mode = 'normal',
   onModeChange,
-  allowFullscreen = false 
+  allowFullscreen = false,
+  showControls = false
 }) => {
   const [size, setSize] = useState(initialSize);
   const [isDragging, setIsDragging] = useState(false);
@@ -258,6 +259,9 @@ const ResizablePanel = ({
 
   // Add control buttons to the panel
   const renderControls = () => {
+    // Only render controls if showControls is true
+    if (!showControls) return null;
+    
     return (
       <div className="panel-controls">
         <button 

@@ -8,14 +8,10 @@ const ResizableGridLayout = ({ children }) => {
   const [rightSize, setRightSize] = useState(280);
   const [bottomSize, setBottomSize] = useState(396);
   
-  // Add state for panel modes
-  const [leftMode, setLeftMode] = useState('normal'); // normal, minimized
-  const [rightMode, setRightMode] = useState('normal'); // normal, minimized
+  // Remove left and right mode states, keep only bottom
   const [bottomMode, setBottomMode] = useState('normal'); // normal, minimized, fullscreen
   
-  // Store previous sizes when minimizing
-  const [prevLeftSize, setPrevLeftSize] = useState(leftSize);
-  const [prevRightSize, setPrevRightSize] = useState(rightSize);
+  // Remove prev sizes for left and right, keep only bottom
   const [prevBottomSize, setPrevBottomSize] = useState(bottomSize);
 
   // Get children by slot name
@@ -31,29 +27,6 @@ const ResizableGridLayout = ({ children }) => {
   const centerSection = getChildBySlot('center');
   const rightSection = getChildBySlot('right');
   const bottomSection = getChildBySlot('bottom');
-
-  // Handle mode changes
-  const handleLeftModeChange = () => {
-    if (leftMode === 'normal') {
-      setPrevLeftSize(leftSize);
-      setLeftSize(40);
-      setLeftMode('minimized');
-    } else {
-      setLeftSize(prevLeftSize);
-      setLeftMode('normal');
-    }
-  };
-
-  const handleRightModeChange = () => {
-    if (rightMode === 'normal') {
-      setPrevRightSize(rightSize);
-      setRightSize(40);
-      setRightMode('minimized');
-    } else {
-      setRightSize(prevRightSize);
-      setRightMode('normal');
-    }
-  };
 
   const handleBottomModeChange = (mode) => {
     if (mode === bottomMode) return;
@@ -78,15 +51,14 @@ const ResizableGridLayout = ({ children }) => {
       </div>
       
       <div className="resizable-grid-middle">
-        {/* Left sidebar - resizable */}
+        {/* Left sidebar - remove mode props */}
         <ResizablePanel 
           direction="right" 
           initialSize={leftSize}
           minSize={40}
           maxSize={500}
           onResize={setLeftSize}
-          mode={leftMode}
-          onModeChange={handleLeftModeChange}
+          showControls={false}
         >
           {leftSection}
         </ResizablePanel>
@@ -96,21 +68,20 @@ const ResizableGridLayout = ({ children }) => {
           {centerSection}
         </div>
         
-        {/* Right sidebar - resizable */}
+        {/* Right sidebar - remove mode props */}
         <ResizablePanel 
           direction="left" 
           initialSize={rightSize}
           minSize={40}
           maxSize={500}
           onResize={setRightSize}
-          mode={rightMode}
-          onModeChange={handleRightModeChange}
+          showControls={false}
         >
           {rightSection}
         </ResizablePanel>
       </div>
       
-      {/* Bottom section - resizable */}
+      {/* Bottom section - keep mode functionality */}
       <ResizablePanel 
         direction="top" 
         initialSize={bottomSize}
@@ -120,6 +91,7 @@ const ResizableGridLayout = ({ children }) => {
         mode={bottomMode}
         onModeChange={handleBottomModeChange}
         allowFullscreen
+        showControls={true}
       >
         {bottomSection}
       </ResizablePanel>

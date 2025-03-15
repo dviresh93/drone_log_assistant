@@ -4,11 +4,6 @@ import './TimestampSidebar.css';
 const TimestampSidebar = ({ timestamps, isOpen, onToggle }) => {
   return (
     <div className={`timestamp-sidebar ${!isOpen ? 'closed' : ''}`}>
-      <button className="toggle-button" onClick={onToggle}>
-        <span className="hamburger-icon"></span>
-        <span className="hamburger-icon"></span>
-        <span className="hamburger-icon"></span>
-      </button>
       <div className="sidebar-content">
         <h3 className="sidebar-title">Motion Timestamps</h3>
 

@@ -406,9 +406,6 @@ function App() {
         
         {/* Left sidebar */}
         <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
-          <button className="toggle-button" onClick={toggleSidebar}>
-            <span className="hamburger-icon"></span>
-          </button>
           <div className="sidebar-content">
             <h3 className="sidebar-title">Checks</h3>
             {isSidebarOpen && filteredResults.map((item) => (
