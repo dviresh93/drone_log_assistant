@@ -303,160 +303,163 @@ function App() {
   }, []);
 
   return (
-    <ResizableGridLayout>
-      {/* Top section */}
-      <div slot="top" className="top-section">
-        <div className="header-container">
-          <div className="action-group">
-            <div className="upload-group">
-              <button 
-                onClick={() => {
-                  if (isBatchMode) {
-                    document.getElementById('folderInput').click();
-                  } else {
-                    document.getElementById('fileInput').click();
-                  }
-                }}
-                className="upload-button"
-              >
-                Upload ULog
-              </button>
-              
-              <label className="toggle-switch">
-                <input
-                  type="checkbox"
-                  checked={isBatchMode}
-                  onChange={(e) => setIsBatchMode(e.target.checked)}
+    <div className="App">
+      {loading && <Loader />}
+      <ResizableGridLayout>
+        {/* Top section */}
+        <div slot="top" className="top-section">
+          <div className="header-container">
+            <div className="action-group">
+              <div className="upload-group">
+                <button 
+                  onClick={() => {
+                    if (isBatchMode) {
+                      document.getElementById('folderInput').click();
+                    } else {
+                      document.getElementById('fileInput').click();
+                    }
+                  }}
+                  className="upload-button"
+                >
+                  Upload ULog
+                </button>
+                
+                <label className="toggle-switch">
+                  <input
+                    type="checkbox"
+                    checked={isBatchMode}
+                    onChange={(e) => setIsBatchMode(e.target.checked)}
+                  />
+                  <span className="toggle-slider"></span>
+                </label>
+                <span className="mode-label">{isBatchMode ? 'Batch' : 'Single'}</span>
+                
+                <input 
+                  type="file" 
+                  id="fileInput" 
+                  accept=".ulg"
+                  onChange={handleFileUpload} 
+                  style={{ display: 'none' }} 
                 />
-                <span className="toggle-slider"></span>
-              </label>
-              <span className="mode-label">{isBatchMode ? 'Batch' : 'Single'}</span>
-              
-              <input 
-                type="file" 
-                id="fileInput" 
-                accept=".ulg"
-                onChange={handleFileUpload} 
-                style={{ display: 'none' }} 
-              />
-              
-              <input 
-                type="file"
-                id="folderInput"
-                onChange={handleFileUpload}
-                style={{ display: 'none' }}
-                webkitdirectory=""
-                directory=""
-                multiple
-              />
+                
+                <input 
+                  type="file"
+                  id="folderInput"
+                  onChange={handleFileUpload}
+                  style={{ display: 'none' }}
+                  webkitdirectory=""
+                  directory=""
+                  multiple
+                />
+              </div>
+    
+              {fileName && (
+                <>
+                  <div className="file-info">
+                    <span className="file-label">File Name:</span>
+                    <span className="filename-display" title={fileName}>
+                      {fileName.slice(0, 8)}...{fileName.slice(-4)}
+                    </span>
+                  </div>
+    
+                  {getFirmwareVersion() && (
+                    <>
+                      <div className="header-separator" />
+                      <div className="firmware-version">
+                        FW Version, Drone Type: <span className="version-text">{getFirmwareVersion()}</span>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+    
+              {isFileUploaded && (
+                <>
+                  {isBatchMode ? (
+                    <button 
+                      onClick={handleDownloadBatchLog}
+                      className="download-button"
+                    >
+                      Download Batch Log
+                    </button>
+                  ) : (
+                    <>
+                      <button 
+                        onClick={handleDownload}
+                        className="download-button"
+                      >
+                        Download Param Diff
+                      </button>
+                      <button 
+                        onClick={handleDownloadAppLog}
+                        className="download-button"
+                      >
+                        Download App Log
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
             </div>
-  
-            {fileName && (
-              <>
-                <div className="file-info">
-                  <span className="file-label">File Name:</span>
-                  <span className="filename-display" title={fileName}>
-                    {fileName.slice(0, 8)}...{fileName.slice(-4)}
-                  </span>
-                </div>
-  
-                {getFirmwareVersion() && (
-                  <>
-                    <div className="header-separator" />
-                    <div className="firmware-version">
-                      FW Version, Drone Type: <span className="version-text">{getFirmwareVersion()}</span>
-                    </div>
-                  </>
-                )}
-              </>
-            )}
-  
-            {isFileUploaded && (
-              <>
-                {isBatchMode ? (
-                  <button 
-                    onClick={handleDownloadBatchLog}
-                    className="download-button"
-                  >
-                    Download Batch Log
-                  </button>
-                ) : (
-                  <>
-                    <button 
-                      onClick={handleDownload}
-                      className="download-button"
-                    >
-                      Download Param Diff
-                    </button>
-                    <button 
-                      onClick={handleDownloadAppLog}
-                      className="download-button"
-                    >
-                      Download App Log
-                    </button>
-                  </>
-                )}
-              </>
-            )}
           </div>
         </div>
-      </div>
-      
-      {/* Left sidebar */}
-      <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
-        <button className="toggle-button" onClick={toggleSidebar}>
-          <span className="hamburger-icon"></span>
-        </button>
-        <div className="sidebar-content">
-          <h3 className="sidebar-title">Checks</h3>
-          {isSidebarOpen && filteredResults.map((item) => (
-            <button
-              key={item.key}
-              onClick={() => handleButtonClick(item.key)}
-              className={`
-                ${item.value.status ? 'status-success' : 'status-error'}
-                ${selectedContentKey === item.key ? 'active' : ''}
-              `}
-            >
-              {item.key.replace(/_/g, ' ')}
-            </button>
-          ))}
+        
+        {/* Left sidebar */}
+        <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
+          <button className="toggle-button" onClick={toggleSidebar}>
+            <span className="hamburger-icon"></span>
+          </button>
+          <div className="sidebar-content">
+            <h3 className="sidebar-title">Checks</h3>
+            {isSidebarOpen && filteredResults.map((item) => (
+              <button
+                key={item.key}
+                onClick={() => handleButtonClick(item.key)}
+                className={`
+                  ${item.value.status ? 'status-success' : 'status-error'}
+                  ${selectedContentKey === item.key ? 'active' : ''}
+                `}
+              >
+                {item.key.replace(/_/g, ' ')}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-      
-      {/* Center content */}
-      <div slot="center" className="content">
-        {isBatchMode ? (
-          results.length > 0 && (
-            <KeyValueTable 
-              data={results[0].value}
+        
+        {/* Center content */}
+        <div slot="center" className="content">
+          {isBatchMode ? (
+            results.length > 0 && (
+              <KeyValueTable 
+                data={results[0].value}
+              />
+            )
+          ) : (
+            selectedContentKey && (
+              <KeyValueTable 
+                data={filteredResults.find(item => item.key === selectedContentKey).value} 
+              />
+            )
+          )}
+        </div>
+        
+        {/* Right sidebar */}
+        <div slot="right">
+          {isFileUploaded && !isBatchMode && (
+            <TimestampSidebar 
+              timestamps={timestamps}
+              isOpen={isRightSidebarOpen}
+              onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
             />
-          )
-        ) : (
-          selectedContentKey && (
-            <KeyValueTable 
-              data={filteredResults.find(item => item.key === selectedContentKey).value} 
-            />
-          )
-        )}
-      </div>
-      
-      {/* Right sidebar */}
-      <div slot="right">
-        {isFileUploaded && !isBatchMode && (
-          <TimestampSidebar 
-            timestamps={timestamps}
-            isOpen={isRightSidebarOpen}
-            onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
-          />
-        )}
-      </div>
-      
-      {/* Bottom section */}
-      <div slot="bottom" className="ai-summary-wrapper">
-        <AISummary refreshTrigger={aiRefreshTrigger} />
-      </div>
-    </ResizableGridLayout>
+          )}
+        </div>
+        
+        {/* Bottom section */}
+        <div slot="bottom" className="ai-summary-wrapper">
+          <AISummary refreshTrigger={aiRefreshTrigger} />
+        </div>
+      </ResizableGridLayout>
+    </div>
   );
 }
 
