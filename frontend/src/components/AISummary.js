@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './AISummary.css';
+import DownloadButton from './DownloadButton';
 
 const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) => {
   const [summary, setSummary] = useState('');
@@ -58,6 +59,15 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
     }
   };
 
+  // Get the filename from session storage or use a default
+  const getFileName = () => {
+    // Try to get the filename from localStorage or session storage
+    const storedFileName = sessionStorage.getItem('fileName') || 
+                          localStorage.getItem('currentFileName') || 
+                          'log-file';
+    return storedFileName.replace(/\.[^/.]+$/, ''); // Remove extension if present
+  };
+
   return (
     <div 
       className={`ai-summary-container ${displayInCenter ? 'in-center' : isExpanded ? 'expanded' : 'minimized'}`}
@@ -79,18 +89,27 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
         )}
       </div>
       <div className={`ai-summary-content ${isExpanded || displayInCenter ? 'visible' : ''}`}>
-        {loading ? (
-          <p className="loading-text">Generating AI analysis<span className="blink">...</span></p>
-        ) : error ? (
-          <div>
-            <p className="error-message">{error}</p>
-            {rawResponse && (
-              <details>
-                <summary>Debug Info</summary>
-                <pre className="debug-info">{JSON.stringify(rawResponse, null, 2)}</pre>
-              </details>
+        <div className="ai-summary-header">
+          <h2>AI Analysis</h2>
+          <div className="ai-summary-controls">
+            <DownloadButton 
+              summaryText={summary} 
+              fileName={getFileName()} 
+            />
+            {!displayInCenter && onToggle && (
+              <button className="toggle-button" onClick={onToggle}>
+                {mode === 'minimized' ? 'Expand' : 'Minimize'}
+              </button>
             )}
           </div>
+        </div>
+        {loading ? (
+          <div className="ai-loading">
+            <div className="loading-spinner"></div>
+            <p>Generating AI analysis...</p>
+          </div>
+        ) : error ? (
+          <div className="ai-error">{error}</div>
         ) : summary ? (
           <div className="summary-content">
             <p className="log-file-info">Analysis of: {logFile}</p>

@@ -57,9 +57,11 @@
 
 .ai-summary-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  padding-bottom: 15px;
   margin-bottom: 15px;
+  border-bottom: 1px solid rgba(0, 255, 0, 0.2);
 }
 
 .minimize-button {
@@ -169,4 +171,25 @@
   white-space: pre-wrap;
   max-height: 200px;
   overflow-y: auto;
+}
+
+.ai-summary-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.loading-spinner {
+  border: 3px solid rgba(0, 255, 0, 0.1);
+  border-radius: 50%;
+  border-top: 3px solid #00ff00;
+  width: 30px;
+  height: 30px;
+  animation: spin 1s linear infinite;
+  margin-bottom: 15px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 } 

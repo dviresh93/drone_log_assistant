@@ -433,3 +433,25 @@ tr:hover td {
   grid-template-columns: auto 1fr;
   grid-template-rows: auto 1fr;
 }
+
+/* Add or update these styles in your App.css or appropriate global CSS file */
+
+.category-button.active {
+  background-color: #1a3a1a; /* Less bright green background */
+  border: 1px solid #227722; /* Darker border */
+  box-shadow: 0 0 5px rgba(0, 100, 0, 0.3); /* More subtle glow */
+}
+
+.ai-assist-button.active {
+  background-color: #0c2e0c; /* Darker green background */
+  color: #88cc88; /* Less bright text */
+  text-shadow: none; /* Remove text shadow */
+  border: 1px solid #227722; /* Darker border */
+  box-shadow: 0 0 8px rgba(0, 100, 0, 0.4); /* More subtle glow */
+}
+
+/* If you have any other green-glowing elements, update them here */
+.stat-value {
+  color: #88cc88; /* Less bright green for stats */
+  font-weight: 500;
+}
