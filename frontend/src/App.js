@@ -5,6 +5,7 @@ import Loader from './components/Loader';
 import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
 import ResizableGridLayout from './components/ResizableGridLayout';
 import AISummary from './components/AISummary';
+import LandingPage from './components/LandingPage';
 
 // Helper functions
 const formatInterval = (interval) => {
@@ -499,8 +500,7 @@ function App() {
         
         <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
           <div className="sidebar-content">
-            <h3 className="sidebar-title">Checks</h3>
-            {isSidebarOpen && filteredResults.map((item) => (
+            {isSidebarOpen && filteredResults.length > 0 && filteredResults.map((item) => (
               <button
                 key={item.key}
                 onClick={() => handleButtonClick(item.key)}
@@ -513,7 +513,7 @@ function App() {
               </button>
             ))}
             
-            {/* Add AI Assist button */}
+            {/* AI Assist button */}
             {isSidebarOpen && isFileUploaded && (
               <button
                 onClick={() => {
@@ -530,7 +530,9 @@ function App() {
         </div>
         
         <div slot="center" className="content">
-          {isAIAssistSelected ? (
+          {!isFileUploaded ? (
+            <LandingPage />
+          ) : isAIAssistSelected ? (
             <div className="ai-analysis-wrapper">
               <AISummary />
             </div>

@@ -1,0 +1,27 @@
+# Landing page content configuration
+title: "ULog Analyzer"
+
+summary: >
+  A comprehensive diagnostic tool for analyzing drone flight logs. 
+  This tool automatically evaluates ULog files from PX4-based drones, 
+  providing system health checks and AI-assisted insights.
+
+instructions:
+  - Upload a ULog file. Green tabs indicate passed checks, red tabs indicate failed checks requiring inspection.
+  - For failed checks, click on the tab to expand and view timestamps and values.
+  - Use Parameter Diff to compare parameter changes between logs.
+  - For deeper analysis, use the AI Assist feature to get intelligent summaries of log contents.
+  - For comparing timestamps with Auterion suite logs or logs.px4.io, convert timestamps from seconds to minutes.
+
+limitations:
+  - Requires complete ULog files with essential data topics
+  - Some checks require manual confirmation using tools like PlotJuggler
+  - App logs and parameter diff files are stored in backend/logs/
+
+key_features:
+  - Automated log analysis and error detection
+  - Detailed timestamp analysis for troubleshooting
+  - Parameter change tracking and comparison
+  - AI-assisted log interpretation
+  - Batch processing for multiple logs
+  - Time interval visualization 

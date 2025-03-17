@@ -1,0 +1,149 @@
+.landing-page {
+  padding: 20px;
+  color: #e0e0e0;
+  height: 100%;
+  overflow-y: auto;
+  background-color: #1a1a1a;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.landing-title {
+  font-size: 28px;
+  margin-bottom: 8px;
+  color: #00ff00;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #333;
+}
+
+/* Summary and versions layout */
+.landing-summary-container {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.landing-summary {
+  flex: 1;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.landing-summary p {
+  margin: 0;
+}
+
+/* Version section styling */
+.version-section {
+  flex: 1;
+  background-color: #222;
+  border-radius: 6px;
+  padding: 12px;
+  border-left: 3px solid #00ff00;
+  min-width: 300px;
+}
+
+.version-section h2 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 18px;
+  color: #00ff00;
+}
+
+.version-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.version-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.version-item h3 {
+  margin: 0 0 5px 0;
+  font-size: 16px;
+  color: #00ff00;
+}
+
+.version-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.version-tag {
+  background-color: #333;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-family: monospace;
+  font-size: 13px;
+}
+
+/* Content grid for main sections */
+.landing-content-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.landing-column {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.landing-section {
+  background-color: #222;
+  border-radius: 6px;
+  padding: 15px;
+}
+
+.landing-section h2 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  font-size: 18px;
+  color: #00ff00;
+}
+
+.instructions-section {
+  grid-column: 1;
+}
+
+.landing-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.landing-list li {
+  margin-bottom: 8px;
+  line-height: 1.4;
+  font-size: 14px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1000px) {
+  .landing-summary-container {
+    flex-direction: column;
+  }
+  
+  .landing-content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.landing-page-loading,
+.landing-page-error {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  font-size: 18px;
+}
+
+.landing-page-error {
+  color: #ff6b6b;
+} 

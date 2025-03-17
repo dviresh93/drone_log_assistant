@@ -1,6 +1,7 @@
 # server.py
 import logging
 import os
+import yaml
 from flask import Flask, request, jsonify, Response, send_file
 from flask_cors import CORS
 from pyulog import ULog
@@ -33,6 +34,48 @@ class UlogHandler:
         self.app.route('/download_batch_log', methods=['GET'])(self.download_batch_log)
         self.app.route('/download_param_diff', methods=['GET'])(self.download_param_diff)
         self.app.route('/get_ai_summary', methods=['GET'])(self.get_ai_summary)
+        self.app.route('/landing_page_content', methods=['GET'])(self.get_landing_page_content)
+
+    def _load_yaml_config(self, file_path):
+        """Load YAML configuration file"""
+        try:
+            with open(file_path, 'r') as file:
+                return yaml.safe_load(file)
+        except Exception as e:
+            self.logger.error(f"Error loading config file {file_path}: {e}")
+            return None
+    
+    def get_landing_page_content(self):
+        """Serve landing page content from configuration"""
+        try:
+            self.logger.info("Loading landing page content")
+            file_path = os.path.join("config", "landing_page_content.yaml")
+            config = self._load_yaml_config(file_path)
+            
+            if not config:
+                return jsonify({"error": "Could not load landing page configuration"}), 500
+            
+            # Add supported versions from drone threshold files
+            supported_versions = {}
+            
+            # Get Astro supported versions
+            astro_path = os.path.join("config", "drone_thresholds", "astro.yaml")
+            astro_config = self._load_yaml_config(astro_path)
+            if astro_config and "fw_version" in astro_config:
+                supported_versions["Astro"] = astro_config["fw_version"]
+            
+            # Get Alta supported versions
+            alta_path = os.path.join("config", "drone_thresholds", "alta.yaml")
+            alta_config = self._load_yaml_config(alta_path)
+            if alta_config and "fw_version" in alta_config:
+                supported_versions["AltaX"] = alta_config["fw_version"]
+            
+            config["supported_versions"] = supported_versions
+            return jsonify(config)
+            
+        except Exception as e:
+            self.logger.error(f"Error getting landing page content: {str(e)}", exc_info=True)
+            return jsonify({"error": f"Failed to load landing page content: {str(e)}"}), 500
 
     def display_results_to_webpage(self, output):
         return Response(output, content_type='text/plain')
