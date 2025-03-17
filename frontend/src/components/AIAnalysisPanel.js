@@ -1,64 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import AISummary from './AISummary';
+import './AIAnalysisPanel.css';
 
-const AIAnalysisPanel = ({ children, initialSize, minSize, maxSize, onResize }) => {
-  const [mode, setMode] = useState('normal'); // normal, minimized, fullscreen
-  const [currentSize, setCurrentSize] = useState(initialSize);
-  const [previousSize, setPreviousSize] = useState(initialSize);
-
-  useEffect(() => {
-    let newSize;
-    switch(mode) {
-      case 'minimized':
-        newSize = 40;
-        break;
-      case 'fullscreen':
-        newSize = window.innerHeight - 60;
-        break;
-      default:
-        newSize = previousSize;
-    }
-    setCurrentSize(newSize);
-    onResize(newSize);
-  }, [mode, previousSize, onResize]);
-
-  const handleModeChange = (newMode) => {
-    if (mode !== newMode) {
-      setPreviousSize(currentSize);
-      setMode(newMode);
-    }
-  };
-
+// Completely nullify the refresh trigger to prevent automatic generation
+const AIAnalysisPanel = ({ refreshTrigger, mode, onToggle }) => {
+  // The key is to NEVER pass the refreshTrigger to AISummary
+  // unless it's from the Generate button
   return (
-    <div className={`ai-analysis-panel ${mode}`}>
-      <div className="ai-panel-header">
-        <div className="ai-panel-title">AI Analysis</div>
-        <div className="panel-controls">
-          <button 
-            className={`panel-control-button ${mode === 'minimized' ? 'active' : ''}`}
-            onClick={() => handleModeChange('minimized')}
-            title="Minimize"
-          >
-            <span className="icon">_</span>
-          </button>
-          <button 
-            className={`panel-control-button ${mode === 'normal' ? 'active' : ''}`}
-            onClick={() => handleModeChange('normal')}
-            title="Normal"
-          >
-            <span className="icon">□</span>
-          </button>
-          <button 
-            className={`panel-control-button ${mode === 'fullscreen' ? 'active' : ''}`}
-            onClick={() => handleModeChange('fullscreen')}
-            title="Full Screen"
-          >
-            <span className="icon">▢</span>
-          </button>
-        </div>
-      </div>
-      <div className="ai-panel-content">
-        {children}
-      </div>
+    <div className="ai-analysis-panel">
+      <AISummary
+        refreshTrigger={0} // Always pass 0 instead of the actual refreshTrigger
+        mode={mode}
+        onToggle={onToggle}
+        displayInCenter={true}
+      />
     </div>
   );
 };

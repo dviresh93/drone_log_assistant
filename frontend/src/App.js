@@ -4,6 +4,7 @@ import KeyValueTable from './components/KeyValueTable';
 import Loader from './components/Loader';
 import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
 import AISummary from './components/AISummary';
+import AIAnalysisPanel from './components/AIAnalysisPanel';
 import ResizableGridLayout from './components/ResizableGridLayout';
 
 // Helper functions
@@ -48,11 +49,6 @@ function App() {
       console.log("Setting bottom mode to:", newMode);
       return newMode;
     });
-    
-    if (bottomMode === 'minimized') {
-      // Only trigger refresh when expanding
-      setAiRefreshTrigger(prev => prev + 1);
-    }
   };
 
   const handleFileUpload = async (event) => {
@@ -541,7 +537,6 @@ function App() {
                   setSelectedContentKey(null);
                   setIsAIAssistSelected(true);
                   setBottomMode('minimized');
-                  setAiRefreshTrigger(prev => prev + 1);
                 }}
                 className={`ai-assist-button ${isAIAssistSelected ? 'active' : ''} ${isBatchMode ? 'batch-mode' : ''}`}
               >
@@ -553,11 +548,13 @@ function App() {
         
         <div slot="center" className="content">
           {isAIAssistSelected ? (
-            <AISummary 
-              refreshTrigger={aiRefreshTrigger} 
-              mode="normal" 
-              displayInCenter={true}
-            />
+            <div className="ai-analysis-wrapper">
+              <AIAnalysisPanel 
+                refreshTrigger={aiRefreshTrigger} 
+                mode="normal" 
+                onToggle={() => {}}
+              />
+            </div>
           ) : isBatchMode ? (
             results.length > 0 && (
               <KeyValueTable 

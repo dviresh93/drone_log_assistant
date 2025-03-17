@@ -62,6 +62,7 @@
   padding-bottom: 15px;
   margin-bottom: 15px;
   border-bottom: 1px solid rgba(0, 255, 0, 0.2);
+  flex-wrap: wrap;
 }
 
 .minimize-button {
@@ -175,7 +176,7 @@
 
 .ai-summary-controls {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
 
@@ -192,4 +193,107 @@
 @keyframes spin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
+}
+
+.ai-metadata {
+  background-color: #111;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 15px;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  color: #88cc88;
+  border-left: 3px solid #227722;
+}
+
+.ai-timestamp, .ai-model {
+  opacity: 0.8;
+}
+
+.regenerate-button {
+  background-color: #1a1a1a;
+  color: #88cc88;
+  border: 1px solid #227722;
+  padding: 8px 15px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  margin-right: 8px;
+}
+
+.regenerate-button:hover {
+  background-color: #222222;
+  border-color: #339933;
+  color: #aaffaa;
+}
+
+.regenerate-button:active {
+  transform: translateY(1px);
+}
+
+.regenerate-button::before {
+  content: "🔄";
+  margin-right: 8px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.regenerate-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.generate-button {
+  background-color: #227722;
+  color: white;
+  border: 1px solid #227722;
+  padding: 8px 15px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  margin-right: 8px;
+}
+
+.generate-button:hover {
+  background-color: #339933;
+  border-color: #339933;
+}
+
+.generate-button:active {
+  transform: translateY(1px);
+}
+
+.generate-button::before {
+  content: "✨";
+  margin-right: 8px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 30px;
+  color: #888;
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  margin-top: 20px;
+}
+
+@media (max-width: 768px) {
+  .ai-summary-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .ai-summary-controls {
+    margin-top: 10px;
+    width: 100%;
+  }
 } 
