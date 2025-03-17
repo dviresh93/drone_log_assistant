@@ -102,3 +102,10 @@ const ResizableGridLayout = ({ children, isAIAssistSelected }) => {
 };
 
 export default ResizableGridLayout; 
+
+// Add to your main app component (e.g., App.js)
+window.setBottomMode = (mode) => {
+  console.log('setBottomMode called with:', mode);
+  console.trace('Called from:');
+  // You can implement a real function here later
+}; 

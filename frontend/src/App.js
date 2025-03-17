@@ -38,7 +38,7 @@ function App() {
   const [isBatchMode, setIsBatchMode] = useState(false);
   const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
-  const [setBottomMode] = useState('minimized');
+  const [bottomMode, setBottomMode] = useState('minimized');
   const [isAIAssistSelected, setIsAIAssistSelected] = useState(false);
 
   const handleFileUpload = async (event) => {
@@ -519,7 +519,6 @@ function App() {
                 onClick={() => {
                   setSelectedContentKey(null);
                   setIsAIAssistSelected(true);
-                  setBottomMode('minimized');
                 }}
                 className={`ai-assist-button ${isAIAssistSelected ? 'active' : ''} ${isBatchMode ? 'batch-mode' : ''}`}
               >

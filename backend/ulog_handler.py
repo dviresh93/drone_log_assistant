@@ -65,7 +65,7 @@ class UlogHandler:
                 supported_versions["Astro"] = astro_config["fw_version"]
             
             # Get Alta supported versions
-            alta_path = os.path.join("config", "drone_thresholds", "alta.yaml")
+            alta_path = os.path.join("config", "drone_thresholds", "altax.yaml")
             alta_config = self._load_yaml_config(alta_path)
             if alta_config and "fw_version" in alta_config:
                 supported_versions["AltaX"] = alta_config["fw_version"]
