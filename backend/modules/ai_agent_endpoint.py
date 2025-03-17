@@ -12,7 +12,7 @@ class AiAgentEndpoint():
         # You should set the API key in your environment or config
         self.llm = ChatOpenAI(model="gpt-3.5-turbo", temperature=0.7)
     
-    def summarize_ulog_results(self):
+    def summarize_ulog_results(self, report_type="detailed"):
         # Get log data from the base module
         log_output = self.base_log_parser_module.log_files
         
@@ -22,11 +22,21 @@ class AiAgentEndpoint():
         # Determine if we're dealing with a single log file or multiple files
         is_single_file = self._is_single_log_file(log_output)
         
-        # Select the appropriate prompt template based on the log data
+        # Select the appropriate prompt template based on the log data and report type
         if is_single_file:
-            prompt_template = self._get_single_file_prompt()
+            if report_type == "summary":
+                prompt_template = self._get_single_file_summary_prompt()
+            elif report_type == "concise":
+                prompt_template = self._get_single_file_concise_prompt()
+            else:  # detailed is the default
+                prompt_template = self._get_single_file_detailed_prompt()
         else:
-            prompt_template = self._get_batch_files_prompt()
+            if report_type == "summary":
+                prompt_template = self._get_batch_files_summary_prompt()
+            elif report_type == "concise":
+                prompt_template = self._get_batch_files_concise_prompt()
+            else:  # detailed is the default
+                prompt_template = self._get_batch_files_detailed_prompt()
         
         # Create and execute the chain
         chain = LLMChain(
@@ -54,9 +64,9 @@ class AiAgentEndpoint():
             return True
         return False
     
-    def _get_single_file_prompt(self):
+    def _get_single_file_detailed_prompt(self):
         """
-        Return a prompt template optimized for single log file analysis.
+        Return a detailed prompt template for single log file analysis.
         """
         return PromptTemplate(
             input_variables=["log_content"],
@@ -96,9 +106,59 @@ class AiAgentEndpoint():
             """
         )
     
-    def _get_batch_files_prompt(self):
+    def _get_single_file_summary_prompt(self):
         """
-        Return a prompt template optimized for batch log file analysis.
+        Return a summary prompt template for single log file analysis.
+        """
+        return PromptTemplate(
+            input_variables=["log_content"],
+            template="""
+            You are a specialist in analyzing drone flight logs processed by the uLog parser tool. Based on the following log data from a single flight:
+            
+            {log_content}
+            
+            Provide a brief summary of this flight log with the following structure:
+            
+            1. Flight Status:
+               * Passed or Failed - one line explanation
+               * Flight duration
+            
+            2. Key Findings (3-5 bullet points):
+               * List only the most significant findings
+               * Focus on any critical issues that caused failure
+            
+            3. Recommendations (1-2 bullet points):
+               * Provide only essential recommendations
+            
+            Keep your response concise and to the point - no more than 10-15 lines total.
+            Use markdown formatting for readability.
+            """
+        )
+    
+    def _get_single_file_concise_prompt(self):
+        """
+        Return a concise prompt template for single log file analysis.
+        """
+        return PromptTemplate(
+            input_variables=["log_content"],
+            template="""
+            You are a specialist in analyzing drone flight logs processed by the uLog parser tool. Based on the following log data from a single flight:
+            
+            {log_content}
+            
+            Provide an extremely concise analysis focusing ONLY on:
+            
+            1. Status: PASS/FAIL
+            2. Critical Issues: List only issues that caused failure, if any
+            3. Action Items: Maximum 1-2 recommendations, only if necessary
+            
+            Keep your entire response under 5-7 lines total. Use markdown for formatting.
+            """
+        )
+    
+    def _get_batch_files_detailed_prompt(self):
+        """
+        Return a detailed prompt template for batch log file analysis.
         """
         return PromptTemplate(
             input_variables=["log_content"],
@@ -146,6 +206,55 @@ class AiAgentEndpoint():
             5. Only use information provided in the input text - do not invent or assume details.
             
             Format your output as a clean markdown report with clear sections and subsections.
+            """
+        )
+    
+    def _get_batch_files_summary_prompt(self):
+        """
+        Return a summary prompt template for batch log file analysis.
+        """
+        return PromptTemplate(
+            input_variables=["log_content"],
+            template="""
+            You are a specialist in analyzing drone flight logs processed by the uLog parser tool. Based on the following log data from multiple flights:
+            
+            {log_content}
+            
+            Provide a brief summary with:
+            
+            1. Basic Statistics:
+               * Total files: X
+               * Pass rate: X%
+               * Fail rate: X%
+               * Invalid rate: X%
+            
+            2. Top Issue Categories:
+               * List the 3-5 most common issue types and how many logs had each
+            
+            3. Overall Assessment:
+               * 1-2 sentence evaluation of the dataset
+            
+            Keep your response under 15 lines total. Use markdown for formatting.
+            """
+        )
+    
+    def _get_batch_files_concise_prompt(self):
+        """
+        Return a concise prompt template for batch log file analysis.
+        """
+        return PromptTemplate(
+            input_variables=["log_content"],
+            template="""
+            You are a specialist in analyzing drone flight logs processed by the uLog parser tool. Based on the following log data from multiple flights:
+            
+            {log_content}
+            
+            Provide only:
+            
+            1. Files: X total, X% pass, X% fail, X% invalid
+            2. Top Issues: List only the top 1-3 issue types
+            
+            Keep your entire response under 5 lines. Use markdown.
             """
         )
     

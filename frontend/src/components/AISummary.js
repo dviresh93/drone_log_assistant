@@ -8,7 +8,8 @@ const summaryCache = {
   data: null,
   timestamp: null,
   modelInfo: null,
-  logFile: null
+  logFile: null,
+  reportType: 'detailed' // Default report type
 };
 
 const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) => {
@@ -18,6 +19,7 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
   const [error, setError] = useState(null);
   const [timestamp, setTimestamp] = useState('');
   const [modelInfo, setModelInfo] = useState('');
+  const [reportType, setReportType] = useState(summaryCache.reportType || 'detailed');
   
   // Use refs to track state without triggering re-renders
   const requestInProgress = useRef(false);
@@ -32,8 +34,9 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
       setLogFile(summaryCache.logFile || '');
       setTimestamp(summaryCache.timestamp || new Date().toLocaleString());
       setModelInfo(summaryCache.modelInfo || 'GPT Model');
+      setReportType(summaryCache.reportType || 'detailed');
     }
-  }, []); // Empty dependency array - runs once on mount
+  }, []);
 
   // Function to fetch the AI summary
   const fetchSummary = useCallback(async (forceRefresh = false) => {
@@ -43,9 +46,9 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
       return;
     }
     
-    // If we have cached data and aren't forcing refresh, use cache
-    if (summaryCache.data && !forceRefresh) {
-      console.log("Using cached summary data");
+    // If we have cached data for this report type and aren't forcing refresh, use cache
+    if (summaryCache.data && summaryCache.reportType === reportType && !forceRefresh) {
+      console.log("Using cached summary data for report type:", reportType);
       setSummary(summaryCache.data);
       setLogFile(summaryCache.logFile || '');
       setTimestamp(summaryCache.timestamp || new Date().toLocaleString());
@@ -58,8 +61,10 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
     requestInProgress.current = true;
     
     try {
-      console.log("AISummary: Fetching fresh summary...");
-      const response = await axios.get('/get_ai_summary');
+      console.log(`AISummary: Fetching ${reportType} summary...`);
+      const response = await axios.get('/get_ai_summary', {
+        params: { report_type: reportType }
+      });
       
       // Set current timestamp
       const now = new Date();
@@ -95,6 +100,7 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
         summaryCache.logFile = logFileName;
         summaryCache.timestamp = formattedTime;
         summaryCache.modelInfo = modelName;
+        summaryCache.reportType = reportType;
       } else {
         throw new Error('No data received from server');
       }
@@ -105,7 +111,7 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
       setLoading(false);
       requestInProgress.current = false;
     }
-  }, []);
+  }, [reportType]);
 
   // Handle the refresh trigger (explicit refresh)
   useEffect(() => {
@@ -114,6 +120,16 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
       fetchSummary(true); // Force refresh
     }
   }, [refreshTrigger, fetchSummary]);
+
+  // Handle changing the report type
+  const handleReportTypeChange = (e) => {
+    const newType = e.target.value;
+    setReportType(newType);
+    summaryCache.reportType = newType;
+    
+    // Don't automatically fetch when type changes - wait for user to click generate
+    console.log("Report type changed to:", newType);
+  };
 
   // Get the filename from session storage or use a default
   const getFileName = () => {
@@ -129,25 +145,24 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
       className={`ai-summary-container ${displayInCenter ? 'in-center' : isExpanded ? 'expanded' : 'minimized'}`}
       onClick={!isExpanded && !displayInCenter ? onToggle : undefined}
     >
-      <div className="ai-summary-bar">
-        <h3>AI Analysis</h3>
-        {isExpanded && !displayInCenter && (
-          <button 
-            className="minimize-button" 
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggle();
-            }}
-            title="Minimize"
-          >
-            <span className="icon">_</span>
-          </button>
-        )}
-      </div>
       <div className={`ai-summary-content ${isExpanded || displayInCenter ? 'visible' : ''}`}>
         <div className="ai-summary-header">
           <h2>AI Analysis</h2>
           <div className="ai-summary-controls">
+            <div className="report-type-selector">
+              <label htmlFor="report-type">Report Type:</label>
+              <select 
+                id="report-type" 
+                value={reportType} 
+                onChange={handleReportTypeChange}
+                className="report-type-dropdown"
+              >
+                <option value="detailed">Detailed</option>
+                <option value="summary">Summary</option>
+                <option value="concise">Concise</option>
+              </select>
+            </div>
+            
             <button 
               className={summary ? "regenerate-button" : "generate-button"} 
               onClick={() => fetchSummary(true)}
@@ -155,16 +170,12 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
             >
               {summary ? "Regenerate Report" : "Generate Report"}
             </button>
+            
             {summary && (
               <DownloadButton 
                 summaryText={summary} 
                 fileName={getFileName()} 
               />
-            )}
-            {!displayInCenter && onToggle && (
-              <button className="toggle-button" onClick={onToggle}>
-                {mode === 'minimized' ? 'Expand' : 'Minimize'}
-              </button>
             )}
           </div>
         </div>
@@ -181,6 +192,7 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
             {timestamp && (
               <div className="ai-metadata">
                 <span className="ai-timestamp">Generated: {timestamp}</span>
+                <span className="ai-report-type">Type: {reportType.charAt(0).toUpperCase() + reportType.slice(1)}</span>
                 {modelInfo && <span className="ai-model">Model: {modelInfo}</span>}
               </div>
             )}
@@ -189,7 +201,7 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
           </div>
         ) : (
           <div className="empty-state">
-            <p>No analysis available yet. Click "Generate Report" to analyze the uploaded log file.</p>
+            <p>No analysis available yet. Select a report type and click "Generate Report" to analyze the uploaded log file.</p>
           </div>
         )}
       </div>

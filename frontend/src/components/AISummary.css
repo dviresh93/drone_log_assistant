@@ -57,12 +57,11 @@
 
 .ai-summary-header {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding-bottom: 15px;
+  align-items: center;
   margin-bottom: 15px;
-  border-bottom: 1px solid rgba(0, 255, 0, 0.2);
-  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #333;
 }
 
 .minimize-button {
@@ -92,25 +91,18 @@
 }
 
 .log-file-info {
-  font-size: 0.9em;
-  color: #33aa33;
-  margin-bottom: 10px;
-  font-style: italic;
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 15px;
 }
 
 .summary-text {
-  white-space: pre-line;
+  color: #ccc;
   line-height: 1.5;
-  background-color: #000000;
-  color: #33cc33;
-  padding: 10px;
-  border-radius: 4px;
-  border-left: 4px solid #33cc33;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  max-width: 100%;
-  text-shadow: 0 0 5px rgba(51, 204, 51, 0.3);
-  overflow-y: auto;
+}
+
+.summary-text h1, .summary-text h2, .summary-text h3 {
+  color: #00aa00;
 }
 
 .error-message {
@@ -176,8 +168,8 @@
 
 .ai-summary-controls {
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 10px;
 }
 
 .loading-spinner {
@@ -196,47 +188,52 @@
 }
 
 .ai-metadata {
-  background-color: #111;
-  padding: 8px 12px;
-  border-radius: 4px;
-  margin-bottom: 15px;
-  font-size: 12px;
   display: flex;
-  justify-content: space-between;
-  color: #88cc88;
-  border-left: 3px solid #227722;
+  flex-wrap: wrap;
+  gap: 15px;
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px dotted #333;
 }
 
 .ai-timestamp, .ai-model {
   opacity: 0.8;
 }
 
-.regenerate-button {
-  background-color: #1a1a1a;
-  color: #88cc88;
-  border: 1px solid #227722;
-  padding: 8px 15px;
-  border-radius: 4px;
+.regenerate-button,
+.generate-button,
+button.download-ai-report-button {
+  background-color: #222;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 3px;
+  padding: 5px 12px;
+  height: 30px;
+  font-size: 13px;
   cursor: pointer;
+  transition: all 0.2s;
   display: inline-flex;
   align-items: center;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  margin-right: 8px;
+  white-space: nowrap;
 }
 
-.regenerate-button:hover {
-  background-color: #222222;
-  border-color: #339933;
-  color: #aaffaa;
+.regenerate-button:hover,
+.generate-button:hover,
+button.download-ai-report-button:hover {
+  border-color: #666;
+  background-color: #333;
 }
 
-.regenerate-button:active {
+.regenerate-button:active,
+.generate-button:active {
   transform: translateY(1px);
 }
 
-.regenerate-button::before {
-  content: "🔄";
+.regenerate-button::before,
+.generate-button::before {
+  content: "✨";
   margin-right: 8px;
   font-size: 14px;
   opacity: 0.8;
@@ -245,36 +242,6 @@
 .regenerate-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.generate-button {
-  background-color: #227722;
-  color: white;
-  border: 1px solid #227722;
-  padding: 8px 15px;
-  border-radius: 4px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  margin-right: 8px;
-}
-
-.generate-button:hover {
-  background-color: #339933;
-  border-color: #339933;
-}
-
-.generate-button:active {
-  transform: translateY(1px);
-}
-
-.generate-button::before {
-  content: "✨";
-  margin-right: 8px;
-  font-size: 14px;
-  opacity: 0.8;
 }
 
 .empty-state {
@@ -286,6 +253,49 @@
   margin-top: 20px;
 }
 
+/* Report Type Label & Dropdown */
+.report-type-selector {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.report-type-selector label {
+  color: #ccc;
+  margin-right: 8px;
+  font-size: 13px;
+}
+
+.report-type-dropdown {
+  background-color: #222;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 3px;
+  padding: 5px 8px;
+  font-size: 13px;
+  height: 30px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.report-type-dropdown:hover {
+  border-color: #666;
+}
+
+.report-type-dropdown:focus {
+  outline: none;
+  border-color: #00aa00;
+}
+
+/* AI summary title */
+.ai-summary-content h2 {
+  font-size: 18px;
+  color: #00aa00;
+  margin: 0;
+  font-weight: 500;
+}
+
+/* For smaller screens */
 @media (max-width: 768px) {
   .ai-summary-header {
     flex-direction: column;
@@ -295,5 +305,6 @@
   .ai-summary-controls {
     margin-top: 10px;
     width: 100%;
+    flex-wrap: wrap;
   }
 } 

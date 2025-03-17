@@ -3,19 +3,18 @@ import './App.css';
 import KeyValueTable from './components/KeyValueTable';
 import Loader from './components/Loader';
 import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
-import AISummary from './components/AISummary';
-import AIAnalysisPanel from './components/AIAnalysisPanel';
 import ResizableGridLayout from './components/ResizableGridLayout';
+import AISummary from './components/AISummary';
 
 // Helper functions
-
 const formatInterval = (interval) => {
   if (!Array.isArray(interval)) return 'Invalid interval';
   const [start, end] = interval;
   return `${start.toFixed(2)}s → ${end.toFixed(2)}s`;
 };
 
-const formatIntervalList = (intervals) => {
+// Keep only the exported version, removing the duplicate declaration
+export const formatIntervalList = (intervals) => {
   if (!Array.isArray(intervals) || intervals.length === 0) return 'No data';
   return intervals.map((interval, index) => (
     <div key={index} className="timestamp-interval">
@@ -32,24 +31,14 @@ function App() {
   const [results, setResults] = useState([]);
   const [selectedContentKey, setSelectedContentKey] = useState(null);
   const [fileName, setFileName] = useState('');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen] = useState(true);
   const [isFileUploaded, setIsFileUploaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isBatchMode, setIsBatchMode] = useState(false);
   const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
-  const [aiRefreshTrigger, setAiRefreshTrigger] = useState(0);
-  const [bottomMode, setBottomMode] = useState('minimized');
+  const [setBottomMode] = useState('minimized');
   const [isAIAssistSelected, setIsAIAssistSelected] = useState(false);
-
-  const toggleBottomMode = () => {
-    console.log("Toggling bottom mode from:", bottomMode);
-    setBottomMode(prevMode => {
-      const newMode = prevMode === 'minimized' ? 'normal' : 'minimized';
-      console.log("Setting bottom mode to:", newMode);
-      return newMode;
-    });
-  };
 
   const handleFileUpload = async (event) => {
     if (!event.target.files || event.target.files.length === 0) return;
@@ -104,7 +93,7 @@ function App() {
       }
       setIsFileUploaded(true);
       setSelectedContentKey(null);
-      setAiRefreshTrigger(prev => prev + 1);
+      setIsAIAssistSelected(true);
     } catch (error) {
       console.error('Error uploading files:', error);
       alert('Error processing files. Please try again.');
@@ -207,10 +196,6 @@ function App() {
   const handleButtonClick = (contentKey) => {
     setSelectedContentKey(contentKey);
     setIsAIAssistSelected(false);
-  };
-
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
   };
 
   const filteredResults = results.filter(item => 
@@ -408,8 +393,6 @@ function App() {
     if (isBatchMode && results.length > 0 && !loading) {
       // Set AI Assist to be selected
       setIsAIAssistSelected(true);
-      // Trigger AI refresh to load the data
-      setAiRefreshTrigger(prev => prev + 1);
     }
   }, [isBatchMode, results, loading]); // Dependencies to watch
 
@@ -549,11 +532,7 @@ function App() {
         <div slot="center" className="content">
           {isAIAssistSelected ? (
             <div className="ai-analysis-wrapper">
-              <AIAnalysisPanel 
-                refreshTrigger={aiRefreshTrigger} 
-                mode="normal" 
-                onToggle={() => {}}
-              />
+              <AISummary />
             </div>
           ) : isBatchMode ? (
             results.length > 0 && (
