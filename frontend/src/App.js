@@ -373,6 +373,32 @@ function App() {
         margin: 0;
         border-radius: 8px;
       }
+
+      /* Add batch mode styles */
+      .ai-assist-button.batch-mode {
+        background-color: #002200;
+        border-width: 2px;
+        font-size: 16px;
+        padding: 14px 15px;
+        margin-top: 30px;
+        position: relative;
+      }
+      
+      .ai-assist-button.batch-mode::before {
+        content: "🤖🔄";
+        margin-right: 8px;
+      }
+      
+      .ai-assist-button.batch-mode::after {
+        content: "Batch Analysis";
+        position: absolute;
+        top: -20px;
+        left: 0;
+        font-size: 12px;
+        color: #00ff00;
+        font-weight: normal;
+        letter-spacing: normal;
+      }
     `;
     document.head.appendChild(style);
     
@@ -380,6 +406,16 @@ function App() {
       document.head.removeChild(style);
     };
   }, []);
+
+  useEffect(() => {
+    // When batch mode is enabled and processing is complete (results are available)
+    if (isBatchMode && results.length > 0 && !loading) {
+      // Set AI Assist to be selected
+      setIsAIAssistSelected(true);
+      // Trigger AI refresh to load the data
+      setAiRefreshTrigger(prev => prev + 1);
+    }
+  }, [isBatchMode, results, loading]); // Dependencies to watch
 
   return (
     <div className="App">
@@ -507,9 +543,9 @@ function App() {
                   setBottomMode('minimized');
                   setAiRefreshTrigger(prev => prev + 1);
                 }}
-                className={`ai-assist-button ${isAIAssistSelected ? 'active' : ''}`}
+                className={`ai-assist-button ${isAIAssistSelected ? 'active' : ''} ${isBatchMode ? 'batch-mode' : ''}`}
               >
-                AI Assist
+                AI Assist {isBatchMode && '(Batch Mode)'}
               </button>
             )}
           </div>
