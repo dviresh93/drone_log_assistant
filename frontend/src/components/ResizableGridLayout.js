@@ -81,8 +81,8 @@ const ResizableGridLayout = ({ children, isAIAssistSelected }) => {
         </ResizablePanel>
       </div>
       
-      {/* Bottom section - only render if AI Assist is not selected */}
-      {!isAIAssistSelected && (
+      {/* Only render bottom panel if it exists */}
+      {bottomSection && !isAIAssistSelected && (
         <ResizablePanel 
           direction="top" 
           initialSize={bottomSize}

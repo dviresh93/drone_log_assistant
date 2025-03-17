@@ -385,7 +385,6 @@ function App() {
     <div className="App">
       {loading && <Loader />}
       <ResizableGridLayout isAIAssistSelected={isAIAssistSelected}>
-        {/* Top section */}
         <div slot="top" className="top-section">
           <div className="header-container">
             <div className="action-group">
@@ -483,7 +482,6 @@ function App() {
           </div>
         </div>
         
-        {/* Left sidebar */}
         <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
           <div className="sidebar-content">
             <h3 className="sidebar-title">Checks</h3>
@@ -517,7 +515,6 @@ function App() {
           </div>
         </div>
         
-        {/* Center content */}
         <div slot="center" className="content">
           {isAIAssistSelected ? (
             <AISummary 
@@ -540,8 +537,7 @@ function App() {
           )}
         </div>
         
-        {/* Right sidebar */}
-        <div slot="right">
+        <div slot="right" className="right-sidebar">
           {isFileUploaded && !isBatchMode && (
             <TimestampSidebar 
               timestamps={timestamps}
@@ -549,15 +545,6 @@ function App() {
               onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
             />
           )}
-        </div>
-        
-        {/* Bottom section */}
-        <div slot="bottom" className="ai-summary-wrapper" style={{ display: isAIAssistSelected ? 'none' : 'block' }}>
-          <AISummary 
-            refreshTrigger={aiRefreshTrigger} 
-            mode={bottomMode} 
-            onToggle={toggleBottomMode}
-          />
         </div>
       </ResizableGridLayout>
     </div>
