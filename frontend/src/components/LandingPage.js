@@ -9,11 +9,13 @@ const LandingPage = () => {
     instructions: [],
     limitations: [],
     key_features: [],
+    pass_fail_criteria: [],
     supported_versions: {}
   });
   
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [activeTab, setActiveTab] = useState('instructions');
   
   useEffect(() => {
     const fetchContent = async () => {
@@ -33,7 +35,7 @@ const LandingPage = () => {
   }, []);
   
   if (loading) {
-    return <div className="landing-page-loading">Loading...</div>;
+    return <div className="landing-page-loading">Loading content...</div>;
   }
   
   if (error) {
@@ -66,18 +68,52 @@ const LandingPage = () => {
         </div>
       </div>
       
-      <div className="landing-content-grid">
-        <div className="landing-section instructions-section">
-          <h2>Instructions</h2>
-          <ol className="landing-list">
-            {content.instructions.map((item, index) => (
-              <li key={`instruction-${index}`}>{item}</li>
-            ))}
-          </ol>
-        </div>
+      <div className="tab-navigation">
+        <button 
+          className={`tab-button ${activeTab === 'instructions' ? 'active' : ''}`}
+          onClick={() => setActiveTab('instructions')}
+        >
+          Instructions
+        </button>
+        <button 
+          className={`tab-button ${activeTab === 'features' ? 'active' : ''}`}
+          onClick={() => setActiveTab('features')}
+        >
+          Features
+        </button>
+        <button 
+          className={`tab-button ${activeTab === 'limitations' ? 'active' : ''}`}
+          onClick={() => setActiveTab('limitations')}
+        >
+          Limitations
+        </button>
+      </div>
+      
+      <div className="tab-content">
+        {activeTab === 'instructions' && (
+          <div className="instructions-section">
+            <h2>Instructions</h2>
+            <ol className="landing-list">
+              {content.instructions.map((item, index) => (
+                <li key={`instruction-${index}`}>{item}</li>
+              ))}
+            </ol>
+            
+            {content.pass_fail_criteria && content.pass_fail_criteria.length > 0 && (
+              <div className="criteria-card">
+                <h3>Pass/Fail Criteria</h3>
+                <ul className="landing-list">
+                  {content.pass_fail_criteria.map((item, index) => (
+                    <li key={`criteria-${index}`}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
         
-        <div className="landing-column">
-          <div className="landing-section features-section">
+        {activeTab === 'features' && (
+          <div className="features-section">
             <h2>Key Features</h2>
             <ul className="landing-list">
               {content.key_features.map((item, index) => (
@@ -85,8 +121,10 @@ const LandingPage = () => {
               ))}
             </ul>
           </div>
-          
-          <div className="landing-section limitations-section">
+        )}
+        
+        {activeTab === 'limitations' && (
+          <div className="limitations-section">
             <h2>Limitations</h2>
             <ul className="landing-list">
               {content.limitations.map((item, index) => (
@@ -94,7 +132,7 @@ const LandingPage = () => {
               ))}
             </ul>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

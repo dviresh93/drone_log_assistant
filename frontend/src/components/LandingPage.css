@@ -29,6 +29,10 @@
   flex: 1;
   font-size: 15px;
   line-height: 1.5;
+  padding: 15px;
+  background-color: #222;
+  border-radius: 6px;
+  border-left: 3px solid #00aa00;
 }
 
 .landing-summary p {
@@ -40,7 +44,7 @@
   flex: 1;
   background-color: #222;
   border-radius: 6px;
-  padding: 12px;
+  padding: 15px;
   border-left: 3px solid #00ff00;
   min-width: 300px;
 }
@@ -83,67 +87,108 @@
   font-size: 13px;
 }
 
-/* Content grid for main sections */
-.landing-content-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
-
-.landing-column {
+/* Tabs */
+.tab-navigation {
   display: flex;
-  flex-direction: column;
-  gap: 15px;
+  border-bottom: 1px solid #333;
+  margin-bottom: 0;
 }
 
-.landing-section {
-  background-color: #222;
-  border-radius: 6px;
+.tab-button {
+  background-color: transparent;
+  border: none;
+  padding: 8px 16px;
+  color: #aaa;
+  cursor: pointer;
+  font-size: 15px;
+  transition: all 0.2s ease;
+  border-bottom: 2px solid transparent;
+}
+
+.tab-button:hover {
+  color: #00ff00;
+}
+
+.tab-button.active {
+  color: #00ff00;
+  border-bottom: 2px solid #00ff00;
+}
+
+.tab-content {
   padding: 15px;
+  background-color: #222;
+  border-radius: 0 0 6px 6px;
 }
 
-.landing-section h2 {
+/* Content sections */
+.instructions-section,
+.features-section,
+.limitations-section {
+  color: #e0e0e0;
+}
+
+.instructions-section h2,
+.features-section h2,
+.limitations-section h2 {
   margin-top: 0;
   margin-bottom: 12px;
   font-size: 18px;
   color: #00ff00;
 }
 
-.instructions-section {
-  grid-column: 1;
-}
-
 .landing-list {
   margin: 0;
-  padding-left: 20px;
+  padding-left: 25px;
 }
 
 .landing-list li {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   line-height: 1.4;
-  font-size: 14px;
 }
 
-/* Responsive adjustments */
-@media (max-width: 1000px) {
-  .landing-summary-container {
-    flex-direction: column;
-  }
-  
-  .landing-content-grid {
-    grid-template-columns: 1fr;
-  }
+.criteria-card {
+  margin-top: 20px;
+  padding: 15px;
+  background-color: #2a2a2a;
+  border-radius: 6px;
+  border-left: 3px solid #00aaff;
 }
 
+.criteria-card h3 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  color: #00aaff;
+  font-size: 16px;
+}
+
+/* Loading states */
 .landing-page-loading,
 .landing-page-error {
   display: flex;
   justify-content: center;
   align-items: center;
   height: 100%;
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .landing-page-error {
   color: #ff6b6b;
-} 
+}
+
+/* Responsive */
+@media (max-width: 1000px) {
+  .landing-summary-container {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 600px) {
+  .tab-navigation {
+    flex-wrap: wrap;
+  }
+  
+  .tab-button {
+    flex: 1;
+    text-align: center;
+  }
+}

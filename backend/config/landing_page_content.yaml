@@ -24,4 +24,10 @@ key_features:
   - Parameter change tracking and comparison
   - AI-assisted log interpretation
   - Batch processing for multiple logs
-  - Time interval visualization 
+  - Time interval visualization
+
+# Pass/Fail Criteria section with proper quoting to avoid YAML syntax errors
+pass_fail_criteria:
+  - "For Astro: FAIL if any of these topics are RED: Actuator data, IMU data check, CPU & RAM usage, Position/Velocity/Altitude tracking, EKF innovations check, Input RC check, Validate FW Check"
+  - "If Battery health check is red, click to inspect. If battery current check at hover is slightly out of range (12-18) and total errors less than 10, this check can pass."
+  - "All other checks must be green for the log to PASS inspection." 
