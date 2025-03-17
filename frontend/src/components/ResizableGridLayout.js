@@ -4,8 +4,8 @@ import './ResizableGridLayout.css';
 
 const ResizableGridLayout = ({ children, isAIAssistSelected }) => {
   // Default sizes
-  const [leftSize, setLeftSize] = useState(280);
-  const [rightSize, setRightSize] = useState(280);
+  const [leftSize, setLeftSize] = useState(330);
+  const [rightSize, setRightSize] = useState(340);
   const [bottomSize, setBottomSize] = useState(40);
   
   // Remove left and right mode states, keep only bottom
