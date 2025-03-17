@@ -2,15 +2,15 @@ import React, { useState, useEffect } from 'react';
 import ResizablePanel from './ResizablePanel';
 import './ResizableGridLayout.css';
 
-const ResizableGridLayout = ({ children }) => {
+const ResizableGridLayout = ({ children, isAIAssistSelected }) => {
   // Default sizes
   const [leftSize, setLeftSize] = useState(280);
   const [rightSize, setRightSize] = useState(280);
-  const [bottomSize, setBottomSize] = useState(396);
+  const [bottomSize, setBottomSize] = useState(40);
   
   // Remove left and right mode states, keep only bottom
-  const [bottomMode, setBottomMode] = useState('normal'); // normal, minimized, fullscreen
-  
+  const [bottomMode, setBottomMode] = useState('minimized'); // normal, minimized, fullscreen
+    
   // Remove prev sizes for left and right, keep only bottom
   const [prevBottomSize, setPrevBottomSize] = useState(bottomSize);
 
@@ -51,7 +51,7 @@ const ResizableGridLayout = ({ children }) => {
       </div>
       
       <div className="resizable-grid-middle">
-        {/* Left sidebar - remove mode props */}
+        {/* Left sidebar */}
         <ResizablePanel 
           direction="right" 
           initialSize={leftSize}
@@ -68,7 +68,7 @@ const ResizableGridLayout = ({ children }) => {
           {centerSection}
         </div>
         
-        {/* Right sidebar - remove mode props */}
+        {/* Right sidebar */}
         <ResizablePanel 
           direction="left" 
           initialSize={rightSize}
@@ -81,20 +81,22 @@ const ResizableGridLayout = ({ children }) => {
         </ResizablePanel>
       </div>
       
-      {/* Bottom section - keep mode functionality */}
-      <ResizablePanel 
-        direction="top" 
-        initialSize={bottomSize}
-        minSize={40}
-        maxSize={window.innerHeight - 60}
-        onResize={setBottomSize}
-        mode={bottomMode}
-        onModeChange={handleBottomModeChange}
-        allowFullscreen
-        showControls={true}
-      >
-        {bottomSection}
-      </ResizablePanel>
+      {/* Bottom section - only render if AI Assist is not selected */}
+      {!isAIAssistSelected && (
+        <ResizablePanel 
+          direction="top" 
+          initialSize={bottomSize}
+          minSize={40}
+          maxSize={window.innerHeight - 60}
+          onResize={setBottomSize}
+          mode={bottomMode}
+          onModeChange={handleBottomModeChange}
+          allowFullscreen
+          showControls={true}
+        >
+          {bottomSection}
+        </ResizablePanel>
+      )}
     </div>
   );
 };

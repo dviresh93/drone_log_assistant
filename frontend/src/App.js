@@ -38,6 +38,22 @@ function App() {
   const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
   const [aiRefreshTrigger, setAiRefreshTrigger] = useState(0);
+  const [bottomMode, setBottomMode] = useState('minimized');
+  const [isAIAssistSelected, setIsAIAssistSelected] = useState(false);
+
+  const toggleBottomMode = () => {
+    console.log("Toggling bottom mode from:", bottomMode);
+    setBottomMode(prevMode => {
+      const newMode = prevMode === 'minimized' ? 'normal' : 'minimized';
+      console.log("Setting bottom mode to:", newMode);
+      return newMode;
+    });
+    
+    if (bottomMode === 'minimized') {
+      // Only trigger refresh when expanding
+      setAiRefreshTrigger(prev => prev + 1);
+    }
+  };
 
   const handleFileUpload = async (event) => {
     if (!event.target.files || event.target.files.length === 0) return;
@@ -194,6 +210,7 @@ function App() {
 
   const handleButtonClick = (contentKey) => {
     setSelectedContentKey(contentKey);
+    setIsAIAssistSelected(false);
   };
 
   const toggleSidebar = () => {
@@ -294,6 +311,68 @@ function App() {
         margin-top: 0 !important;
         height: auto !important;
       }
+
+      .ai-assist-button {
+        background-color: #000000;
+        color: #00ff00;
+        border: 1px solid #00ff00;
+        padding: 12px 15px;
+        margin-top: 20px;
+        margin-bottom: 10px;
+        text-align: left;
+        width: 100%;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+        letter-spacing: 1px;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 0 5px rgba(0, 255, 0, 0.3);
+        display: flex;
+        align-items: center;
+      }
+
+      .ai-assist-button::before {
+        content: "🤖";
+        margin-right: 8px;
+        font-size: 16px;
+      }
+
+      .ai-assist-button:hover {
+        background-color: #111111;
+        box-shadow: 0 0 10px rgba(0, 255, 0, 0.7);
+        transform: translateY(-1px);
+      }
+
+      .ai-assist-button.active {
+        background-color: #003300;
+        color: #00ff00;
+        text-shadow: 0 0 5px rgba(0, 255, 0, 0.7);
+        border: 1px solid #00ff00;
+        box-shadow: 
+          0 0 15px rgba(0, 255, 0, 0.7),
+          inset 0 0 10px rgba(0, 255, 0, 0.3);
+      }
+
+      @keyframes pulse-glow {
+        0% { box-shadow: 0 0 5px rgba(0, 255, 0, 0.7); }
+        50% { box-shadow: 0 0 15px rgba(0, 255, 0, 0.9); }
+        100% { box-shadow: 0 0 5px rgba(0, 255, 0, 0.7); }
+      }
+
+      .ai-assist-button.active {
+        animation: pulse-glow 2s infinite;
+      }
+
+      /* Styles for AISummary when displayed in center */
+      .ai-summary-container.in-center {
+        height: 100% !important;
+        overflow-y: auto;
+        padding: 15px;
+        margin: 0;
+        border-radius: 8px;
+      }
     `;
     document.head.appendChild(style);
     
@@ -305,7 +384,7 @@ function App() {
   return (
     <div className="App">
       {loading && <Loader />}
-      <ResizableGridLayout>
+      <ResizableGridLayout isAIAssistSelected={isAIAssistSelected}>
         {/* Top section */}
         <div slot="top" className="top-section">
           <div className="header-container">
@@ -420,12 +499,33 @@ function App() {
                 {item.key.replace(/_/g, ' ')}
               </button>
             ))}
+            
+            {/* Add AI Assist button */}
+            {isSidebarOpen && isFileUploaded && (
+              <button
+                onClick={() => {
+                  setSelectedContentKey(null);
+                  setIsAIAssistSelected(true);
+                  setBottomMode('minimized');
+                  setAiRefreshTrigger(prev => prev + 1);
+                }}
+                className={`ai-assist-button ${isAIAssistSelected ? 'active' : ''}`}
+              >
+                AI Assist
+              </button>
+            )}
           </div>
         </div>
         
         {/* Center content */}
         <div slot="center" className="content">
-          {isBatchMode ? (
+          {isAIAssistSelected ? (
+            <AISummary 
+              refreshTrigger={aiRefreshTrigger} 
+              mode="normal" 
+              displayInCenter={true}
+            />
+          ) : isBatchMode ? (
             results.length > 0 && (
               <KeyValueTable 
                 data={results[0].value}
@@ -452,8 +552,12 @@ function App() {
         </div>
         
         {/* Bottom section */}
-        <div slot="bottom" className="ai-summary-wrapper">
-          <AISummary refreshTrigger={aiRefreshTrigger} />
+        <div slot="bottom" className="ai-summary-wrapper" style={{ display: isAIAssistSelected ? 'none' : 'block' }}>
+          <AISummary 
+            refreshTrigger={aiRefreshTrigger} 
+            mode={bottomMode} 
+            onToggle={toggleBottomMode}
+          />
         </div>
       </ResizableGridLayout>
     </div>
