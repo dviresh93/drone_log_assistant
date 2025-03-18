@@ -140,68 +140,230 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false }) 
     return storedFileName.replace(/\.[^/.]+$/, ''); // Remove extension if present
   };
 
-  return (
-    <div 
-      className={`ai-summary-container ${displayInCenter ? 'in-center' : isExpanded ? 'expanded' : 'minimized'}`}
-      onClick={!isExpanded && !displayInCenter ? onToggle : undefined}
-    >
-      <div className={`ai-summary-content ${isExpanded || displayInCenter ? 'visible' : ''}`}>
-        <div className="ai-summary-header">
-          <h2>AI Analysis</h2>
-          <div className="ai-summary-controls">
-            <div className="report-type-selector">
-              <label htmlFor="report-type">Report Type:</label>
-              <select 
-                id="report-type" 
-                value={reportType} 
-                onChange={handleReportTypeChange}
-                className="report-type-dropdown"
-              >
-                <option value="detailed">Detailed</option>
-                <option value="summary">Summary</option>
-                <option value="concise">Concise</option>
-              </select>
-            </div>
-            
-            <button 
-              className={summary ? "regenerate-button" : "generate-button"} 
-              onClick={() => fetchSummary(true)}
-              disabled={loading}
-            >
-              {summary ? "Regenerate Report" : "Generate Report"}
-            </button>
-            
-            {summary && (
-              <DownloadButton 
-                summaryText={summary} 
-                fileName={getFileName()} 
-              />
-            )}
+  // Add this function to render the structured data
+  const renderStructuredSummary = (data) => {
+    // If it's a string, just return it
+    if (typeof data === 'string') {
+      return <div className="summary-markdown">{data}</div>;
+    }
+    
+    // Handle object data (from Pydantic model)
+    return (
+      <div className="structured-summary">
+        <div className="flight-status-section">
+          <div className="flight-meta">
+            <div>Drone: {data.drone_type || 'Unknown'}</div>
+            <div>Firmware: {data.firmware_version || 'Unknown'}</div>
+            <div>Duration: {data.flight_duration ? `${data.flight_duration.toFixed(2)}s` : 'Unknown'}</div>
           </div>
         </div>
         
+        {/* Flight Summary Section - New Addition */}
+        {data.flight_summary && (
+          <div className="summary-section flight-summary">
+            <h3>Flight Summary</h3>
+            <p>{data.flight_summary}</p>
+          </div>
+        )}
+        
+        {/* Issues - with detailed stats */}
+        {Array.isArray(data.issues) && data.issues.length > 0 && (
+          <div className="summary-section">
+            <h3>Issues</h3>
+            <ul className="issues-list">
+              {data.issues.map((issue, idx) => (
+                <li key={idx} className="issue-item">
+                  <div className="issue-header">
+                    <span className="issue-type">{issue.issue_type}</span>
+                  </div>
+                  <p className="issue-desc">{issue.description}</p>
+                  
+                  {/* Display detailed values if available */}
+                  {issue.values && Object.keys(issue.values).length > 0 && (
+                    <div className="issue-details">
+                      <div className="value-grid">
+                        {Object.entries(issue.values).map(([key, value]) => (
+                          <div key={key} className="value-item">
+                            <span className="value-label">{key}:</span>
+                            <span className="value-number">{typeof value === 'number' ? value.toFixed(2) : value}</span>
+                          </div>
+                        ))}
+                      </div>
+                      
+                      {issue.timestamps && issue.timestamps.length > 0 && (
+                        <div className="timestamps">
+                          <span className="timestamp-label">At times:</span>
+                          {issue.timestamps.map((timestamp, i) => (
+                            <span key={i} className="timestamp-value">
+                              {typeof timestamp === 'number' ? timestamp.toFixed(2) : timestamp}s
+                              {i < issue.timestamps.length - 1 ? ', ' : ''}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        
+        {/* Flight Pattern */}
+        {data.flight_pattern && (
+          <div className="summary-section">
+            <h3>Flight Pattern</h3>
+            <div className="pattern-grid">
+              <div>Total: {data.flight_pattern.total_duration?.toFixed(2)}s</div>
+              <div>Hover: {data.flight_pattern.hover_duration?.toFixed(2)}s ({data.flight_pattern.hover_count} times)</div>
+              <div>Motion: {data.flight_pattern.motion_duration?.toFixed(2)}s ({data.flight_pattern.motion_count} times)</div>
+              <div>Fast: {data.flight_pattern.fastforward_duration?.toFixed(2)}s ({data.flight_pattern.fastforward_count} times)</div>
+            </div>
+            
+            {/* Display timestamp ranges if available */}
+            {data.flight_pattern.hover_timestamps && data.flight_pattern.hover_timestamps.length > 0 && (
+              <div className="timestamp-ranges">
+                <h4>Hover Timestamps</h4>
+                <div className="timestamp-list">
+                  {data.flight_pattern.hover_timestamps.map((range, idx) => (
+                    <div key={`hover-${idx}`} className="timestamp-range">
+                      {Array.isArray(range) && range.length === 2 
+                        ? `${range[0]?.toFixed(2)}s - ${range[1]?.toFixed(2)}s` 
+                        : range}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            
+            {data.flight_pattern.motion_timestamps && data.flight_pattern.motion_timestamps.length > 0 && (
+              <div className="timestamp-ranges">
+                <h4>Motion Timestamps</h4>
+                <div className="timestamp-list">
+                  {data.flight_pattern.motion_timestamps.map((range, idx) => (
+                    <div key={`motion-${idx}`} className="timestamp-range">
+                      {Array.isArray(range) && range.length === 2 
+                        ? `${range[0]?.toFixed(2)}s - ${range[1]?.toFixed(2)}s` 
+                        : range}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            
+            {data.flight_pattern.fastforward_timestamps && data.flight_pattern.fastforward_timestamps.length > 0 && (
+              <div className="timestamp-ranges">
+                <h4>Fastforward Timestamps</h4>
+                <div className="timestamp-list">
+                  {data.flight_pattern.fastforward_timestamps.map((range, idx) => (
+                    <div key={`fast-${idx}`} className="timestamp-range">
+                      {Array.isArray(range) && range.length === 2 
+                        ? `${range[0]?.toFixed(2)}s - ${range[1]?.toFixed(2)}s` 
+                        : range}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        
+        {/* Recommendations */}
+        {Array.isArray(data.recommendations) && data.recommendations.length > 0 && (
+          <div className="summary-section">
+            <h3>Recommendations</h3>
+            <ul className="recommendations-list">
+              {data.recommendations.map((rec, idx) => (
+                <li key={idx}>{rec}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className={`ai-summary ${mode} ${displayInCenter ? 'center-display' : ''}`}>
+      <div className="summary-header modern">
+        <div className="header-left">
+          <h2>AI Flight Analysis</h2>
+          {logFile && <span className="log-badge">{logFile}</span>}
+        </div>
+        
+        {!displayInCenter && (
+          <div className="header-controls">
+            <div className="report-type-selector">
+              <select 
+                className="sleek-select"
+                value={reportType} 
+                onChange={handleReportTypeChange}
+                disabled={loading}
+              >
+                <option value="detailed">Detailed</option>
+                <option value="concise">Concise</option>
+                <option value="summary">Summary</option>
+              </select>
+            </div>
+            
+            <div className="button-group">
+              <button 
+                className="analyze-button" 
+                onClick={() => fetchSummary(true)}
+                disabled={loading}
+              >
+                {loading ? 'Generating AI Report...' : 'Generate AI Report'}
+              </button>
+              
+              {summary && !loading && !error && (
+                <DownloadButton 
+                  summaryText={typeof summary === 'string' ? summary : JSON.stringify(summary, null, 2)} 
+                  fileName={getFileName()}
+                  className="download-button-inline"
+                />
+              )}
+            </div>
+            
+            {onToggle && (
+              <button className="view-toggle" onClick={onToggle}>
+                {mode === 'expanded' ? '−' : '+'}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      
+      <div className="summary-body">
         {loading ? (
-          <div className="ai-loading">
+          <div className="loading-container">
             <div className="loading-spinner"></div>
-            <p>Generating AI analysis...</p>
+            <p>Generating AI report from flight data...</p>
           </div>
         ) : error ? (
-          <div className="ai-error">{error}</div>
+          <div className="error-container">
+            <p>{error}</p>
+          </div>
         ) : summary ? (
           <div className="summary-content">
             {timestamp && (
-              <div className="ai-metadata">
-                <span className="ai-timestamp">Generated: {timestamp}</span>
-                <span className="ai-report-type">Type: {reportType.charAt(0).toUpperCase() + reportType.slice(1)}</span>
-                {modelInfo && <span className="ai-model">Model: {modelInfo}</span>}
+              <div className="metadata-bar">
+                <span>Generated: {timestamp}</span>
+                <span>•</span>
+                <span>{reportType.charAt(0).toUpperCase() + reportType.slice(1)}</span>
+                {modelInfo && (
+                  <>
+                    <span>•</span>
+                    <span>{modelInfo}</span>
+                  </>
+                )}
               </div>
             )}
-            <p className="log-file-info">Analysis of: {logFile}</p>
-            <div className="summary-text">{summary}</div>
+            
+            {renderStructuredSummary(summary)}
           </div>
         ) : (
           <div className="empty-state">
-            <p>No analysis available yet. Select a report type and click "Generate Report" to analyze the uploaded log file.</p>
+            <p>Select analysis type and click "Generate AI Report" to begin</p>
           </div>
         )}
       </div>

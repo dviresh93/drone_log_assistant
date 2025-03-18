@@ -183,14 +183,31 @@ class UlogHandler:
             # Get the AI summary
             self.logger.info("Calling _get_ai_generated_summary")
             ai_summary = self._get_ai_generated_summary()
-            self.logger.info(f"Received AI summary: {ai_summary[:100]}...")
+            
+            # Safely log the summary
+            if isinstance(ai_summary, str):
+                preview = ai_summary[:100] + "..." if len(ai_summary) > 100 else ai_summary
+            elif isinstance(ai_summary, dict):
+                preview = str(list(ai_summary.keys()))
+            else:
+                preview = str(type(ai_summary))
+            
+            self.logger.info(f"Received AI summary: {preview}")
             
             # Return the properly formatted response
             response_data = {
                 'summary': ai_summary,
                 'log_file': os.path.basename(latest_file)
             }
-            self.logger.info(f"Sending response with summary length: {len(ai_summary)}")
+            
+            if isinstance(ai_summary, str):
+                summary_length = len(ai_summary)
+            elif isinstance(ai_summary, dict):
+                summary_length = len(str(ai_summary))
+            else:
+                summary_length = 0
+            
+            self.logger.info(f"Sending response with summary length: {summary_length}")
             
             return jsonify(response_data)
             
@@ -204,30 +221,42 @@ class UlogHandler:
             self.logger.info("Creating AiAgentEndpoint instance")
             ai_agent_class = AiAgentEndpoint(self.base_log_parser_module)
             
-            self.logger.info("Calling summarize_ulog_results")
-            ai_summary = ai_agent_class.summarize_ulog_results()
-            self.logger.info(f"Raw AI Summary type: {type(ai_summary)}")
+            self.logger.info("Calling process_ulog_results_ai")
+            ai_response = ai_agent_class.process_ulog_results_ai()
             
-            # Check if the summary is a dictionary with a 'text' field
-            if isinstance(ai_summary, dict):
-                self.logger.info(f"AI summary is a dict with keys: {ai_summary.keys()}")
-                if 'text' in ai_summary:
-                    self.logger.info("Extracting 'text' field from summary dict")
-                    return ai_summary['text']
-                else:
-                    self.logger.info("No 'text' field in summary dict, returning string representation")
-                    return str(ai_summary)
-            # If it's a string, return it directly
-            elif isinstance(ai_summary, str):
-                self.logger.info("AI summary is already a string")
-                return ai_summary
-            # If it's some other format, convert to string
+            print("reponse from llm")
+            print(ai_response)
+            print("************************************")
+
+            self.logger.info(f"Raw AI processing type: {type(ai_response)}")
+            
+            # Check if we got a Pydantic model (has model_dump method)
+            if hasattr(ai_response, 'model_dump'):
+                self.logger.info("Response is a Pydantic model, converting to dict")
+                return ai_response.model_dump()
+                
+            # If the response is a string (fallback from parsing error)
+            elif isinstance(ai_response, str):
+                self.logger.info("AI response is a string")
+                return ai_response
+                
+            # If it's a LangChain message object with content
+            elif hasattr(ai_response, 'content'):
+                self.logger.info("AI response is a LangChain message")
+                return ai_response.content
+                
+            # If it's a dict with a 'text' field (from older LangChain)
+            elif isinstance(ai_response, dict) and 'text' in ai_response:
+                self.logger.info("Extracting 'text' field from ai response dict")
+                return ai_response['text']
+                
+            # For any other type of response
             else:
-                self.logger.info(f"Converting AI summary of type {type(ai_summary)} to string")
-                return str(ai_summary)
+                self.logger.info(f"Converting AI response of type {type(ai_response)} to string")
+                return str(ai_response)
             
         except Exception as e:
-            self.logger.error(f"Error generating AI summary: {str(e)}", exc_info=True)
+            self.logger.error(f"Error generating AI response: {str(e)}", exc_info=True)
             return f"Error generating summary: {str(e)}"
 
     def download_param_diff(self):

@@ -38,7 +38,6 @@ function App() {
   const [isBatchMode, setIsBatchMode] = useState(false);
   const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
-  const [bottomMode, setBottomMode] = useState('minimized');
   const [isAIAssistSelected, setIsAIAssistSelected] = useState(false);
 
   const handleFileUpload = async (event) => {
