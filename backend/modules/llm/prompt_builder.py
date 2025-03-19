@@ -2,6 +2,7 @@ from pydantic import BaseModel
 from typing import Type, Optional, Dict, Any
 import json
 from langchain.prompts import PromptTemplate
+import hjson
 
 class PromptBuilder:
     """
@@ -129,6 +130,12 @@ Provide valid JSON using this structure:
     "fastforward_timestamps": [[start1, end1], [start2, end2]]
   }
 }
+
+IMPORTANT JSON FORMATTING RULES:
+1. Use double quotes for all keys and string values
+2. Do not include trailing commas after the last element in arrays or objects
+3. Ensure all brackets and braces are properly closed
+4. Do not include any text outside the JSON structure
 """
 
     def _get_single_file_concise_template(self) -> str:
@@ -234,3 +241,15 @@ Keep your entire response under 3 lines.
 
 Your response MUST be formatted as a JSON object with this structure:
 """
+
+def extract_json_from_mixed_content(content: str) -> Optional[Dict[str, Any]]:
+    # First try standard JSON parsing
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError:
+        # If standard parsing fails, try hjson
+        try:
+            return hjson.loads(content)
+        except Exception as e:
+            print(f"Even hjson failed: {e}")
+            # Fall back to your error handling
