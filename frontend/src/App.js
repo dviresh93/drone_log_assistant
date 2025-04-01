@@ -6,6 +6,9 @@ import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
 import ResizableGridLayout from './components/ResizableGridLayout';
 import AISummary, { summaryCache } from './components/AISummary';
 import LandingPage from './components/LandingPage';
+import DiagnoseTab from './components/DiagnoseTab';
+import AnalyzeTab from './components/AnalyzeTab';
+import { DIAGNOSE_CONTENT_KEYS, ANALYZE_CONTENT_KEYS } from './constants/tabMappings';
 
 // Helper functions
 const formatInterval = (interval) => {
@@ -39,7 +42,9 @@ function App() {
   const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
   const [isAIAssistSelected, setIsAIAssistSelected] = useState(false);
-  const [activeTab, setActiveTab] = useState('diagnose'); // Default to 'diagnose' tab
+  const [activeMainTab, setActiveMainTab] = useState('diagnose');
+  const [lastDiagnoseKey, setLastDiagnoseKey] = useState('Validate FW version');
+  const [lastAnalyzeKey, setLastAnalyzeKey] = useState('accel_spikes');
 
   const handleFileUpload = async (event) => {
     if (!event.target.files || event.target.files.length === 0) return;
@@ -93,7 +98,7 @@ function App() {
         setResults(data);
       }
       setIsFileUploaded(true);
-      setSelectedContentKey(null);
+      setSelectedContentKey('Validate FW version');
       setIsAIAssistSelected(true);
       
       // Clear the summary cache when a new file is uploaded
@@ -202,17 +207,73 @@ function App() {
   };
 
   const handleButtonClick = (contentKey) => {
+    console.log('App - handleButtonClick called with:', contentKey);
     setSelectedContentKey(contentKey);
     setIsAIAssistSelected(false);
   };
 
-  const handleTabChange = (tabName) => {
-    setActiveTab(tabName);
-    // Reset selected content when switching tabs
-    setSelectedContentKey(null);
+  const handleMainTabChange = (tabName) => {
+    console.log('App - handleTabChange called with:', tabName);
+    console.log('Current state before change:', { 
+      activeMainTab, 
+      selectedContentKey,
+      lastDiagnoseKey,
+      lastAnalyzeKey
+    });
+    
+    setActiveMainTab(tabName);
+    
+    // Restore the last selected content key for the tab we're switching to
+    if (tabName === 'diagnose') {
+      console.log('Restoring lastDiagnoseKey:', lastDiagnoseKey);
+      setSelectedContentKey(lastDiagnoseKey);
+    } else if (tabName === 'analyze') {
+      console.log('Restoring lastAnalyzeKey:', lastAnalyzeKey);
+      setSelectedContentKey(lastAnalyzeKey);
+    }
   };
 
-  const filteredResults = results.filter(item => 
+  // Map backend display order to frontend keys
+  const displayOrderMapping = {
+    "disp_check_firmware_status_instance": "Validate FW version",
+    "disp_logged_messages_instance": "Validate logged messages",
+    "disp_param_diff_instance": "Param Diff check",
+    "disp_posvelalt_estimate_instance": "Pos Vel Alt Tracking",
+    "disp_ekf_innovations_instance": "EKF Innovations check",
+    "disp_sensor_status_instance": "IMU data check (Accel/Gyro/Mag)",
+    "disp_gps_status_instance": "GPS data check",
+    "disp_battery_status_instance": "Battery health check",
+    "disp_actuator_status_instance": "Actuator data check",
+    "disp_manual_control_setpoints_instance": "Input RC data check (Manual control setpoints)",
+    "disp_cpu_load_instance": "Cpu & RAM usage check"
+  };
+
+  // Sort results based on backend display order
+  const sortedResults = [...results].sort((a, b) => {
+    // Find the position in the display order
+    const aIndex = Object.values(displayOrderMapping).indexOf(a.key);
+    const bIndex = Object.values(displayOrderMapping).indexOf(b.key);
+    
+    // If both items are in the display order
+    if (aIndex !== -1 && bIndex !== -1) {
+      return aIndex - bIndex;
+    }
+    
+    // If only a is in the display order
+    if (aIndex !== -1) {
+      return -1;
+    }
+    
+    // If only b is in the display order
+    if (bIndex !== -1) {
+      return 1;
+    }
+    
+    // If neither is in the display order, maintain original order
+    return 0;
+  });
+
+  const filteredResults = sortedResults.filter(item => 
     item.value !== null && 
     item.key !== "Timestamps"
   );
@@ -410,6 +471,28 @@ function App() {
     }
   }, [isBatchMode, results, loading]); // Dependencies to watch
 
+  useEffect(() => {
+    console.log('App - activeMainTab changed:', activeMainTab);
+  }, [activeMainTab]);
+
+  useEffect(() => {
+    console.log('App - selectedContentKey changed:', selectedContentKey);
+  }, [selectedContentKey]);
+
+  // When content key changes, update the appropriate "last" variable
+  useEffect(() => {
+    if (!selectedContentKey) return;
+    
+    const diagnoseKeys = Object.values(DIAGNOSE_CONTENT_KEYS);
+    const analyzeKeys = Object.values(ANALYZE_CONTENT_KEYS);
+    
+    if (diagnoseKeys.includes(selectedContentKey)) {
+      setLastDiagnoseKey(selectedContentKey);
+    } else if (analyzeKeys.includes(selectedContentKey)) {
+      setLastAnalyzeKey(selectedContentKey);
+    }
+  }, [selectedContentKey]);
+
   return (
     <div className="App">
       {loading && <Loader />}
@@ -514,7 +597,7 @@ function App() {
         <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
           <div className="sidebar-content">
             {/* Conditionally render buttons based on active tab */}
-            {isSidebarOpen && filteredResults.length > 0 && activeTab === 'diagnose' && filteredResults.map((item) => (
+            {isSidebarOpen && filteredResults.length > 0 && activeMainTab === 'diagnose' && filteredResults.map((item) => (
               <button
                 key={item.key}
                 onClick={() => handleButtonClick(item.key)}
@@ -527,47 +610,11 @@ function App() {
               </button>
             ))}
             
-            {/* Analyze tab buttons */}
-            {isSidebarOpen && activeTab === 'analyze' && (
-              <>
-                <button 
-                  onClick={() => handleButtonClick('accel_spikes')}
-                  className={`${selectedContentKey === 'accel_spikes' ? 'active' : ''}`}
-                >
-                  Accel Spikes
-                </button>
-                <button 
-                  onClick={() => handleButtonClick('rc_loss')}
-                  className={`${selectedContentKey === 'rc_loss' ? 'active' : ''}`}
-                >
-                  RC Loss
-                </button>
-                <button 
-                  onClick={() => handleButtonClick('motor_imbalance')}
-                  className={`${selectedContentKey === 'motor_imbalance' ? 'active' : ''}`}
-                >
-                  Motor Imbalance
-                </button>
-                <button 
-                  onClick={() => handleButtonClick('vibration_analysis')}
-                  className={`${selectedContentKey === 'vibration_analysis' ? 'active' : ''}`}
-                >
-                  Vibration Analysis
-                </button>
-                <button 
-                  onClick={() => handleButtonClick('gps_glitches')}
-                  className={`${selectedContentKey === 'gps_glitches' ? 'active' : ''}`}
-                >
-                  GPS Glitches
-                </button>
-              </>
-            )}
-            
-            {/* AI Assist button - keep this outside the conditional rendering to show in all tabs */}
+            {/* AI Assist button */}
             {isSidebarOpen && isFileUploaded && (
               <button
                 onClick={() => {
-                  setSelectedContentKey(null);
+                  setSelectedContentKey('Validate FW version');
                   setIsAIAssistSelected(true);
                 }}
                 className={`ai-assist-button ${isAIAssistSelected ? 'active' : ''} ${isBatchMode ? 'batch-mode' : ''}`}
@@ -586,14 +633,14 @@ function App() {
               {/* Add tab navigation at the top of the center section */}
               <div className="center-tabs">
                 <button 
-                  className={`center-tab-button ${activeTab === 'diagnose' ? 'active' : ''}`}
-                  onClick={() => handleTabChange('diagnose')}
+                  className={`center-tab-button ${activeMainTab === 'diagnose' ? 'active' : ''}`}
+                  onClick={() => handleMainTabChange('diagnose')}
                 >
                   Diagnose
                 </button>
                 <button 
-                  className={`center-tab-button ${activeTab === 'analyze' ? 'active' : ''}`}
-                  onClick={() => handleTabChange('analyze')}
+                  className={`center-tab-button ${activeMainTab === 'analyze' ? 'active' : ''}`}
+                  onClick={() => handleMainTabChange('analyze')}
                 >
                   Analyze
                 </button>
@@ -605,25 +652,22 @@ function App() {
                   <div className="ai-analysis-wrapper">
                     <AISummary autoGenerate={true} />
                   </div>
-                ) : isBatchMode ? (
-                  results.length > 0 && (
-                    <KeyValueTable 
-                      data={results[0].value}
-                    />
-                  )
+                ) : activeMainTab === 'diagnose' ? (
+                  <DiagnoseTab 
+                    results={filteredResults} 
+                    activeTab={lastDiagnoseKey}
+                    setActiveTab={setLastDiagnoseKey}
+                    selectedContentKey={selectedContentKey}
+                    setSelectedContentKey={setSelectedContentKey}
+                  />
                 ) : (
-                  selectedContentKey && (
-                    activeTab === 'diagnose' ? (
-                      <KeyValueTable 
-                        data={filteredResults.find(item => item.key === selectedContentKey)?.value} 
-                      />
-                    ) : (
-                      <div className="analysis-content">
-                        <h2>{selectedContentKey?.replace(/_/g, ' ')}</h2>
-                        <p>Analysis content for {selectedContentKey} will be displayed here.</p>
-                      </div>
-                    )
-                  )
+                  <AnalyzeTab
+                    results={filteredResults}
+                    activeTab={lastAnalyzeKey}
+                    setActiveTab={setLastAnalyzeKey}
+                    selectedContentKey={selectedContentKey}
+                    setSelectedContentKey={setSelectedContentKey}
+                  />
                 )}
               </div>
             </>

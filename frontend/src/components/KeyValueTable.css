@@ -1,0 +1,44 @@
+.key-value-table {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.key-value-table table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #222;
+  color: #ddd;
+}
+
+.key-value-table th {
+  background-color: #333;
+  padding: 10px;
+  text-align: left;
+  font-weight: 500;
+  border-bottom: 1px solid #444;
+}
+
+.key-value-table td {
+  padding: 10px;
+  border-bottom: 1px solid #444;
+  word-break: break-word;
+}
+
+.key-value-table tr:nth-child(even) {
+  background-color: #2a2a2a;
+}
+
+.key-value-table tr:hover {
+  background-color: #383838;
+}
+
+.error-value {
+  color: #ff6b6b;
+}
+
+.no-data {
+  padding: 20px;
+  text-align: center;
+  color: #aaa;
+  font-style: italic;
+} 

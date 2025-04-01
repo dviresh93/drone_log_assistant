@@ -9,14 +9,9 @@ body {
 }
 
 .App {
+  height: 100vh;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
 }
 
 /* Header/Navigation Bar */
@@ -519,46 +514,80 @@ tr:hover td {
   padding-bottom: 10px;
 }
 
-/* Center Tabs */
+/* Main tab styling */
 .center-tabs {
   display: flex;
-  width: 100%;
-  margin-bottom: 15px;
-  border-bottom: 1px solid #333;
-  padding: 0 15px;
+  background-color: #333;
+  padding: 0;
+  margin: 0;
 }
 
 .center-tab-button {
-  background-color: transparent;
-  color: #aaa;
+  padding: 12px 20px;
+  font-size: 16px;
+  font-weight: 500;
   border: none;
-  padding: 10px 20px;
+  background: none;
   cursor: pointer;
-  font-size: 14px;
-  text-align: center;
   transition: all 0.2s ease;
-  border-bottom: 2px solid transparent;
-  margin-right: 10px;
-}
-
-.center-tab-button:hover {
-  color: #00ff00;
+  color: #ddd;
 }
 
 .center-tab-button.active {
-  color: #00ff00;
-  border-bottom: 2px solid #00ff00;
+  color: #4CAF50;
+  border-bottom: 3px solid #4CAF50;
+  background-color: #222;
 }
 
-/* Adjust the center content to account for tabs */
+.center-tab-button:hover:not(.active) {
+  background-color: #444;
+}
+
+/* Content wrapper */
 .center-content {
-  height: calc(100% - 40px);
-  overflow-y: auto;
-}
-
-/* Make sure the content area fills the available space */
-.content {
   display: flex;
   flex-direction: column;
   height: 100%;
+  background-color: #222;
+}
+
+.tab-content-wrapper {
+  flex: 1;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Sidebar styling */
+.left-sidebar {
+  background-color: #222;
+  color: white;
+  overflow-y: auto;
+}
+
+.left-sidebar button {
+  width: 100%;
+  text-align: left;
+  padding: 10px 15px;
+  background: none;
+  border: none;
+  color: #ddd;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.left-sidebar button.active {
+  background-color: #1a3a1a;
+  border-left: 3px solid #4CAF50;
+  color: #4CAF50;
+}
+
+.left-sidebar button:hover:not(.active) {
+  background-color: #333;
+}
+
+/* Right sidebar */
+.right-sidebar {
+  background-color: #222;
+  color: white;
+  overflow-y: auto;
 }
