@@ -4,7 +4,7 @@ import KeyValueTable from './components/KeyValueTable';
 import Loader from './components/Loader';
 import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
 import ResizableGridLayout from './components/ResizableGridLayout';
-import AISummary from './components/AISummary';
+import AISummary, { summaryCache } from './components/AISummary';
 import LandingPage from './components/LandingPage';
 
 // Helper functions
@@ -95,6 +95,13 @@ function App() {
       setIsFileUploaded(true);
       setSelectedContentKey(null);
       setIsAIAssistSelected(true);
+      
+      // Clear the summary cache when a new file is uploaded
+      summaryCache.data = null;
+      summaryCache.timestamp = null;
+      summaryCache.modelInfo = null;
+      summaryCache.logFile = null;
+      summaryCache.reportType = null;
     } catch (error) {
       console.error('Error uploading files:', error);
       alert('Error processing files. Please try again.');
@@ -596,7 +603,7 @@ function App() {
               <div className="center-content">
                 {isAIAssistSelected ? (
                   <div className="ai-analysis-wrapper">
-                    <AISummary />
+                    <AISummary autoGenerate={true} />
                   </div>
                 ) : isBatchMode ? (
                   results.length > 0 && (
