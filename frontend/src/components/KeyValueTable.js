@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import '../KeyValueTable.css';
+import './KeyValueTable.css';
 
 const KeyValueTable = ({ data }) => {
   const [openDropdown, setOpenDropdown] = useState(null);
@@ -207,18 +207,24 @@ const KeyValueTable = ({ data }) => {
     return rows;
   };
 
+  if (!data || Object.keys(data).length === 0) {
+    return <div className="no-data">No data available</div>;
+  }
+
   return (
-    <table className="key-value-table">
-      <thead>
-        <tr>
-          <th>Key</th>
-          <th>Value</th>
-        </tr>
-      </thead>
-      <tbody>
-        {renderRows(data.value, valueStatus)}
-      </tbody>
-    </table>
+    <div className="key-value-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Key</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          {renderRows(data.value, valueStatus)}
+        </tbody>
+      </table>
+    </div>
   );
 };
 

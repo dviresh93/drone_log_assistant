@@ -1,0 +1,785 @@
+.ai-summary-container {
+  background-color: #000000;
+  border-radius: 8px;
+  width: 100%;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.ai-summary-container.minimized {
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  cursor: pointer;
+  overflow: hidden;
+  border: 1px solid #333;
+  transition: all 0.3s ease;
+}
+
+.ai-summary-container.minimized:hover {
+  background-color: #111111;
+  border-color: #33cc33;
+}
+
+.ai-summary-container.minimized:hover .ai-summary-bar h3 {
+  color: #4dff4d;
+}
+
+.ai-summary-container.expanded {
+  height: 396px !important;
+  padding: 15px;
+  margin: 15px 0;
+  overflow-y: auto;
+}
+
+.ai-summary-bar {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 15px;
+  background-color: #000000;
+  border-radius: 8px;
+  z-index: 10;
+}
+
+.ai-summary-bar h3 {
+  color: #33cc33;
+  margin: 0;
+  font-size: 14px;
+  border: none;
+  padding: 0;
+  text-transform: uppercase;
+  font-family: 'Courier New', monospace;
+  letter-spacing: 1px;
+}
+
+.ai-summary-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #333;
+}
+
+.minimize-button {
+  background: none;
+  border: none;
+  color: #33cc33;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.minimize-button:hover {
+  color: #4dff4d;
+}
+
+.ai-summary-content {
+  display: none;
+  margin-top: 15px;
+}
+
+.ai-summary-content.visible {
+  display: block;
+}
+
+.summary-content {
+  margin-top: 10px;
+  overflow-y: auto;
+}
+
+.log-file-info {
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 15px;
+}
+
+.summary-text {
+  color: #ccc;
+  line-height: 1.5;
+}
+
+.summary-text h1, .summary-text h2, .summary-text h3 {
+  color: #00aa00;
+}
+
+.error-message {
+  color: #cc3333;
+  text-shadow: 0 0 5px rgba(204, 51, 51, 0.3);
+}
+
+.refresh-button {
+  background-color: #000000;
+  color: #00ff00;
+  border: 1px solid #00ff00;
+  padding: 8px 16px;
+  border-radius: 4px;
+  margin-top: 15px;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: 'Courier New', monospace;
+  text-transform: uppercase;
+}
+
+.refresh-button:hover {
+  background-color: #003300;
+  box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+}
+
+.loading-text {
+  color: #33cc33;
+  font-style: italic;
+}
+
+.blink {
+  animation: blink-animation 1s steps(5, start) infinite;
+}
+
+@keyframes blink-animation {
+  to {
+    visibility: hidden;
+  }
+}
+
+.debug-info {
+  background-color: #f8f8f8;
+  border: 1px solid #ddd;
+  padding: 10px;
+  font-family: monospace;
+  font-size: 12px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  margin-top: 10px;
+}
+
+.debug-logs {
+  background-color: #f8f8f8;
+  border: 1px solid #ddd;
+  padding: 10px;
+  font-family: monospace;
+  font-size: 12px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.ai-summary-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.loading-spinner {
+  border: 3px solid rgba(0, 255, 0, 0.1);
+  border-radius: 50%;
+  border-top: 3px solid #00ff00;
+  width: 30px;
+  height: 30px;
+  animation: spin 1s linear infinite;
+  margin-bottom: 15px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.ai-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px dotted #333;
+}
+
+.ai-timestamp, .ai-model {
+  opacity: 0.8;
+}
+
+.regenerate-button,
+.generate-button,
+button.download-ai-report-button {
+  background-color: #222;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 3px;
+  padding: 5px 12px;
+  height: 30px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.regenerate-button:hover,
+.generate-button:hover,
+button.download-ai-report-button:hover {
+  border-color: #666;
+  background-color: #333;
+}
+
+.regenerate-button:active,
+.generate-button:active {
+  transform: translateY(1px);
+}
+
+.regenerate-button::before,
+.generate-button::before {
+  content: "✨";
+  margin-right: 8px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.regenerate-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 30px;
+  color: #888;
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  margin-top: 20px;
+}
+
+/* Report Type Label & Dropdown */
+.report-type-selector {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.report-type-selector label {
+  color: #ccc;
+  margin-right: 8px;
+  font-size: 13px;
+}
+
+.report-type-dropdown {
+  background-color: #222;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 3px;
+  padding: 5px 8px;
+  font-size: 13px;
+  height: 30px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.report-type-dropdown:hover {
+  border-color: #666;
+}
+
+.report-type-dropdown:focus {
+  outline: none;
+  border-color: #00aa00;
+}
+
+/* AI summary title */
+.ai-summary-content h2 {
+  font-size: 18px;
+  color: #00aa00;
+  margin: 0;
+  font-weight: 500;
+}
+
+/* For smaller screens */
+@media (max-width: 768px) {
+  .ai-summary-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .ai-summary-controls {
+    margin-top: 10px;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+/* Add these styles to your existing AISummary.css */
+
+.structured-summary {
+  text-align: left;
+  padding: 15px;
+}
+
+.flight-status-section {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.status-badge {
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-weight: bold;
+  margin-right: 15px;
+  text-transform: uppercase;
+}
+
+.status-badge.pass {
+  background-color: #4caf50;
+  color: white;
+}
+
+.status-badge.warning {
+  background-color: #ff9800;
+  color: white;
+}
+
+.status-badge.fail {
+  background-color: #f44336;
+  color: white;
+}
+
+.flight-meta {
+  display: flex;
+  gap: 15px;
+}
+
+.summary-section {
+  margin-bottom: 20px;
+  border-top: 1px solid #eee;
+  padding-top: 15px;
+}
+
+.summary-section h3 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 1.1em;
+}
+
+.findings-list, .issues-list, .recommendations-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.issues-list .issue-item {
+  margin-bottom: 10px;
+}
+
+.issue-header {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  margin-bottom: 3px;
+}
+
+.issue-severity {
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 0.8em;
+  text-transform: uppercase;
+}
+
+.issue-item.critical .issue-severity {
+  background-color: #f44336;
+  color: white;
+}
+
+.issue-item.warning .issue-severity {
+  background-color: #ff9800;
+  color: white;
+}
+
+.issue-item.info .issue-severity {
+  background-color: #2196f3;
+  color: white;
+}
+
+.pattern-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.issue-desc {
+  margin: 5px 0;
+}
+
+/* Modern Header Styles */
+.summary-header.modern {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid #333;
+  background-color: rgba(0, 0, 0, 0.3);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-left h2 {
+  color: #00aa00;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.log-badge {
+  background-color: rgba(0, 170, 0, 0.1);
+  color: #00aa00;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  border: 1px solid rgba(0, 170, 0, 0.3);
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Sleek Select */
+.sleek-select {
+  background-color: rgba(0, 0, 0, 0.4);
+  color: #ccc;
+  border: 1px solid #444;
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 13px;
+  height: 32px;
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2300aa00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 16px;
+  padding-right: 28px;
+  transition: all 0.2s;
+}
+
+.sleek-select:hover {
+  border-color: #666;
+}
+
+.sleek-select:focus {
+  outline: none;
+  border-color: #00aa00;
+  box-shadow: 0 0 0 1px rgba(0, 170, 0, 0.1);
+}
+
+/* Analyze Button - updated */
+.analyze-button {
+  background-color: rgba(0, 170, 0, 0.1);
+  color: #00aa00;
+  border: 1px solid rgba(0, 170, 0, 0.3);
+  border-radius: 4px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  height: 32px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Remove the lightning icon */
+.analyze-button::before {
+  content: "";
+}
+
+/* View Toggle Button */
+.view-toggle {
+  background-color: transparent;
+  color: #888;
+  border: 1px solid #444;
+  border-radius: 4px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.view-toggle:hover {
+  color: #ccc;
+  border-color: #666;
+}
+
+/* Loading Container */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 0;
+}
+
+.loading-spinner {
+  border: 2px solid rgba(0, 170, 0, 0.1);
+  border-top: 2px solid #00aa00;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  animation: spin 1.5s linear infinite;
+  margin-bottom: 16px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Error Container - removed icon */
+.error-container {
+  display: flex;
+  align-items: center;
+  padding: 20px;
+  background-color: rgba(244, 67, 54, 0.05);
+  border: 1px solid rgba(244, 67, 54, 0.2);
+  border-radius: 4px;
+  margin-top: 20px;
+}
+
+/* Remove the error icon */
+.error-icon {
+  display: none;
+}
+
+/* Metadata Bar */
+.metadata-bar {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #333;
+}
+
+/* Empty State - simplified */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: #888;
+}
+
+.empty-icon {
+  display: none;
+}
+
+/* Summary Actions */
+.summary-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #333;
+}
+
+/* Status Badge Styling */
+.status-badge {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  border-radius: 4px;
+}
+
+/* Flight Pattern Grid */
+.pattern-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  font-size: 14px;
+  background-color: rgba(0, 0, 0, 0.1);
+  padding: 12px;
+  border-radius: 4px;
+}
+
+/* Section Styling */
+.summary-section {
+  margin-bottom: 24px;
+}
+
+.summary-section h3 {
+  color: #00aa00;
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* Findings and Recommendations Lists */
+.findings-list li, 
+.recommendations-list li {
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+/* Issue Items */
+.issue-item {
+  background-color: rgba(0, 0, 0, 0.1);
+  border-radius: 4px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.issue-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.issue-type {
+  font-weight: 500;
+}
+
+.issue-severity {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Add these styles for detailed values display */
+.issue-details {
+  margin-top: 8px;
+  font-size: 0.9em;
+  background: rgba(0, 0, 0, 0.1);
+  padding: 8px;
+  border-radius: 4px;
+}
+
+.value-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.value-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.value-label {
+  font-weight: 500;
+  color: #aaa;
+  text-transform: capitalize;
+}
+
+.value-number {
+  font-family: monospace;
+  color: #00aa00;
+}
+
+.timestamps {
+  font-size: 0.9em;
+  font-family: monospace;
+}
+
+.timestamp-label {
+  color: #aaa;
+  margin-right: 6px;
+}
+
+.timestamp-value {
+  color: #00aa00;
+}
+
+/* Update button group styling */
+.button-group {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.download-button-inline {
+  background-color: rgba(0, 140, 210, 0.1);
+  color: #00a2d3;
+  border: 1px solid rgba(0, 140, 210, 0.3);
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 13px;
+  height: 32px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.download-button-inline:hover {
+  background-color: rgba(0, 140, 210, 0.2);
+}
+
+/* Change drone details color to light blue */
+.flight-meta {
+  background-color: rgba(0, 140, 210, 0.05);
+  padding: 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 140, 210, 0.1);
+  color: #e0f0ff;
+}
+
+/* Timestamp ranges styling */
+.timestamp-ranges {
+  margin-top: 15px;
+  padding: 10px;
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+
+.timestamp-ranges h4 {
+  font-size: 14px;
+  color: #00a2d3;
+  margin: 0 0 10px 0;
+  font-weight: normal;
+}
+
+.timestamp-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+  padding-right: 5px;
+}
+
+.timestamp-range {
+  font-family: monospace;
+  font-size: 12px;
+  color: #ddd;
+  padding: 3px 6px;
+  background-color: rgba(0, 0, 0, 0.3);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+/* Flight Summary styling */
+.flight-summary {
+  background-color: rgba(0, 160, 70, 0.05);
+  padding: 12px;
+  border-radius: 4px;
+  border-left: 3px solid rgba(0, 160, 70, 0.3);
+  margin-top: 8px;
+  font-style: italic;
+  color: #e0ffe0;
+  line-height: 1.5;
+} 

@@ -9,9 +9,9 @@ body {
 }
 
 .App {
+  height: 100vh;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
 }
 
 /* Header/Navigation Bar */
@@ -28,6 +28,7 @@ body {
   gap: 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   height: 60px;
+  box-sizing: border-box;
 }
 
 .action-group {
@@ -124,6 +125,10 @@ body {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  box-sizing: border-box;
 }
 
 .sidebar.closed {
@@ -200,7 +205,10 @@ body {
   background-color: #1a1a1a;
   overflow-y: auto;
   margin-right: 320px; /* Add space for timestamps */
-
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  box-sizing: border-box;
 }
 
 /* Upload Group */
@@ -373,6 +381,10 @@ tr:hover td {
   border-left: 1px solid #333;
   padding: 16px;
   overflow-y: auto;
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  box-sizing: border-box;
 }
 
 .right-sidebar.closed {
@@ -386,4 +398,196 @@ tr:hover td {
 
 .right-sidebar.closed .sidebar-content {
   opacity: 0;
+}
+
+/* Add this to your existing App.css */
+.ai-summary-wrapper {
+  width: 100%;
+  padding: 10px 20px;
+  box-sizing: border-box;
+  margin-bottom: 15px;
+  grid-column: 1 / -1; /* Make it span across all columns if using grid */
+  order: -1; /* Place it at the top if using flexbox */
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+/* If your main-content is using flexbox, add this */
+.main-content {
+  display: flex;
+  flex-direction: column;
+}
+
+/* If your main-content is using grid, add this */
+.main-content {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+}
+
+/* Add or update these styles in your App.css or appropriate global CSS file */
+
+.category-button.active {
+  background-color: #1a3a1a; /* Less bright green background */
+  border: 1px solid #227722; /* Darker border */
+  box-shadow: 0 0 5px rgba(0, 100, 0, 0.3); /* More subtle glow */
+}
+
+.ai-assist-button.active {
+  background-color: #0c2e0c; /* Darker green background */
+  color: #88cc88; /* Less bright text */
+  text-shadow: none; /* Remove text shadow */
+  border: 1px solid #227722; /* Darker border */
+  box-shadow: 0 0 8px rgba(0, 100, 0, 0.4); /* More subtle glow */
+}
+
+/* If you have any other green-glowing elements, update them here */
+.stat-value {
+  color: #88cc88; /* Less bright green for stats */
+  font-weight: 500;
+}
+
+/* Sidebar Tabs */
+.sidebar-tabs {
+  display: flex;
+  width: 100%;
+  margin-bottom: 15px;
+  border-bottom: 1px solid #333;
+}
+
+.tab-button {
+  flex: 1;
+  background-color: transparent;
+  color: #aaa;
+  border: none;
+  padding: 8px 0;
+  cursor: pointer;
+  font-size: 14px;
+  text-align: center;
+  transition: all 0.2s ease;
+  border-bottom: 2px solid transparent;
+}
+
+.tab-button:hover {
+  color: #00ff00;
+}
+
+.tab-button.active {
+  color: #00ff00;
+  border-bottom: 2px solid #00ff00;
+}
+
+/* Adjust spacing for buttons after tabs */
+.sidebar-content button:not(.tab-button):not(.ai-assist-button) {
+  margin-top: 5px;
+}
+
+/* Ensure AI Assist button stays at the bottom */
+.ai-assist-button {
+  margin-top: auto !important;
+}
+
+/* Make sidebar content a flex container to push AI Assist to bottom */
+.sidebar-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Add styles for analysis content */
+.analysis-content {
+  padding: 20px;
+  color: #e0e0e0;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.analysis-content h2 {
+  color: #00ff00;
+  margin-bottom: 20px;
+  text-transform: capitalize;
+  border-bottom: 1px solid #333;
+  padding-bottom: 10px;
+}
+
+/* Main tab styling */
+.center-tabs {
+  display: flex;
+  background-color: #333;
+  padding: 0;
+  margin: 0;
+}
+
+.center-tab-button {
+  padding: 12px 20px;
+  font-size: 16px;
+  font-weight: 500;
+  border: none;
+  background: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #ddd;
+}
+
+.center-tab-button.active {
+  color: #4CAF50;
+  border-bottom: 3px solid #4CAF50;
+  background-color: #222;
+}
+
+.center-tab-button:hover:not(.active) {
+  background-color: #444;
+}
+
+/* Content wrapper */
+.center-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: #222;
+}
+
+.tab-content-wrapper {
+  flex: 1;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Sidebar styling */
+.left-sidebar {
+  background-color: #222;
+  color: white;
+  overflow-y: auto;
+}
+
+.left-sidebar button {
+  width: 100%;
+  text-align: left;
+  padding: 10px 15px;
+  background: none;
+  border: none;
+  color: #ddd;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.left-sidebar button.active {
+  background-color: #1a3a1a;
+  border-left: 3px solid #4CAF50;
+  color: #4CAF50;
+}
+
+.left-sidebar button:hover:not(.active) {
+  background-color: #333;
+}
+
+/* Right sidebar */
+.right-sidebar {
+  background-color: #222;
+  color: white;
+  overflow-y: auto;
 }

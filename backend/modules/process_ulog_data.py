@@ -253,7 +253,7 @@ class ProcessUlogData(threading.Thread):
                     self.batch_processing_objects_list.append(base_log_parser_module)
                     if is_single_file:
                         self._log_ulg_parsing_results()
-                        return [{"key": "Error", "value": "Invalid data format"}]
+                        return [{"key": "Error", "value": "Invalid data format"}], base_log_parser_module
                     continue
 
                 # Initial validation
@@ -273,7 +273,7 @@ class ProcessUlogData(threading.Thread):
                     if is_single_file:
                         self._log_ulg_parsing_results()
                         formatted_error = self._format_error_for_display(error_info)
-                        return [formatted_error]
+                        return [formatted_error], base_log_parser_module
                     continue
 
                 # Process valid file
@@ -286,13 +286,14 @@ class ProcessUlogData(threading.Thread):
             self._log_ulg_parsing_results()
             
             if is_single_file:
-                return self.processed_results_list
+                return self.processed_results_list, base_log_parser_module
             else:
                 # Format all errors for batch mode
                 formatted_results = []
                 for error_info in batch_ulg_err_dict_list:
                     formatted_results.append(self._format_error_for_display(error_info))
-                return formatted_results if batch_ulg_err_dict_list else self.processed_results_list
+                batch_formatted_results = formatted_results if batch_ulg_err_dict_list else self.processed_results_list
+                return batch_formatted_results, base_log_parser_module
 
         except Exception as e:
             logger.error(f"Error in _process_ulg_and_get_result: {str(e)}", exc_info=True)
