@@ -39,6 +39,7 @@ function App() {
   const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
   const [isAIAssistSelected, setIsAIAssistSelected] = useState(false);
+  const [activeTab, setActiveTab] = useState('diagnose'); // Default to 'diagnose' tab
 
   const handleFileUpload = async (event) => {
     if (!event.target.files || event.target.files.length === 0) return;
@@ -196,6 +197,12 @@ function App() {
   const handleButtonClick = (contentKey) => {
     setSelectedContentKey(contentKey);
     setIsAIAssistSelected(false);
+  };
+
+  const handleTabChange = (tabName) => {
+    setActiveTab(tabName);
+    // Reset selected content when switching tabs
+    setSelectedContentKey(null);
   };
 
   const filteredResults = results.filter(item => 
@@ -499,7 +506,8 @@ function App() {
         
         <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
           <div className="sidebar-content">
-            {isSidebarOpen && filteredResults.length > 0 && filteredResults.map((item) => (
+            {/* Conditionally render buttons based on active tab */}
+            {isSidebarOpen && filteredResults.length > 0 && activeTab === 'diagnose' && filteredResults.map((item) => (
               <button
                 key={item.key}
                 onClick={() => handleButtonClick(item.key)}
@@ -512,7 +520,43 @@ function App() {
               </button>
             ))}
             
-            {/* AI Assist button */}
+            {/* Analyze tab buttons */}
+            {isSidebarOpen && activeTab === 'analyze' && (
+              <>
+                <button 
+                  onClick={() => handleButtonClick('accel_spikes')}
+                  className={`${selectedContentKey === 'accel_spikes' ? 'active' : ''}`}
+                >
+                  Accel Spikes
+                </button>
+                <button 
+                  onClick={() => handleButtonClick('rc_loss')}
+                  className={`${selectedContentKey === 'rc_loss' ? 'active' : ''}`}
+                >
+                  RC Loss
+                </button>
+                <button 
+                  onClick={() => handleButtonClick('motor_imbalance')}
+                  className={`${selectedContentKey === 'motor_imbalance' ? 'active' : ''}`}
+                >
+                  Motor Imbalance
+                </button>
+                <button 
+                  onClick={() => handleButtonClick('vibration_analysis')}
+                  className={`${selectedContentKey === 'vibration_analysis' ? 'active' : ''}`}
+                >
+                  Vibration Analysis
+                </button>
+                <button 
+                  onClick={() => handleButtonClick('gps_glitches')}
+                  className={`${selectedContentKey === 'gps_glitches' ? 'active' : ''}`}
+                >
+                  GPS Glitches
+                </button>
+              </>
+            )}
+            
+            {/* AI Assist button - keep this outside the conditional rendering to show in all tabs */}
             {isSidebarOpen && isFileUploaded && (
               <button
                 onClick={() => {
@@ -530,22 +574,52 @@ function App() {
         <div slot="center" className="content">
           {!isFileUploaded ? (
             <LandingPage />
-          ) : isAIAssistSelected ? (
-            <div className="ai-analysis-wrapper">
-              <AISummary />
-            </div>
-          ) : isBatchMode ? (
-            results.length > 0 && (
-              <KeyValueTable 
-                data={results[0].value}
-              />
-            )
           ) : (
-            selectedContentKey && (
-              <KeyValueTable 
-                data={filteredResults.find(item => item.key === selectedContentKey).value} 
-              />
-            )
+            <>
+              {/* Add tab navigation at the top of the center section */}
+              <div className="center-tabs">
+                <button 
+                  className={`center-tab-button ${activeTab === 'diagnose' ? 'active' : ''}`}
+                  onClick={() => handleTabChange('diagnose')}
+                >
+                  Diagnose
+                </button>
+                <button 
+                  className={`center-tab-button ${activeTab === 'analyze' ? 'active' : ''}`}
+                  onClick={() => handleTabChange('analyze')}
+                >
+                  Analyze
+                </button>
+              </div>
+              
+              {/* Content area */}
+              <div className="center-content">
+                {isAIAssistSelected ? (
+                  <div className="ai-analysis-wrapper">
+                    <AISummary />
+                  </div>
+                ) : isBatchMode ? (
+                  results.length > 0 && (
+                    <KeyValueTable 
+                      data={results[0].value}
+                    />
+                  )
+                ) : (
+                  selectedContentKey && (
+                    activeTab === 'diagnose' ? (
+                      <KeyValueTable 
+                        data={filteredResults.find(item => item.key === selectedContentKey)?.value} 
+                      />
+                    ) : (
+                      <div className="analysis-content">
+                        <h2>{selectedContentKey?.replace(/_/g, ' ')}</h2>
+                        <p>Analysis content for {selectedContentKey} will be displayed here.</p>
+                      </div>
+                    )
+                  )
+                )}
+              </div>
+            </>
           )}
         </div>
         
