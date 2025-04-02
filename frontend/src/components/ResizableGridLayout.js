@@ -2,16 +2,14 @@ import React, { useState } from 'react';
 import ResizablePanel from './ResizablePanel';
 import './ResizableGridLayout.css';
 
-const ResizableGridLayout = ({ children, isAIAssistSelected, isFileUploaded }) => {
+const ResizableGridLayout = ({ children, isAIAssistSelected }) => {
   // Default sizes
   const [leftSize, setLeftSize] = useState(330);
   const [rightSize, setRightSize] = useState(340);
   const [bottomSize, setBottomSize] = useState(40);
   
-  // Remove left and right mode states, keep only bottom
+  // Mode state for bottom panel
   const [bottomMode, setBottomMode] = useState('minimized'); // normal, minimized, fullscreen
-    
-  // Remove prev sizes for left and right, keep only bottom
   const [prevBottomSize, setPrevBottomSize] = useState(bottomSize);
 
   // Get children by slot name
@@ -68,22 +66,20 @@ const ResizableGridLayout = ({ children, isAIAssistSelected, isFileUploaded }) =
           {centerSection}
         </div>
         
-        {/* Right sidebar - only render if file is uploaded */}
-        {isFileUploaded ? (
-          <ResizablePanel 
-            direction="left" 
-            initialSize={rightSize}
-            minSize={40}
-            maxSize={500}
-            onResize={setRightSize}
-            showControls={false}
-          >
-            {rightSection}
-          </ResizablePanel>
-        ) : null}
+        {/* Right sidebar - always render */}
+        <ResizablePanel 
+          direction="left" 
+          initialSize={rightSize}
+          minSize={40}
+          maxSize={500}
+          onResize={setRightSize}
+          showControls={false}
+        >
+          {rightSection}
+        </ResizablePanel>
       </div>
       
-      {/* Only render bottom panel if it exists */}
+      {/* Only render bottom panel if it exists and not in AI assist mode */}
       {bottomSection && !isAIAssistSelected && (
         <ResizablePanel 
           direction="top" 
