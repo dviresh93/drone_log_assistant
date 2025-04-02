@@ -6,9 +6,9 @@ import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
 import ResizableGridLayout from './components/ResizableGridLayout';
 import AISummary, { summaryCache } from './components/AISummary';
 import LandingPage from './components/LandingPage';
-import DiagnoseTab from './components/DiagnoseTab';
+import HealthCheckTab from './components/HealthCheckTab';
 import AnalyzeTab from './components/AnalyzeTab';
-import { DIAGNOSE_CONTENT_KEYS, ANALYZE_CONTENT_KEYS, ANALYZE_DISPLAY_LABELS } from './constants/tabMappings';
+import { HEALTHCHECK_CONTENT_KEYS, ANALYZE_CONTENT_KEYS, ANALYZE_DISPLAY_LABELS } from './constants/tabMappings';
 
 // Helper functions
 const formatInterval = (interval) => {
@@ -42,8 +42,8 @@ function App() {
   const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
   const [isAIAssistSelected, setIsAIAssistSelected] = useState(false);
-  const [activeMainTab, setActiveMainTab] = useState('diagnose');
-  const [lastDiagnoseKey, setLastDiagnoseKey] = useState('Validate FW version');
+  const [activeMainTab, setActiveMainTab] = useState('healthHeuristics');
+  const [lastHealthHeuristicsKey, setLastHealthHeuristicsKey] = useState('Validate FW version');
   const [lastAnalyzeKey, setLastAnalyzeKey] = useState('accel_spikes');
 
   const handleFileUpload = async (event) => {
@@ -217,16 +217,16 @@ function App() {
     console.log('Current state before change:', { 
       activeMainTab, 
       selectedContentKey,
-      lastDiagnoseKey,
+      lastHealthHeuristicsKey,
       lastAnalyzeKey
     });
     
     setActiveMainTab(tabName);
     
     // Restore the last selected content key for the tab we're switching to
-    if (tabName === 'diagnose') {
-      console.log('Restoring lastDiagnoseKey:', lastDiagnoseKey);
-      setSelectedContentKey(lastDiagnoseKey);
+    if (tabName === 'healthHeuristics') {
+      console.log('Restoring lastHealthHeuristicsKey:', lastHealthHeuristicsKey);
+      setSelectedContentKey(lastHealthHeuristicsKey);
     } else if (tabName === 'analyze') {
       console.log('Restoring lastAnalyzeKey:', lastAnalyzeKey);
       setSelectedContentKey(lastAnalyzeKey);
@@ -298,8 +298,8 @@ function App() {
       return [];
     }
 
-    if (activeMainTab === 'diagnose') {
-      // For diagnose tab, show all results except those that are for analyze tab
+    if (activeMainTab === 'healthHeuristics') {
+      // For health heuristics tab, show all results except those that are for analyze tab
       const analyzeKeys = Object.values(ANALYZE_CONTENT_KEYS);
       return filteredResults.filter(item => !analyzeKeys.includes(item.key));
     } else if (activeMainTab === 'analyze') {
@@ -502,11 +502,11 @@ function App() {
   useEffect(() => {
     if (!selectedContentKey) return;
     
-    const diagnoseKeys = Object.values(DIAGNOSE_CONTENT_KEYS);
+    const healthCheckKeys = Object.values(HEALTHCHECK_CONTENT_KEYS);
     const analyzeKeys = Object.values(ANALYZE_CONTENT_KEYS);
     
-    if (diagnoseKeys.includes(selectedContentKey)) {
-      setLastDiagnoseKey(selectedContentKey);
+    if (healthCheckKeys.includes(selectedContentKey)) {
+      setLastHealthHeuristicsKey(selectedContentKey);
     } else if (analyzeKeys.includes(selectedContentKey)) {
       setLastAnalyzeKey(selectedContentKey);
     }
@@ -628,7 +628,7 @@ function App() {
                 {activeMainTab === 'analyze' ? 
                   // For analyze tab, use friendly names from the mapping
                   (ANALYZE_DISPLAY_LABELS[item.key] || item.key.replace(/_/g, ' ')) : 
-                  // For diagnose tab, use the original key with underscores replaced
+                  // For healthcheck tab, use the original key with underscores replaced
                   item.key.replace(/_/g, ' ')
                 }
               </button>
@@ -657,10 +657,10 @@ function App() {
               {/* Add tab navigation at the top of the center section */}
               <div className="center-tabs">
                 <button 
-                  className={`center-tab-button ${activeMainTab === 'diagnose' ? 'active' : ''}`}
-                  onClick={() => handleMainTabChange('diagnose')}
+                  className={`center-tab-button ${activeMainTab === 'healthHeuristics' ? 'active' : ''}`}
+                  onClick={() => handleMainTabChange('healthHeuristics')}
                 >
-                  Diagnose
+                  Health Check
                 </button>
                 <button 
                   className={`center-tab-button ${activeMainTab === 'analyze' ? 'active' : ''}`}
@@ -669,43 +669,44 @@ function App() {
                   Analyze
                 </button>
               </div>
-              
-              {/* Content area */}
-              <div className="center-content">
-                {isAIAssistSelected ? (
-                  <div className="ai-analysis-wrapper">
-                    <AISummary autoGenerate={true} />
-                  </div>
-                ) : activeMainTab === 'diagnose' ? (
-                  <DiagnoseTab 
-                    results={filteredResults} 
-                    activeTab={lastDiagnoseKey}
-                    setActiveTab={setLastDiagnoseKey}
-                    selectedContentKey={selectedContentKey}
-                    setSelectedContentKey={setSelectedContentKey}
-                  />
-                ) : (
-                  <AnalyzeTab
-                    results={filteredResults}
-                    activeTab={lastAnalyzeKey}
-                    setActiveTab={setLastAnalyzeKey}
-                    selectedContentKey={selectedContentKey}
-                    setSelectedContentKey={setSelectedContentKey}
-                  />
-                )}
-              </div>
+              {activeMainTab === 'healthHeuristics' ? (
+                <HealthCheckTab
+                  selectedContentKey={selectedContentKey}
+                  results={results}
+                  timestamps={timestamps}
+                  isRightSidebarOpen={isRightSidebarOpen}
+                  setIsRightSidebarOpen={setIsRightSidebarOpen}
+                />
+              ) : (
+                <AnalyzeTab
+                  selectedContentKey={selectedContentKey}
+                  results={results}
+                  timestamps={timestamps}
+                  isRightSidebarOpen={isRightSidebarOpen}
+                  setIsRightSidebarOpen={setIsRightSidebarOpen}
+                />
+              )}
             </>
           )}
         </div>
         
-        <div slot="right" className="right-sidebar">
-          {isFileUploaded && !isBatchMode && (
-            <TimestampSidebar 
+        <div slot="right" className={`timestamp-sidebar ${isRightSidebarOpen ? 'open' : 'closed'}`}>
+          <TimestampSidebar
+            timestamps={timestamps}
+            isOpen={isRightSidebarOpen}
+            setIsOpen={setIsRightSidebarOpen}
+          />
+        </div>
+        
+        <div slot="bottom" className={`ai-summary-wrapper ${isAIAssistSelected ? 'active' : ''}`}>
+          <div className={`ai-summary-container ${isAIAssistSelected ? 'in-center' : ''}`}>
+            <AISummary
+              results={results}
               timestamps={timestamps}
-              isOpen={isRightSidebarOpen}
-              onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
+              isAIAssistSelected={isAIAssistSelected}
+              setIsAIAssistSelected={setIsAIAssistSelected}
             />
-          )}
+          </div>
         </div>
       </ResizableGridLayout>
     </div>

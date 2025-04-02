@@ -1,5 +1,5 @@
-// Diagnose tab mappings
-export const DIAGNOSE_TABS = [
+// HealthCheck tab mappings
+export const HEALTHCHECK_TABS = [
   { id: 'firmware', label: 'Firmware Status' },
   { id: 'messages', label: 'Logged Messages' },
   { id: 'battery', label: 'Battery Health' },
@@ -13,7 +13,7 @@ export const DIAGNOSE_TABS = [
   { id: 'param', label: 'Parameter Diff' }
 ];
 
-export const DIAGNOSE_CONTENT_KEYS = {
+export const HEALTHCHECK_CONTENT_KEYS = {
   'firmware': 'Validate FW version',
   'messages': 'Validate logged messages',
   'battery': 'Battery health check',
