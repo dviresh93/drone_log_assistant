@@ -8,10 +8,10 @@ const TimestampSidebar = ({ timestamps, isOpen, onToggle, isFileUploaded }) => {
     fastforward: false
   });
 
-  // // If no file is uploaded, return null after useState is called
-  // if (!isFileUploaded) {
-  //   return null;
-  // }
+  // Skip the rest of the rendering if no file is uploaded
+  if (!isFileUploaded) {
+    return <div className="empty-sidebar"></div>;
+  }
 
   const toggleSection = (section) => {
     setActiveSections(prev => ({

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import ResizablePanel from './ResizablePanel';
 import './ResizableGridLayout.css';
 
-const ResizableGridLayout = ({ children, isAIAssistSelected }) => {
+const ResizableGridLayout = ({ children, isAIAssistSelected, isFileUploaded }) => {
   // Default sizes
   const [leftSize, setLeftSize] = useState(330);
   const [rightSize, setRightSize] = useState(340);
@@ -66,11 +66,11 @@ const ResizableGridLayout = ({ children, isAIAssistSelected }) => {
           {centerSection}
         </div>
         
-        {/* Right sidebar - always render */}
+        {/* Right sidebar - always maintain reasonable size but control visibility with CSS */}
         <ResizablePanel 
           direction="left" 
-          initialSize={rightSize}
-          minSize={40}
+          initialSize={rightSize}  // Keep consistent size
+          minSize={40}            // Never collapse completely
           maxSize={500}
           onResize={setRightSize}
           showControls={false}

@@ -711,7 +711,7 @@ function App() {
           )}
         </div>
         
-        <div slot="right" className={`timestamp-sidebar ${isRightSidebarOpen ? '' : 'closed'}`}>
+        <div slot="right" className={`timestamp-sidebar ${isRightSidebarOpen ? '' : 'closed'} ${!isFileUploaded ? 'hidden' : ''}`}>
           <TimestampSidebar
             timestamps={timestamps}
             isOpen={isRightSidebarOpen}
