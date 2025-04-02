@@ -42,8 +42,8 @@ function App() {
   const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
   const [isAIAssistSelected, setIsAIAssistSelected] = useState(false);
-  const [activeMainTab, setActiveMainTab] = useState('healthHeuristics');
-  const [lastHealthHeuristicsKey, setLastHealthHeuristicsKey] = useState('Validate FW version');
+  const [activeMainTab, setActiveMainTab] = useState('healthCheck');
+  const [lastHealthCheckKey, setLastHealthCheckKey] = useState('Validate FW version');
   const [lastAnalyzeKey, setLastAnalyzeKey] = useState('accel_spikes');
 
   const handleFileUpload = async (event) => {
@@ -51,6 +51,7 @@ function App() {
     
     const formData = new FormData();
     setLoading(true);
+    setIsAIAssistSelected(false);
   
     try {
       if (isBatchMode) {
@@ -99,7 +100,6 @@ function App() {
       }
       setIsFileUploaded(true);
       setSelectedContentKey('Validate FW version');
-      setIsAIAssistSelected(false);
       
       // Clear the summary cache when a new file is uploaded
       summaryCache.data = null;
@@ -108,7 +108,7 @@ function App() {
       summaryCache.logFile = null;
       summaryCache.reportType = null;
     } catch (error) {
-      console.error('Error uploading files:', error);
+      console.error('Error uploading file:', error);
       alert('Error processing files. Please try again.');
     } finally {
       setLoading(false);
@@ -217,16 +217,16 @@ function App() {
     console.log('Current state before change:', { 
       activeMainTab, 
       selectedContentKey,
-      lastHealthHeuristicsKey,
+      lastHealthCheckKey,
       lastAnalyzeKey
     });
     
     setActiveMainTab(tabName);
     
     // Restore the last selected content key for the tab we're switching to
-    if (tabName === 'healthHeuristics') {
-      console.log('Restoring lastHealthHeuristicsKey:', lastHealthHeuristicsKey);
-      setSelectedContentKey(lastHealthHeuristicsKey);
+    if (tabName === 'healthCheck') {
+      console.log('Restoring lastHealthCheckKey:', lastHealthCheckKey);
+      setSelectedContentKey(lastHealthCheckKey);
     } else if (tabName === 'analyze') {
       console.log('Restoring lastAnalyzeKey:', lastAnalyzeKey);
       setSelectedContentKey(lastAnalyzeKey);
@@ -298,8 +298,8 @@ function App() {
       return [];
     }
 
-    if (activeMainTab === 'healthHeuristics') {
-      // For health heuristics tab, show all results except those that are for analyze tab
+    if (activeMainTab === 'healthCheck') {
+      // For health check tab, show all results except those that are for analyze tab
       const analyzeKeys = Object.values(ANALYZE_CONTENT_KEYS);
       return filteredResults.filter(item => !analyzeKeys.includes(item.key));
     } else if (activeMainTab === 'analyze') {
@@ -506,11 +506,21 @@ function App() {
     const analyzeKeys = Object.values(ANALYZE_CONTENT_KEYS);
     
     if (healthCheckKeys.includes(selectedContentKey)) {
-      setLastHealthHeuristicsKey(selectedContentKey);
+      setLastHealthCheckKey(selectedContentKey);
     } else if (analyzeKeys.includes(selectedContentKey)) {
       setLastAnalyzeKey(selectedContentKey);
     }
   }, [selectedContentKey]);
+
+  // Add this useEffect to automatically show AI Assist when a file is uploaded
+  useEffect(() => {
+    if (isFileUploaded && !isAIAssistSelected && results.length > 0) {
+      // Only auto-show AI Assist on initial file upload
+      setIsAIAssistSelected(true);
+      setActiveMainTab('healthCheck');
+      console.log("Auto-showing AI Assist after file upload");
+    }
+  }, [isFileUploaded, results]);
 
   return (
     <div className="App">
@@ -628,7 +638,7 @@ function App() {
                 {activeMainTab === 'analyze' ? 
                   // For analyze tab, use friendly names from the mapping
                   (ANALYZE_DISPLAY_LABELS[item.key] || item.key.replace(/_/g, ' ')) : 
-                  // For healthcheck tab, use the original key with underscores replaced
+                  // For health check tab, use the original key with underscores replaced
                   item.key.replace(/_/g, ' ')
                 }
               </button>
@@ -638,8 +648,10 @@ function App() {
             {isSidebarOpen && isFileUploaded && (
               <button
                 onClick={() => {
+                  console.log("AI Assist button clicked");
                   setSelectedContentKey('Validate FW version');
-                  setIsAIAssistSelected(true);
+                  setIsAIAssistSelected(!isAIAssistSelected); // Toggle AI Assist
+                  setActiveMainTab('healthCheck');
                 }}
                 className={`ai-assist-button ${isAIAssistSelected ? 'active' : ''} ${isBatchMode ? 'batch-mode' : ''}`}
               >
@@ -657,8 +669,8 @@ function App() {
               {/* Add tab navigation at the top of the center section */}
               <div className="center-tabs">
                 <button 
-                  className={`center-tab-button ${activeMainTab === 'healthHeuristics' ? 'active' : ''}`}
-                  onClick={() => handleMainTabChange('healthHeuristics')}
+                  className={`center-tab-button ${activeMainTab === 'healthCheck' ? 'active' : ''}`}
+                  onClick={() => handleMainTabChange('healthCheck')}
                 >
                   Health Check
                 </button>
@@ -669,23 +681,32 @@ function App() {
                   Analyze
                 </button>
               </div>
-              {activeMainTab === 'healthHeuristics' ? (
-                <HealthCheckTab
-                  selectedContentKey={selectedContentKey}
-                  results={results}
-                  timestamps={timestamps}
-                  isRightSidebarOpen={isRightSidebarOpen}
-                  setIsRightSidebarOpen={setIsRightSidebarOpen}
-                />
-              ) : (
-                <AnalyzeTab
-                  selectedContentKey={selectedContentKey}
-                  results={results}
-                  timestamps={timestamps}
-                  isRightSidebarOpen={isRightSidebarOpen}
-                  setIsRightSidebarOpen={setIsRightSidebarOpen}
-                />
-              )}
+              {/* Content area */}
+              <div className="center-content">
+                {isAIAssistSelected ? (
+                  <div className="ai-analysis-wrapper">
+                    <AISummary autoGenerate={true} />
+                  </div>
+                ) : activeMainTab === 'healthCheck' ? (
+                  <HealthCheckTab 
+                    results={filteredResults} 
+                    selectedContentKey={selectedContentKey}
+                    setSelectedContentKey={setSelectedContentKey}
+                    timestamps={timestamps}
+                    isRightSidebarOpen={isRightSidebarOpen}
+                    setIsRightSidebarOpen={setIsRightSidebarOpen}
+                  />
+                ) : (
+                  <AnalyzeTab
+                    results={filteredResults}
+                    selectedContentKey={selectedContentKey}
+                    setSelectedContentKey={setSelectedContentKey}
+                    timestamps={timestamps}
+                    isRightSidebarOpen={isRightSidebarOpen}
+                    setIsRightSidebarOpen={setIsRightSidebarOpen}
+                  />
+                )}
+              </div>
             </>
           )}
         </div>

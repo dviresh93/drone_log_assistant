@@ -10,10 +10,10 @@ import glob
 from datetime import datetime
 import traceback
 
-from modules.process_ulog_data import ProcessUlogData
-from modules.ai_agent_endpoint import AiAgentEndpoint
+from modules.process_ulog_callback import ProcessUlogCallback
+from modules.ai_agent_callback import AiAgentCallback
 
-class UlogHandler:
+class UlogApiGateway:
     def __init__(self): 
         # Configure logging
         logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s') 
@@ -96,8 +96,6 @@ class UlogHandler:
             self.logger.debug(f"Latest log file: {latest_file}")
             self.base_log_parser_module.log_files = latest_file
             
-            # Don't add AI summary to headers - it contains newlines
-            # ai_summary = self._get_ai_generated_summary()
             
             # Add cache control headers to prevent caching
             response = send_file(
@@ -136,8 +134,6 @@ class UlogHandler:
             
             if os.path.exists(log_file_path):
                 self.base_log_parser_module.log_files = log_file_path
-                # Don't add AI summary to headers
-                # ai_summary = self._get_ai_generated_summary()
                 
                 # Create response without AI summary in headers
                 response = send_file(
@@ -171,18 +167,13 @@ class UlogHandler:
             latest_file = max(files, key=os.path.getctime)
             self.logger.info(f"Latest log file: {latest_file}")
             
-            # Make sure base_log_parser_module is initialized
-            if not hasattr(self, 'base_log_parser_module') or self.base_log_parser_module is None:
-                self.logger.warning("base_log_parser_module is None, initializing a new instance")
-                from modules.process_ulog_data import ProcessUlogData
-                self.base_log_parser_module = ProcessUlogData(processing_mode="single")
-            
             self.base_log_parser_module.log_files = latest_file
             self.logger.info(f"Set log_files to: {self.base_log_parser_module.log_files}")
             
             # Get the AI summary
             self.logger.info("Calling _get_ai_generated_summary")
-            ai_summary = self._get_ai_generated_summary()
+            ai_agent_callback = AiAgentCallback(self.base_log_parser_module)
+            ai_summary = ai_agent_callback.get_ai_generated_summary()
             
             # Safely log the summary
             if isinstance(ai_summary, str):
@@ -215,49 +206,7 @@ class UlogHandler:
             self.logger.error(f"Error getting AI summary: {str(e)}", exc_info=True)
             return jsonify({'error': str(e), 'traceback': traceback.format_exc()}), 500
 
-    def _get_ai_generated_summary(self): 
-        self.logger.info("=== Starting _get_ai_generated_summary ===")
-        try:
-            self.logger.info("Creating AiAgentEndpoint instance")
-            ai_agent_class = AiAgentEndpoint(self.base_log_parser_module)
-            
-            self.logger.info("Calling process_ulog_results_ai")
-            ai_response = ai_agent_class.process_ulog_results_ai()
-            
-            print("reponse from llm")
-            print(ai_response)
-            print("************************************")
-
-            self.logger.info(f"Raw AI processing type: {type(ai_response)}")
-            
-            # Check if we got a Pydantic model (has model_dump method)
-            if hasattr(ai_response, 'model_dump'):
-                self.logger.info("Response is a Pydantic model, converting to dict")
-                return ai_response.model_dump()
-                
-            # If the response is a string (fallback from parsing error)
-            elif isinstance(ai_response, str):
-                self.logger.info("AI response is a string")
-                return ai_response
-                
-            # If it's a LangChain message object with content
-            elif hasattr(ai_response, 'content'):
-                self.logger.info("AI response is a LangChain message")
-                return ai_response.content
-                
-            # If it's a dict with a 'text' field (from older LangChain)
-            elif isinstance(ai_response, dict) and 'text' in ai_response:
-                self.logger.info("Extracting 'text' field from ai response dict")
-                return ai_response['text']
-                
-            # For any other type of response
-            else:
-                self.logger.info(f"Converting AI response of type {type(ai_response)} to string")
-                return str(ai_response)
-            
-        except Exception as e:
-            self.logger.error(f"Error generating AI response: {str(e)}", exc_info=True)
-            return f"Error generating summary: {str(e)}"
+    
 
     def download_param_diff(self):
         try:
@@ -308,12 +257,12 @@ class UlogHandler:
             files = self.process_uploaded_files(request)
 
             if len(files) == 1:
-                process_ulog_data = ProcessUlogData(
+                process_ulog_data = ProcessUlogCallback(
                     processing_mode="single", 
                     ulog_files=files
                 )
             else:
-                process_ulog_data = ProcessUlogData(
+                process_ulog_data = ProcessUlogCallback(
                     processing_mode="batch", 
                     ulog_files=files 
                 )
@@ -330,5 +279,5 @@ class UlogHandler:
         self.app.run(host=host, debug=debug)
 
 if __name__ == '__main__':
-    ulog_handler = UlogHandler()
-    ulog_handler.run()
+    ulog_api_gateway = UlogApiGateway()
+    ulog_api_gateway.run()

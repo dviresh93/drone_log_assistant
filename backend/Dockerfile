@@ -12,10 +12,10 @@ COPY . .
 EXPOSE 5000
 
 # Define environment variable
-ENV FLASK_APP=ulog_handler.py
+ENV FLASK_APP=ulog_api_gateway.py
 
 # Run app.py when the container launches
-CMD ["python", "ulog_handler.py"]
+CMD ["python", "ulog_api_gateway.py"]
 
 ENV PYTHONUNBUFFERED=1
 

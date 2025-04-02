@@ -13,25 +13,25 @@ from utils.loadConfig import LoadConfig
 from utils.get_vehicle_motion_state_ts import GetVehicleMotionStateTS
 from utils.process_log_review_results import ProcessLogReviewResult
 
-from modules.sensor_status import SensorStatus
-from modules.battery_status import BatteryStatus
-from modules.manual_control_setpoints import ManualControlSetpoint
-from modules.check_firmware_status import FirmwareInfo
-from modules.actuator_status import ActuatorStatus
-from modules.parse_logged_messages import LoggedMessages
-from modules.gps_status import GpsStatus
-from modules.cpuload_status import cpuLoadStatus
-from modules.log_ulg_results import LogUlgParsingResults
-from modules.param_diff import ParamDiff
-from modules.pos_vel_alt_estimate_status import PosVelAltEstimateStatus
-from modules.ekf_innovations_status import EKFInnovationsStatus
-from modules.accel_spikes_analysis import AccelSpikesAnalysis
+from modules.health_check.sensor_status import SensorStatus
+from modules.health_check.battery_status import BatteryStatus
+from modules.health_check.manual_control_setpoints import ManualControlSetpoint
+from modules.health_check.check_firmware_status import FirmwareInfo
+from modules.health_check.actuator_status import ActuatorStatus
+from modules.health_check.parse_logged_messages import LoggedMessages
+from modules.health_check.gps_status import GpsStatus
+from modules.health_check.cpuload_status import cpuLoadStatus
+from modules.health_check.log_ulg_results import LogUlgParsingResults
+from modules.health_check.param_diff import ParamDiff
+from modules.health_check.pos_vel_alt_estimate_status import PosVelAltEstimateStatus
+from modules.health_check.ekf_innovations_status import EKFInnovationsStatus
+from modules.flight_analysis.vehicle_motion_analysis import VehicleMotionAnalysis
 
-from .base_module import BaseLogParserModule
+from .base_module_class import BaseLogParserModule
 
 logger = logging.getLogger(__name__)
 
-class ProcessUlogData(threading.Thread):
+class ProcessUlogCallback(threading.Thread):
     def __init__(self, ulog_file_path=None, ulog_file_object=None, ulog_filename=None, processing_mode=None, ulog_files=None):
         threading.Thread.__init__(self)
         self.ulog_file_path = ulog_file_path
@@ -524,16 +524,16 @@ class ProcessUlogData(threading.Thread):
 
     def _check_accel_spikes(self, base_log_parser_module):
         try:
-            accel_spikes_analysis = AccelSpikesAnalysis(base_log_parser_module)
+            vehicle_motion_analysis = VehicleMotionAnalysis(base_log_parser_module)
             
             # Process the data
-            accel_spikes_result = accel_spikes_analysis.process_data()
+            vehicle_motion_analysis_result = vehicle_motion_analysis.process_data()
             
             # Add to processed results list for frontend display
             # Use "accel_spikes" key to match the frontend ANALYZE_CONTENT_KEYS
             self.processed_results_list.append({
                 "key": "accel_spikes",  # This matches the key in ANALYZE_CONTENT_KEYS
-                "value": accel_spikes_result
+                "value": vehicle_motion_analysis_result
             })
             
             # Don't add this to the diagnose flow results

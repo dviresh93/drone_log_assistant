@@ -52,18 +52,22 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false, au
       if (response.status === 200) {
         const data = response.data;
         
-        // Update state
-        setSummary(data.summary);
-        setTimestamp(new Date().toLocaleString());
-        setModelInfo(data.model_info || 'GPT Model');
-        setLogFile(data.log_file || '');
-        
-        // Update cache
-        summaryCache.data = data.summary;
-        summaryCache.timestamp = new Date().toLocaleString();
-        summaryCache.modelInfo = data.model_info || 'GPT Model';
-        summaryCache.logFile = data.log_file || '';
-        summaryCache.reportType = reportType; // Store current report type
+        if (data.issues && data.issues.some(issue => issue.issue_type === 'Parser Error')) {
+          setError('The AI analysis encountered a parsing error. Please try again later.');
+        } else {
+          // Update state
+          setSummary(data.summary);
+          setTimestamp(new Date().toLocaleString());
+          setModelInfo(data.model_info || 'GPT Model');
+          setLogFile(data.log_file || '');
+          
+          // Update cache
+          summaryCache.data = data.summary;
+          summaryCache.timestamp = new Date().toLocaleString();
+          summaryCache.modelInfo = data.model_info || 'GPT Model';
+          summaryCache.logFile = data.log_file || '';
+          summaryCache.reportType = reportType; // Store current report type
+        }
       } else {
         throw new Error('Failed to generate summary');
       }
@@ -336,6 +340,7 @@ const AISummary = ({ refreshTrigger, mode, onToggle, displayInCenter = false, au
         ) : error ? (
           <div className="error-container">
             <p>{error}</p>
+            <button onClick={() => fetchSummary(true)}>Retry Analysis</button>
           </div>
         ) : summary ? (
           <div className="summary-content">

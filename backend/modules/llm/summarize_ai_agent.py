@@ -4,8 +4,8 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain.output_parsers import PydanticOutputParser
 from langchain_core.runnables import RunnablePassthrough, RunnableLambda
 import os
-from modules.llm.prompt_builder import PromptBuilder
-from modules.llm.output_parser import (
+from modules.llm.utils.prompt_builder import PromptBuilder
+from modules.llm.utils.output_parser import (
     SingleLogAnalysis, BatchLogAnalysis,
     single_log_parser, batch_log_parser,
     get_format_instructions, extract_json_from_mixed_content
@@ -17,9 +17,7 @@ from pydantic import ValidationError
 import json
 import traceback
 
-
-
-class AiAgentEndpoint():
+class SummarizeUlogAgent():
     def __init__(self, base_module_class): 
         self.base_log_parser_module = base_module_class
         
