@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
 import './TimestampSidebar.css';
 
-const TimestampSidebar = ({ timestamps, isOpen, onToggle }) => {
+const TimestampSidebar = ({ timestamps, isOpen, onToggle, isFileUploaded }) => {
   const [activeSections, setActiveSections] = useState({
     hover: true, // Default to showing hover section
     movement: false,
     fastforward: false
   });
+
+  // If no file is uploaded, return null after useState is called
+  if (!isFileUploaded) {
+    return null;
+  }
 
   const toggleSection = (section) => {
     setActiveSections(prev => ({

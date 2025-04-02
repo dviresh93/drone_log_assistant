@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import ResizablePanel from './ResizablePanel';
 import './ResizableGridLayout.css';
 
-const ResizableGridLayout = ({ children, isAIAssistSelected }) => {
+const ResizableGridLayout = ({ children, isAIAssistSelected, isFileUploaded }) => {
   // Default sizes
   const [leftSize, setLeftSize] = useState(330);
   const [rightSize, setRightSize] = useState(340);
@@ -68,17 +68,19 @@ const ResizableGridLayout = ({ children, isAIAssistSelected }) => {
           {centerSection}
         </div>
         
-        {/* Right sidebar */}
-        <ResizablePanel 
-          direction="left" 
-          initialSize={rightSize}
-          minSize={40}
-          maxSize={500}
-          onResize={setRightSize}
-          showControls={false}
-        >
-          {rightSection}
-        </ResizablePanel>
+        {/* Right sidebar - only render if file is uploaded */}
+        {isFileUploaded ? (
+          <ResizablePanel 
+            direction="left" 
+            initialSize={rightSize}
+            minSize={40}
+            maxSize={500}
+            onResize={setRightSize}
+            showControls={false}
+          >
+            {rightSection}
+          </ResizablePanel>
+        ) : null}
       </div>
       
       {/* Only render bottom panel if it exists */}

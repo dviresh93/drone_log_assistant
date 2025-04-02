@@ -9,9 +9,11 @@ from collections import OrderedDict
 import glob
 from datetime import datetime
 import traceback
+from typing import Dict, Any, List, Optional, Tuple, Union
 
 from modules.process_ulog_callback import ProcessUlogCallback
 from modules.ai_agent_callback import AiAgentCallback
+from config.ulg_app_thr.constants import LOG_DIR, LOG_FILE_PATTERN
 
 class UlogApiGateway:
     def __init__(self): 
@@ -117,21 +119,48 @@ class UlogApiGateway:
             self.logger.error(f"Error in download_app_log: {str(e)}", exc_info=True)
             return str(e), 500
 
-    def download_batch_log(self):
-        try:
-            directory = "logs/ulog_parser_app_report/"
+    def _get_latest_file(self, directory: str = LOG_DIR, pattern: str = LOG_FILE_PATTERN) -> Optional[str]:
+        """
+        Get the most recent file matching the pattern in the directory.
+        
+        Args:
+            directory: Directory to search in (defaults to LOG_DIR)
+            pattern: File pattern to match (defaults to LOG_FILE_PATTERN)
             
-            if not os.path.exists(directory):
-                return jsonify({'error': 'Log directory not found'}), 404
-                
-            log_files = [f for f in os.listdir(directory) if f.endswith('.txt')]
-
-            if not log_files:
+        Returns:
+            Path to the latest file or None if no files found
+        """
+        self.logger.info(f"Looking for files in: {directory}")
+        
+        if not os.path.exists(directory):
+            self.logger.warning(f"Directory {directory} does not exist")
+            return None
+            
+        files = glob.glob(f"{directory}/{pattern}")
+        self.logger.info(f"Found {len(files)} files")
+        
+        if not files:
+            self.logger.warning(f"No files found matching {pattern} in {directory}")
+            return None
+            
+        latest_file = max(files, key=os.path.getctime)
+        self.logger.info(f"Latest file: {latest_file}")
+        return latest_file
+    
+    def download_batch_log(self) -> Union[Response, Tuple[Response, int]]:
+        """
+        Download the most recent batch log file.
+        
+        Returns:
+            The log file as an attachment or error response
+        """
+        try:
+            # Use the utility method to get the latest file
+            log_file_path = self._get_latest_file()
+            
+            if not log_file_path:
                 return jsonify({'error': 'No batch log files found'}), 404
                 
-            latest_log = max(log_files, key=lambda x: os.path.getmtime(os.path.join(directory, x)))
-            log_file_path = os.path.join(directory, latest_log)
-            
             if os.path.exists(log_file_path):
                 self.base_log_parser_module.log_files = log_file_path
                 
@@ -139,74 +168,70 @@ class UlogApiGateway:
                 response = send_file(
                     log_file_path,
                     as_attachment=True,
-                    download_name=latest_log
+                    download_name=os.path.basename(log_file_path)
                 )
-                # Don't add AI summary to headers
-                # response.headers["X-AI-Summary"] = ai_summary
                 return response
             else:
                 return jsonify({'error': 'Log file not found'}), 404
                 
         except Exception as e:
+            self.logger.error(f"Error downloading batch log: {str(e)}", exc_info=True)
             return jsonify({'error': f'An error occurred while downloading the batch log: {str(e)}'}), 500
-
-    def get_ai_summary(self):
+    
+    def get_ai_summary(self) -> Union[Response, Tuple[Response, int]]:
+        """
+        Generate an AI summary of the most recent log file.
+        
+        Returns:
+            JSON Response with the summary and log filename or error
+        """
         self.logger.info("=== Starting get_ai_summary ===")
         try:
-            # Get list of files in the log directory
-            log_dir = "logs/ulog_parser_app_report/"
-            self.logger.info(f"Looking for log files in: {log_dir}")
-            files = glob.glob(f"{log_dir}/*.txt")
-            self.logger.info(f"Found {len(files)} log files")
-            
-            if not files:
-                self.logger.error("No log files found")
+            # Use the utility method to get the latest file
+            latest_file = self._get_latest_file()
+            if not latest_file:
                 return jsonify({'error': 'No log files found'}), 404
                 
-            # Get the most recent file
-            latest_file = max(files, key=os.path.getctime)
-            self.logger.info(f"Latest log file: {latest_file}")
-            
-            self.base_log_parser_module.log_files = latest_file
-            self.logger.info(f"Set log_files to: {self.base_log_parser_module.log_files}")
+            # No need to manually set the log file, we'll pass it to the agent
+            self.logger.info(f"Found latest log file: {latest_file}")
             
             # Get the AI summary
-            self.logger.info("Calling _get_ai_generated_summary")
+            self.logger.info("Calling get_ai_generated_summary")
             ai_agent_callback = AiAgentCallback(self.base_log_parser_module)
-            ai_summary = ai_agent_callback.get_ai_generated_summary()
+            ai_summary = ai_agent_callback.get_ai_generated_summary(latest_file)
             
-            # Safely log the summary
-            if isinstance(ai_summary, str):
-                preview = ai_summary[:100] + "..." if len(ai_summary) > 100 else ai_summary
-            elif isinstance(ai_summary, dict):
-                preview = str(list(ai_summary.keys()))
-            else:
-                preview = str(type(ai_summary))
-            
-            self.logger.info(f"Received AI summary: {preview}")
+            # Log a safe preview of the response
+            self._log_response_preview(ai_summary)
             
             # Return the properly formatted response
-            response_data = {
+            return jsonify({
                 'summary': ai_summary,
                 'log_file': os.path.basename(latest_file)
-            }
-            
-            if isinstance(ai_summary, str):
-                summary_length = len(ai_summary)
-            elif isinstance(ai_summary, dict):
-                summary_length = len(str(ai_summary))
-            else:
-                summary_length = 0
-            
-            self.logger.info(f"Sending response with summary length: {summary_length}")
-            
-            return jsonify(response_data)
+            })
             
         except Exception as e:
             self.logger.error(f"Error getting AI summary: {str(e)}", exc_info=True)
-            return jsonify({'error': str(e), 'traceback': traceback.format_exc()}), 500
+            return jsonify({
+                'error': f'Failed to generate AI summary',
+                'details': str(e),
+                'traceback': traceback.format_exc() if self.app.debug else None
+            }), 500
 
-    
+    def _log_response_preview(self, response: Any) -> None:
+        """
+        Create a safe preview of potentially large responses for logging.
+        
+        Args:
+            response: The response to preview
+        """
+        if isinstance(response, str):
+            preview = response[:100] + "..." if len(response) > 100 else response
+        elif isinstance(response, dict):
+            preview = str(list(response.keys()))
+        else:
+            preview = str(type(response))
+        
+        self.logger.info(f"Received AI summary: {preview}")
 
     def download_param_diff(self):
         try:

@@ -5,6 +5,9 @@ from langchain.output_parsers import PydanticOutputParser
 import json
 import re
 import hjson
+import logging
+
+logger = logging.getLogger(__name__)
 
 class Finding(BaseModel):
     """Model for a single finding in the log analysis"""
@@ -124,78 +127,51 @@ Important: Your entire response should be valid JSON that can be parsed directly
 
 def extract_json_from_mixed_content(content: str) -> Optional[Dict[str, Any]]:
     """
-    Extracts JSON from text that might contain other content.
+    Extract JSON data from a potentially mixed content response from an LLM.
     
     Args:
-        content: Text that may contain JSON with other text
+        content: The raw content string from the LLM response
         
     Returns:
-        Extracted JSON object or None if extraction fails
+        Extracted JSON data as a dictionary or a fallback structure if parsing fails
     """
-    # For debugging - log the raw content
-    print("DEBUG - Raw content from LLM:")
-    print(content[:500] + "..." if len(content) > 500 else content)
+    import re
     
-    # Add specific debugging for the error location
-    if len(content) > 2300:
-        context_start = max(0, 2300 - 100)
-        context_end = min(len(content), 2300 + 100)
-        print(f"DEBUG - Context around error position (char 2300):")
-        print(content[context_start:context_end])
-        print(f"DEBUG - Character at position 2300: '{content[2300]}'")
-        
-        # Print line by line around the error to identify line 56
-        lines = content[context_start:context_end].split('\n')
-        print("DEBUG - Lines around error:")
-        for i, line in enumerate(lines):
-            print(f"Line {i+1}: {line}")
+    # Look for content enclosed in triple backticks with json tag
+    json_pattern = r'```(?:json)?\s*([\s\S]*?)```'
+    json_match = re.search(json_pattern, content)
     
-    # Try to find JSON block in markdown code block
-    json_match = re.search(r'```(?:json)?\s*([\s\S]*?)\s*```', content)
     if json_match:
         try:
             return json.loads(json_match.group(1))
         except json.JSONDecodeError as e:
-            print(f"DEBUG - JSON decode error in code block: {e}")
-            # Try hjson on the code block content
-            try:
-                return hjson.loads(json_match.group(1))
-            except Exception as e2:
-                print(f"DEBUG - hjson also failed on code block: {e2}")
-    
-    # Try to find JSON object with { } directly
-    json_match = re.search(r'(\{[\s\S]*\})', content)
-    if json_match:
-        try:
-            return json.loads(json_match.group(1))
-        except json.JSONDecodeError as e:
-            print(f"DEBUG - JSON decode error in direct match: {e}")
+            logger.debug(f"JSON decode error in direct match: {e}")
             # Try hjson on the direct match content
             try:
                 return hjson.loads(json_match.group(1))
             except Exception as e2:
-                print(f"DEBUG - hjson also failed on direct match: {e2}")
+                logger.debug(f"hjson also failed on direct match: {e2}")
     
     # If the entire content looks like JSON, try parsing it directly
     if content and content.strip().startswith('{') and content.strip().endswith('}'):
         try:
             return json.loads(content)
         except json.JSONDecodeError as e:
-            print(f"DEBUG - JSON decode error in full content: {e}")
+            logger.debug(f"JSON decode error in full content: {e}")
             # Try hjson on the full content
             try:
                 return hjson.loads(content)
             except Exception as e2:
-                print(f"DEBUG - hjson also failed on full content: {e2}")
+                logger.debug(f"hjson also failed on full content: {e2}")
     
     # Last resort - try hjson on the entire content
     if content:
         try:
             return hjson.loads(content)
         except Exception as e:
-            print(f"DEBUG - hjson failed on entire content: {e}")
+            logger.debug(f"hjson failed on entire content: {e}")
     
-    print("DEBUG - Could not extract any JSON from the response")
+    logger.warning("Could not extract any JSON from the response")
     # If everything fails, create a simple structured response with the raw text
     return {
         "log_filename": "parsing_failed",

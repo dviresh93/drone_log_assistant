@@ -715,7 +715,8 @@ function App() {
           <TimestampSidebar
             timestamps={timestamps}
             isOpen={isRightSidebarOpen}
-            setIsOpen={setIsRightSidebarOpen}
+            onToggle={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
+            isFileUploaded={isFileUploaded}
           />
         </div>
         
