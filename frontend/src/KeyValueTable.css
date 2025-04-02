@@ -153,10 +153,10 @@
 }
 
 .error-count {
-  color: #ef4444;
+  color: #e06060;
   padding: 4px 8px;
   border-radius: 4px;
-  background-color: rgba(239, 68, 68, 0.1);
+  background-color: rgba(224, 96, 96, 0.1);
 }
 
 .error-container {
@@ -168,14 +168,14 @@
 }
 
 .error-message {
-  color: #ef4444;
+  color: #e06060;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .error-bullet {
-  color: #ef4444;
+  color: #e06060;
   font-size: 1.2em;
 }
 
@@ -184,32 +184,32 @@
 }
 
 .value.failed {
-  color: #ef4444;
+  color: #e06060;
 }
 
 .error-highlight {
-  color: #ef4444 !important;
-  background-color: rgba(239, 68, 68, 0.1);
+  color: #e06060 !important;
+  background-color: rgba(224, 96, 96, 0.1);
   padding: 4px 8px;
   border-radius: 4px;
   display: inline-block;
 }
 
 .timestamp-table .error-row {
-  background-color: rgba(239, 68, 68, 0.1) !important;
+  background-color: rgba(224, 96, 96, 0.1) !important;
 }
 
 .timestamp-table .error-row td {
-  color: #ef4444 !important;
+  color: #e06060 !important;
 }
 
 .has-errors {
-  border-left: 3px solid #ef4444;
+  border-left: 3px solid #e06060;
 }
 
 .timestamp-table tr.error-row td {
-  background-color: rgba(239, 68, 68, 0.1) !important;
-  color: #ef4444 !important;
+  background-color: rgba(224, 96, 96, 0.1) !important;
+  color: #e06060 !important;
 }
 
 .needs-attention {
@@ -223,4 +223,8 @@
 
 .batch-complete-row .value-wrapper {
   color: #e0e0e0;
+}
+
+.error-value {
+  color: #e06060;
 }

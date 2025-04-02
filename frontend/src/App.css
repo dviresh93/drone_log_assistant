@@ -591,3 +591,14 @@ tr:hover td {
   color: white;
   overflow-y: auto;
 }
+
+/* Add styling for error values in key-value table */
+.content-table tr.error-row td {
+  color: #ff5555;
+  background-color: rgba(255, 0, 0, 0.1);
+}
+
+.content-table tr.success-row td {
+  color: #55ff55;
+  background-color: rgba(0, 255, 0, 0.1);
+}

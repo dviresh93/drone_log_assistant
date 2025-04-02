@@ -1,0 +1,114 @@
+.analyze-tab-container {
+  display: flex;
+  height: 100%;
+  background-color: #1a1a1a;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.analyze-sidebar {
+  width: 250px;
+  background-color: #111;
+  border-right: 1px solid #333;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 0;
+}
+
+.analyze-sidebar-button {
+  background-color: transparent;
+  color: #ccc;
+  border: none;
+  text-align: left;
+  padding: 12px 15px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 14px;
+  position: relative;
+  margin-bottom: 2px;
+}
+
+.analyze-sidebar-button:hover {
+  color: #00ff00;
+  background-color: rgba(0, 255, 0, 0.1);
+}
+
+.analyze-sidebar-button.active {
+  color: #00ff00;
+  background-color: rgba(0, 255, 0, 0.15);
+  border-left: 3px solid #00ff00;
+}
+
+.analyze-content {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.analysis-results {
+  background-color: #222;
+  border-radius: 5px;
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.analysis-results h3 {
+  margin-top: 0;
+  color: #00ff00;
+  border-bottom: 1px solid #333;
+  padding-bottom: 10px;
+  margin-bottom: 15px;
+}
+
+.status-indicator {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 3px;
+  margin-bottom: 20px;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.status-indicator.success {
+  background-color: rgba(0, 255, 0, 0.2);
+  color: #00ff00;
+  border: 1px solid rgba(0, 255, 0, 0.3);
+}
+
+.status-indicator.error {
+  background-color: rgba(255, 0, 0, 0.2);
+  color: #ff5555;
+  border: 1px solid rgba(255, 0, 0, 0.3);
+}
+
+.result-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.result-item {
+  display: flex;
+  padding: 8px 12px;
+  background-color: #1a1a1a;
+  border-radius: 4px;
+  border-left: 3px solid #333;
+}
+
+.result-key {
+  font-weight: bold;
+  color: #aaa;
+  margin-right: 10px;
+  min-width: 180px;
+}
+
+.result-value {
+  color: #00ff00;
+}
+
+.no-data-message {
+  color: #888;
+  font-style: italic;
+  text-align: center;
+  margin-top: 20px;
+} 

@@ -25,6 +25,7 @@ from modules.log_ulg_results import LogUlgParsingResults
 from modules.param_diff import ParamDiff
 from modules.pos_vel_alt_estimate_status import PosVelAltEstimateStatus
 from modules.ekf_innovations_status import EKFInnovationsStatus
+from modules.accel_spikes_analysis import AccelSpikesAnalysis
 
 from .base_module import BaseLogParserModule
 
@@ -408,7 +409,7 @@ class ProcessUlogData(threading.Thread):
                 ("logged_messages", self._check_logged_messages_status),
                 ("posvelalt_estimate", self._check_posvelalt_estimate_status),
                 ("ekf_innovations", self._check_ekf_innovations_status), 
-                ("param_diff", self._check_param_diff_status)
+                ("param_diff", self._check_param_diff_status),
             ]
             
             
@@ -417,6 +418,9 @@ class ProcessUlogData(threading.Thread):
                 result = check_func(base_log_parser_module)
                 if result and isinstance(result, dict) and result.get("status") == "skipped":
                     logger.debug(f"Check {check_name} skipped: {result.get('reason', 'No reason provided')}")
+            
+            # Run analyze-only checks
+            self._check_accel_spikes(base_log_parser_module)
             
             logger.debug("Log processing complete!")
             return base_log_parser_module
@@ -517,6 +521,28 @@ class ProcessUlogData(threading.Thread):
         except Exception as e:
             logger.error(f"Error in EKF innovations check: {str(e)}", exc_info=True)
             raise
+
+    def _check_accel_spikes(self, base_log_parser_module):
+        try:
+            accel_spikes_analysis = AccelSpikesAnalysis(base_log_parser_module)
+            
+            # Process the data
+            accel_spikes_result = accel_spikes_analysis.process_data()
+            
+            # Add to processed results list for frontend display
+            # Use "accel_spikes" key to match the frontend ANALYZE_CONTENT_KEYS
+            self.processed_results_list.append({
+                "key": "accel_spikes",  # This matches the key in ANALYZE_CONTENT_KEYS
+                "value": accel_spikes_result
+            })
+            
+            # Don't add this to the diagnose flow results
+            # We're not calling self._update_results() here
+            
+        except Exception as e:
+            logger.error(f"Error in acceleration spikes analysis: {str(e)}", exc_info=True)
+            # Don't raise the exception - allow processing to continue
+            return
 
     def _log_ulg_parsing_results(self):
         log_ulg_parsing_results = LogUlgParsingResults()

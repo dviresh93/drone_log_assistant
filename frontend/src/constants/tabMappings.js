@@ -42,4 +42,12 @@ export const ANALYZE_CONTENT_KEYS = {
   'gps': 'gps_glitches',
   'motor': 'motor_imbalance',
   'rc': 'rc_loss'
+};
+
+export const ANALYZE_DISPLAY_LABELS = {
+  'accel_spikes': 'Motion Analysis',
+  'vibration_analysis': 'Vibration Analysis',
+  'gps_glitches': 'GPS Glitches',
+  'motor_imbalance': 'Motor Imbalance',
+  'rc_loss': 'RC Loss'
 }; 

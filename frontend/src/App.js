@@ -8,7 +8,7 @@ import AISummary, { summaryCache } from './components/AISummary';
 import LandingPage from './components/LandingPage';
 import DiagnoseTab from './components/DiagnoseTab';
 import AnalyzeTab from './components/AnalyzeTab';
-import { DIAGNOSE_CONTENT_KEYS, ANALYZE_CONTENT_KEYS } from './constants/tabMappings';
+import { DIAGNOSE_CONTENT_KEYS, ANALYZE_CONTENT_KEYS, ANALYZE_DISPLAY_LABELS } from './constants/tabMappings';
 
 // Helper functions
 const formatInterval = (interval) => {
@@ -99,7 +99,7 @@ function App() {
       }
       setIsFileUploaded(true);
       setSelectedContentKey('Validate FW version');
-      setIsAIAssistSelected(true);
+      setIsAIAssistSelected(false);
       
       // Clear the summary cache when a new file is uploaded
       summaryCache.data = null;
@@ -290,6 +290,25 @@ function App() {
       return version;
     }
     return null;
+  };
+
+  // Add this function to filter results based on active tab
+  const getFilteredButtonsForTab = () => {
+    if (!isFileUploaded) {
+      return [];
+    }
+
+    if (activeMainTab === 'diagnose') {
+      // For diagnose tab, show all results except those that are for analyze tab
+      const analyzeKeys = Object.values(ANALYZE_CONTENT_KEYS);
+      return filteredResults.filter(item => !analyzeKeys.includes(item.key));
+    } else if (activeMainTab === 'analyze') {
+      // For analyze tab, only show results that match analyze content keys
+      const analyzeKeys = Object.values(ANALYZE_CONTENT_KEYS);
+      return filteredResults.filter(item => analyzeKeys.includes(item.key));
+    }
+    
+    return [];
   };
 
   useEffect(() => {
@@ -597,7 +616,7 @@ function App() {
         <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
           <div className="sidebar-content">
             {/* Conditionally render buttons based on active tab */}
-            {isSidebarOpen && filteredResults.length > 0 && activeMainTab === 'diagnose' && filteredResults.map((item) => (
+            {isSidebarOpen && isFileUploaded && getFilteredButtonsForTab().map((item) => (
               <button
                 key={item.key}
                 onClick={() => handleButtonClick(item.key)}
@@ -606,7 +625,12 @@ function App() {
                   ${selectedContentKey === item.key ? 'active' : ''}
                 `}
               >
-                {item.key.replace(/_/g, ' ')}
+                {activeMainTab === 'analyze' ? 
+                  // For analyze tab, use friendly names from the mapping
+                  (ANALYZE_DISPLAY_LABELS[item.key] || item.key.replace(/_/g, ' ')) : 
+                  // For diagnose tab, use the original key with underscores replaced
+                  item.key.replace(/_/g, ' ')
+                }
               </button>
             ))}
             

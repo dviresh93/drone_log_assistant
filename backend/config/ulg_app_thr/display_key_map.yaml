@@ -79,3 +79,7 @@ disp_vel_innov_y_err: Vel Innovation check - Y
 disp_vel_innov_z_err: Vel Innovation check - Z
 
 disp_heading_innov_err: Heading Innovation check 
+
+disp_accel_spike_x : Accel spike on X axis
+disp_accel_spike_y : Accel spike on Y axis
+disp_accel_spike_z : Accel spike on Z axis 

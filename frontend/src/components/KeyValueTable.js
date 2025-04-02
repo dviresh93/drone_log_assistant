@@ -1,9 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './KeyValueTable.css';
+
+const errorStyles = `
+  .error-highlight {
+    color: #ff5555;
+    background-color: rgba(255, 0, 0, 0.1);
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+  
+  .error-row {
+    background-color: rgba(255, 0, 0, 0.05);
+  }
+  
+  .error-row td {
+    color: #ff5555;
+  }
+`;
 
 const KeyValueTable = ({ data }) => {
   const [openDropdown, setOpenDropdown] = useState(null);
   const valueStatus = data.value_status || {};
+
+  useEffect(() => {
+    const style = document.createElement('style');
+    style.textContent = errorStyles;
+    document.head.appendChild(style);
+    
+    return () => {
+      document.head.removeChild(style);
+    };
+  }, []);
 
   const parseParamDiffs = (value) => {
     if (typeof value !== 'string') return null;
@@ -76,11 +103,14 @@ const KeyValueTable = ({ data }) => {
         
         const minEntry = entries.find(e => e.value === minValue);
         const maxEntry = entries.find(e => e.value === maxValue);
+        
+        // Always use error-highlight for timestamp entries with errors
+        const hasErrors = pairs.length > 0;
 
         return (
           <>
             <div className="value-wrapper">
-              <div className="error-highlight">
+              <div className={hasErrors ? "error-highlight" : ""}>
                 {pairs.length} errors Min: {minValue.toFixed(2)} (at {minEntry.ts.toFixed(2)}) 
                 Max: {maxValue.toFixed(2)} (at {maxEntry.ts.toFixed(2)}) Mean: {meanValue.toFixed(2)}
               </div>
@@ -97,9 +127,9 @@ const KeyValueTable = ({ data }) => {
                     </thead>
                     <tbody>
                       {entries.map((entry, index) => (
-                        <tr key={index} className={entry.value <= 0 ? 'error-row' : ''}>
+                        <tr key={index} className="error-row">
                           <td>{entry.ts.toFixed(2)}</td>
-                          <td>{entry.value.toFixed(2)}</td>
+                          <td className="error-value">{entry.value.toFixed(2)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -159,8 +189,14 @@ const KeyValueTable = ({ data }) => {
         const displayKey = fullKey.replace(/^value\./, '');
         const hasRedDot = valueStatus && valueStatus[fullKey] === false;
         
-        // Handle error messages specially
-        const isError = key === 'Error' || key.startsWith('Error ');
+        // Enhanced error detection
+        const isError = 
+          key === 'Error' || 
+          key.startsWith('Error ') || 
+          (typeof value === 'string' && value.includes('errors')) ||
+          (typeof value === 'string' && value.toLowerCase().includes('error')) ||
+          (typeof value === 'string' && value.includes('Min:') && value.includes('Max:') && value.includes('errors'));
+        
         const className = isError ? 'error-row' : '';
         
         // Format the value display
@@ -175,7 +211,7 @@ const KeyValueTable = ({ data }) => {
               </div>
             </td>
             <td 
-              className={`value-cell ${openDropdown === fullKey ? 'active' : ''}`}
+              className={`value-cell ${openDropdown === fullKey ? 'active' : ''} ${isError ? 'error-cell' : ''}`}
               onClick={() => setOpenDropdown(openDropdown === fullKey ? null : fullKey)}
             >
               <div className="value-cell-wrapper">
