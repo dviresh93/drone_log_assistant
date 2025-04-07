@@ -1,7 +1,6 @@
 import React from 'react';
 import './TabContainer.css';
 import KeyValueTable from './KeyValueTable';
-import { getDisplayNameForContentKey } from '../config/appConfig';
 
 const TabContainer = ({ 
   tabType,

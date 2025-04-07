@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
-import KeyValueTable from './components/KeyValueTable';
 import Loader from './components/Loader';
 import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
 import ResizableGridLayout from './components/ResizableGridLayout';
@@ -8,17 +7,9 @@ import AISummary, { summaryCache } from './components/AISummary';
 import LandingPage from './components/LandingPage';
 import HealthCheckTab from './components/HealthCheckTab';
 import AnalyzeTab from './components/AnalyzeTab';
-import { getMainTabs, getDefaultContentKeyForTab, getContentKeysForTab, getContentCategoriesForTab } from './config/appConfig';
-import { ANALYZE_DISPLAY_LABELS } from './constants/tabMappings';
+import { getContentKeysForTab } from './config/appConfig';
 import { useTabData } from './hooks/useTabData';
 import Sidebar from './components/Sidebar';
-
-// Helper functions
-const formatInterval = (interval) => {
-  if (!Array.isArray(interval)) return 'Invalid interval';
-  const [start, end] = interval;
-  return `${start.toFixed(2)}s → ${end.toFixed(2)}s`;
-};
 
 // Generic download function
 const handleDownloadFile = async (endpoint, defaultFilename) => {
@@ -425,12 +416,11 @@ function App() {
   // Add this useEffect to automatically show AI Assist when a file is uploaded
   useEffect(() => {
     if (isFileUploaded && !isAIAssistSelected && results.length > 0) {
-      // Only auto-show AI Assist on initial file upload
       setIsAIAssistSelected(true);
       setActiveMainTab('healthCheck');
       console.log("Auto-showing AI Assist after file upload");
     }
-  }, [isFileUploaded, results]);
+  }, [isFileUploaded, results, isAIAssistSelected]);
 
   return (
     <div className="App">

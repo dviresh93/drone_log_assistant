@@ -2,9 +2,7 @@
  * Tab mappings - Now a thin wrapper around the central configuration
  */
 import { 
-  getContentKeysForTab, 
-  getContentCategoriesForTab, 
-  getDisplayNameForContentKey 
+  getContentCategoriesForTab
 } from '../config/appConfig';
 
 // Generate the content keys for backward compatibility
