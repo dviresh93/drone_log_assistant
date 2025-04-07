@@ -10,6 +10,8 @@ import HealthCheckTab from './components/HealthCheckTab';
 import AnalyzeTab from './components/AnalyzeTab';
 import { getMainTabs, getDefaultContentKeyForTab, getContentKeysForTab, getContentCategoriesForTab } from './config/appConfig';
 import { ANALYZE_DISPLAY_LABELS } from './constants/tabMappings';
+import { useTabData } from './hooks/useTabData';
+import Sidebar from './components/Sidebar';
 
 // Helper functions
 const formatInterval = (interval) => {
@@ -18,18 +20,37 @@ const formatInterval = (interval) => {
   return `${start.toFixed(2)}s → ${end.toFixed(2)}s`;
 };
 
-// Keep only the exported version, removing the duplicate declaration
-export const formatIntervalList = (intervals) => {
-  if (!Array.isArray(intervals) || intervals.length === 0) return 'No data';
-  return intervals.map((interval, index) => (
-    <div key={index} className="timestamp-interval">
-      <span className="interval-number">{index + 1}.</span>
-      <span className="interval-time">{formatInterval(interval)}</span>
-      <span className="interval-duration">
-        ({(interval[1] - interval[0]).toFixed(2)}s)
-      </span>
-    </div>
-  ));
+// Generic download function
+const handleDownloadFile = async (endpoint, defaultFilename) => {
+  try {
+    const response = await fetch(endpoint);
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `Failed to download from ${endpoint}`);
+    }
+    
+    const contentDisposition = response.headers.get('Content-Disposition');
+    let filename = defaultFilename;
+    if (contentDisposition) {
+      const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+      if (filenameMatch && filenameMatch[1]) {
+        filename = filenameMatch[1].replace(/['"]/g, '');
+      }
+    }
+    
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  } catch (error) {
+    console.error(`Error downloading from ${endpoint}:`, error);
+    alert(`Failed to download: ${error.message}`);
+  }
 };
 
 function App() {
@@ -46,6 +67,13 @@ function App() {
   const [activeMainTab, setActiveMainTab] = useState('healthCheck');
   const [lastHealthCheckKey, setLastHealthCheckKey] = useState('Validate FW version');
   const [lastAnalyzeKey, setLastAnalyzeKey] = useState('accel_spikes');
+  
+  // Fix: getFilteredButtonsForTab is already the array, not a function
+  const { getFilteredButtonsForTab: filteredButtons } = useTabData(
+    activeMainTab,
+    results,
+    isFileUploaded
+  );
 
   const handleFileUpload = async (event) => {
     if (!event.target.files || event.target.files.length === 0) return;
@@ -116,96 +144,9 @@ function App() {
     }
   };
 
-  const handleDownload = async () => {
-    try {
-      const response = await fetch('/download_param_diff');
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to download file');
-      }
-      
-      const contentDisposition = response.headers.get('Content-Disposition');
-      let filename = 'param_diff.txt';
-      if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-        if (filenameMatch && filenameMatch[1]) {
-          filename = filenameMatch[1].replace(/['"]/g, '');
-        }
-      }
-      
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-    } catch (error) {
-      console.error('Error downloading file:', error);
-      alert('Failed to download the parameter difference file: ' + error.message);
-    }
-  };
-
-  const handleDownloadAppLog = async () => {
-    try {
-      const response = await fetch('/download_app_log');
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to download application log');
-      }
-      
-      const contentDisposition = response.headers.get('Content-Disposition');
-      let filename = 'ulog_parser_app_report';
-      if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-        if (filenameMatch && filenameMatch[1]) {
-          filename = filenameMatch[1].replace(/['"]/g, '');
-        }
-      }
-      
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-    } catch (error) {
-      console.error('Error downloading application log:', error);
-      alert('Failed to download the application log: ' + error.message);
-    }
-  };
-
-  const handleDownloadBatchLog = async () => {
-    try {
-      const response = await fetch('/download_batch_log');
-      if (!response.ok) throw new Error('Network response was not ok.');
-  
-      const contentDisposition = response.headers.get('Content-Disposition');
-      let filename = 'batch_log.txt';
-      if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-        if (filenameMatch && filenameMatch[1]) {
-          filename = filenameMatch[1].replace(/['"]/g, '');
-        }
-      }
-  
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    } catch (error) {
-      console.error('Error downloading batch log:', error);
-    }
-  };
+  const handleDownload = () => handleDownloadFile('/download_param_diff', 'param_diff.txt');
+  const handleDownloadAppLog = () => handleDownloadFile('/download_app_log', 'ulog_parser_app_report');
+  const handleDownloadBatchLog = () => handleDownloadFile('/download_batch_log', 'batch_log.txt');
 
   const handleButtonClick = (contentKey) => {
     console.log('App - handleButtonClick called with:', contentKey);
@@ -280,40 +221,12 @@ function App() {
   );
 
   const getFirmwareVersion = () => {
-    const fwItem = filteredResults.find(item => 
-      item.key === 'Validate FW version' && 
-      item.value && 
-      typeof item.value.value === 'object'
-    );
-    
-    if (fwItem) {
-      const version = Object.keys(fwItem.value.value)[0];
-      return version;
+    const firmwareResult = results.find(item => item.key === "Validate FW version");
+    if (firmwareResult && firmwareResult.value) {
+      const fwData = firmwareResult.value;
+      return fwData.fw_version || "Unknown";
     }
-    return null;
-  };
-
-  // Add this function to filter results based on active tab
-  const getFilteredButtonsForTab = () => {
-    if (!isFileUploaded) {
-      return [];
-    }
-
-    if (activeMainTab) {
-      const contentKeysForTab = getContentKeysForTab(activeMainTab);
-      
-      // If we're on the healthCheck tab, exclude analyze items
-      if (activeMainTab === 'healthCheck') {
-        const analyzeKeys = getContentKeysForTab('analyze');
-        return filteredResults.filter(item => !analyzeKeys.includes(item.key));
-      } 
-      // If we're on the analyze tab, only include analyze items
-      else if (activeMainTab === 'analyze') {
-        return filteredResults.filter(item => contentKeysForTab.includes(item.key));
-      }
-    }
-    
-    return [];
+    return "";
   };
 
   useEffect(() => {
@@ -495,14 +408,6 @@ function App() {
     }
   }, [isBatchMode, results, loading]); // Dependencies to watch
 
-  useEffect(() => {
-    console.log('App - activeMainTab changed:', activeMainTab);
-  }, [activeMainTab]);
-
-  useEffect(() => {
-    console.log('App - selectedContentKey changed:', selectedContentKey);
-  }, [selectedContentKey]);
-
   // When content key changes, update the appropriate "last" variable
   useEffect(() => {
     if (!selectedContentKey) return;
@@ -629,41 +534,21 @@ function App() {
         </div>
         
         <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
-          <div className="sidebar-content">
-            {/* Conditionally render buttons based on active tab */}
-            {isSidebarOpen && isFileUploaded && getFilteredButtonsForTab().map((item) => (
-              <button
-                key={item.key}
-                onClick={() => handleButtonClick(item.key)}
-                className={`
-                  ${item.value.status ? 'status-success' : 'status-error'}
-                  ${selectedContentKey === item.key ? 'active' : ''}
-                `}
-              >
-                {activeMainTab === 'analyze' ? 
-                  // For analyze tab, use friendly names from the mapping
-                  (ANALYZE_DISPLAY_LABELS[item.key] || item.key.replace(/_/g, ' ')) : 
-                  // For health check tab, use the original key with underscores replaced
-                  item.key.replace(/_/g, ' ')
-                }
-              </button>
-            ))}
-            
-            {/* AI Assist button */}
-            {isSidebarOpen && isFileUploaded && (
-              <button
-                onClick={() => {
-                  console.log("AI Assist button clicked");
-                  setSelectedContentKey('Validate FW version');
-                  setIsAIAssistSelected(!isAIAssistSelected); // Toggle AI Assist
-                  setActiveMainTab('healthCheck');
-                }}
-                className={`ai-assist-button ${isAIAssistSelected ? 'active' : ''} ${isBatchMode ? 'batch-mode' : ''}`}
-              >
-                AI Assist {isBatchMode && '(Batch Mode)'}
-              </button>
-            )}
-          </div>
+          <Sidebar
+            isOpen={isSidebarOpen}
+            isFileUploaded={isFileUploaded}
+            items={filteredButtons}
+            selectedKey={selectedContentKey}
+            onItemClick={handleButtonClick}
+            activeTab={activeMainTab}
+            isAIAssistSelected={isAIAssistSelected}
+            onAIAssistClick={() => {
+              console.log("AI Assist button clicked");
+              setSelectedContentKey('Validate FW version');
+              setIsAIAssistSelected(!isAIAssistSelected);
+              setActiveMainTab('healthCheck');
+            }}
+          />
         </div>
         
         <div slot="center" className="content">
