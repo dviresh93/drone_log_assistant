@@ -22,17 +22,12 @@ const TabContainer = ({
     <div className="tab-container">
       <div className="tab-content">
         {selectedData ? (
-          <>
-            <h2 className="content-header">
-              {getDisplayNameForContentKey(tabType, selectedContentKey)}
-            </h2>
-            <KeyValueTable 
-              data={selectedData} 
-              timestamps={timestamps} 
-              showTimestamps={isRightSidebarOpen}
-              onToggleTimestamps={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
-            />
-          </>
+          <KeyValueTable 
+            data={selectedData} 
+            timestamps={timestamps} 
+            showTimestamps={isRightSidebarOpen}
+            onToggleTimestamps={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
+          />
         ) : (
           <div className="no-data-message">Select an item from the sidebar to view details</div>
         )}

@@ -184,6 +184,7 @@ const KeyValueTable = ({ data }) => {
       Object.entries(obj).forEach(([key, value]) => {
         if (key === 'status' || key === 'value_status') return;
         if (typeof value === 'string' && value.includes('logs/param_diff')) return;
+        if (key === obj.title) return;
         
         const fullKey = parentKey ? `${parentKey}.${key}` : key;
         const displayKey = fullKey.replace(/^value\./, '');
