@@ -8,7 +8,8 @@ import AISummary, { summaryCache } from './components/AISummary';
 import LandingPage from './components/LandingPage';
 import HealthCheckTab from './components/HealthCheckTab';
 import AnalyzeTab from './components/AnalyzeTab';
-import { HEALTHCHECK_CONTENT_KEYS, ANALYZE_CONTENT_KEYS, ANALYZE_DISPLAY_LABELS } from './constants/tabMappings';
+import { getMainTabs, getDefaultContentKeyForTab, getContentKeysForTab, getContentCategoriesForTab } from './config/appConfig';
+import { ANALYZE_DISPLAY_LABELS } from './constants/tabMappings';
 
 // Helper functions
 const formatInterval = (interval) => {
@@ -298,14 +299,18 @@ function App() {
       return [];
     }
 
-    if (activeMainTab === 'healthCheck') {
-      // For health check tab, show all results except those that are for analyze tab
-      const analyzeKeys = Object.values(ANALYZE_CONTENT_KEYS);
-      return filteredResults.filter(item => !analyzeKeys.includes(item.key));
-    } else if (activeMainTab === 'analyze') {
-      // For analyze tab, only show results that match analyze content keys
-      const analyzeKeys = Object.values(ANALYZE_CONTENT_KEYS);
-      return filteredResults.filter(item => analyzeKeys.includes(item.key));
+    if (activeMainTab) {
+      const contentKeysForTab = getContentKeysForTab(activeMainTab);
+      
+      // If we're on the healthCheck tab, exclude analyze items
+      if (activeMainTab === 'healthCheck') {
+        const analyzeKeys = getContentKeysForTab('analyze');
+        return filteredResults.filter(item => !analyzeKeys.includes(item.key));
+      } 
+      // If we're on the analyze tab, only include analyze items
+      else if (activeMainTab === 'analyze') {
+        return filteredResults.filter(item => contentKeysForTab.includes(item.key));
+      }
     }
     
     return [];
@@ -502,8 +507,8 @@ function App() {
   useEffect(() => {
     if (!selectedContentKey) return;
     
-    const healthCheckKeys = Object.values(HEALTHCHECK_CONTENT_KEYS);
-    const analyzeKeys = Object.values(ANALYZE_CONTENT_KEYS);
+    const healthCheckKeys = getContentKeysForTab('healthCheck');
+    const analyzeKeys = getContentKeysForTab('analyze');
     
     if (healthCheckKeys.includes(selectedContentKey)) {
       setLastHealthCheckKey(selectedContentKey);
