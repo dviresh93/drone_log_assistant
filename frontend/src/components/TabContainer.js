@@ -17,6 +17,8 @@ const TabContainer = ({
     results.find(item => item.key === selectedContentKey)?.value :
     null;
   
+  // Remove the useEffect - we'll handle this in App.js in a more centralized way
+
   return (
     <div className="tab-container">
       <div className="tab-content">

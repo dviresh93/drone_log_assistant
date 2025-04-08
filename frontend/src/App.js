@@ -58,6 +58,7 @@ function App() {
   const [activeMainTab, setActiveMainTab] = useState('healthCheck');
   const [lastHealthCheckKey, setLastHealthCheckKey] = useState('Validate FW version');
   const [lastAnalyzeKey, setLastAnalyzeKey] = useState('accel_spikes');
+  const [hasShownAIAssist, setHasShownAIAssist] = useState(false);
   
   // Fix: getFilteredButtonsForTab is already the array, not a function
   const { getFilteredButtonsForTab: filteredButtons } = useTabData(
@@ -72,6 +73,7 @@ function App() {
     const formData = new FormData();
     setLoading(true);
     setIsAIAssistSelected(false);
+    setHasShownAIAssist(false);
   
     try {
       if (isBatchMode) {
@@ -141,8 +143,21 @@ function App() {
 
   const handleButtonClick = (contentKey) => {
     console.log('App - handleButtonClick called with:', contentKey);
+    
+    // Always set the selected content key
     setSelectedContentKey(contentKey);
-    setIsAIAssistSelected(false);
+    
+    // Turn off AI Assist when a button is clicked
+    if (isAIAssistSelected) {
+      setIsAIAssistSelected(false);
+    }
+    
+    // Remember the last key for this tab
+    if (activeMainTab === 'healthCheck') {
+      setLastHealthCheckKey(contentKey);
+    } else if (activeMainTab === 'analyze') {
+      setLastAnalyzeKey(contentKey);
+    }
   };
 
   const handleMainTabChange = (tabName) => {
@@ -392,12 +407,14 @@ function App() {
   }, []);
 
   useEffect(() => {
-    // When batch mode is enabled and processing is complete (results are available)
-    if (isBatchMode && results.length > 0 && !loading) {
-      // Set AI Assist to be selected
+    // Auto-show AI Assist only once after file upload
+    if (isFileUploaded && results.length > 0 && !hasShownAIAssist) {
       setIsAIAssistSelected(true);
+      setActiveMainTab('healthCheck');
+      setHasShownAIAssist(true);
+      console.log("Auto-showing AI Assist after file upload");
     }
-  }, [isBatchMode, results, loading]); // Dependencies to watch
+  }, [isFileUploaded, results, hasShownAIAssist]);
 
   // When content key changes, update the appropriate "last" variable
   useEffect(() => {
@@ -412,15 +429,6 @@ function App() {
       setLastAnalyzeKey(selectedContentKey);
     }
   }, [selectedContentKey]);
-
-  // Add this useEffect to automatically show AI Assist when a file is uploaded
-  useEffect(() => {
-    if (isFileUploaded && !isAIAssistSelected && results.length > 0) {
-      setIsAIAssistSelected(true);
-      setActiveMainTab('healthCheck');
-      console.log("Auto-showing AI Assist after file upload");
-    }
-  }, [isFileUploaded, results, isAIAssistSelected]);
 
   return (
     <div className="App">
@@ -565,7 +573,13 @@ function App() {
               <div className="center-content">
                 {isAIAssistSelected ? (
                   <div className="ai-analysis-wrapper">
-                    <AISummary autoGenerate={true} />
+                    <AISummary 
+                      autoGenerate={true}
+                      results={results}
+                      timestamps={timestamps}
+                      isAIAssistSelected={isAIAssistSelected}
+                      setIsAIAssistSelected={setIsAIAssistSelected}
+                    />
                   </div>
                 ) : activeMainTab === 'healthCheck' ? (
                   <HealthCheckTab 
