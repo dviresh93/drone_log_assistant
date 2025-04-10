@@ -244,25 +244,15 @@ class SummarizeUlogAgent():
         Returns:
             Path to the latest log file or None if no files found
         """
-        # Use constants instead of hardcoded paths
-        log_dir = LOG_DIR
-        
-        # If the path doesn't start with /, assume it's relative to current directory
-        if not log_dir.startswith('/'):
-            # Handle the case where code is run from different directory
-            if not os.path.exists(log_dir) and os.path.exists(log_dir.replace("backend/", "")):
-                log_dir = log_dir.replace("backend/", "")
-        
-        # Look for all log files in the directory using the pattern from constants
-        log_files = glob.glob(f"{log_dir}/{LOG_FILE_PATTERN}")
-        
-        if not log_files:
-            logger.warning(f"No log files found in {log_dir}")
-            return None
         
         # Get the latest log file by modification time
+        log_files = glob.glob(f"{LOG_DIR}/{LOG_FILE_PATTERN}")
         latest_log = max(log_files, key=os.path.getmtime)
         logger.info(f"Latest log file: {latest_log}")
+        print("**************")
+        print(latest_log)
+        print("**************")
+
         return latest_log
     
     def _read_log_file(self, file_path: Optional[str]) -> str:

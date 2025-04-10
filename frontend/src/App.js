@@ -430,6 +430,27 @@ function App() {
     }
   }, [selectedContentKey]);
 
+  const handleAIAssistClick = () => {
+    console.log('AI Assist button clicked');
+    console.log('Current results:', results);
+    setIsAIAssistSelected(true);
+    setHasShownAIAssist(true);
+    
+    // Force a fetch of AI summary if we have batch results
+    if (results.some(item => item.key === "Batch processing Complete!")) {
+      console.log("Forcing AI summary fetch for batch results");
+      fetch('/get_ai_summary')
+        .then(response => response.json())
+        .then(data => {
+          console.log("Manual AI summary fetch:", data);
+          // You could update a context or state here if needed
+        })
+        .catch(error => {
+          console.error("Error fetching AI summary:", error);
+        });
+    }
+  };
+
   return (
     <div className="App">
       {loading && <Loader />}
@@ -540,12 +561,7 @@ function App() {
             onItemClick={handleButtonClick}
             activeTab={activeMainTab}
             isAIAssistSelected={isAIAssistSelected}
-            onAIAssistClick={() => {
-              console.log("AI Assist button clicked");
-              setSelectedContentKey('Validate FW version');
-              setIsAIAssistSelected(!isAIAssistSelected);
-              setActiveMainTab('healthCheck');
-            }}
+            onAIAssistClick={handleAIAssistClick}
           />
         </div>
         
@@ -572,9 +588,8 @@ function App() {
               {/* Content area */}
               <div className="center-content">
                 {isAIAssistSelected ? (
-                  <div className="ai-analysis-wrapper">
+                  <div className="ai-analysis-panel">
                     <AISummary 
-                      autoGenerate={true}
                       results={results}
                       timestamps={timestamps}
                       isAIAssistSelected={isAIAssistSelected}

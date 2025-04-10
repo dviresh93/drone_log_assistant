@@ -13,7 +13,7 @@ class AiAgentCallback:
         self.logger = logging.getLogger(__name__)
         self.base_log_parser_module = base_log_parser_module
 
-    def get_ai_generated_summary(self, log_file_path: str = None) -> Union[Dict[str, Any], str]:
+    def get_ai_generated_summary(self) -> Union[Dict[str, Any], str]:
         """
         Generate an AI-powered summary of the drone log data.
         
@@ -26,12 +26,6 @@ class AiAgentCallback:
         """
         self.logger.info("=== Starting get_ai_generated_summary ===")
         try:
-            # If a specific log file is provided, use it
-            if log_file_path and self.base_log_parser_module:
-                self.base_log_parser_module.log_files = log_file_path
-                self.logger.info(f"Using provided log file: {log_file_path}")
-            
-            self.logger.info("Creating SummarizeUlogAgent instance")
             summarize_agent_class = SummarizeUlogAgent(self.base_log_parser_module)
             
             self.logger.info("Calling process_ulog_results_ai")

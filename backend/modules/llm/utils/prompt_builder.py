@@ -176,7 +176,6 @@ Keep your response under 5 lines total.
 """
 
     def _get_batch_files_detailed_template(self) -> str:
-        # Batch processing templates
         return """
 You are an expert drone analyst reviewing multiple flight logs. Analyze this batch of drone log data:
 
@@ -187,28 +186,34 @@ For each log in the batch:
 2. Examine all error sections and timestamps
 3. Classify each log as PASS, FAIL, or INVALID
 
-Provide a comprehensive batch analysis with:
+Analyze the batch data thoroughly, then provide your analysis in this JSON structure:
+{
+  "total_files": <integer>,
+  "pass_rate": <float between 0 and 1>,
+  "fail_rate": <float between 0 and 1>,
+  "invalid_rate": <float between 0 and 1>,
+  "log_summaries": [
+    {
+      "filename": <string>,
+      "status": <"PASS"|"FAIL"|"INVALID">,
+      "issues": [<string list of issues found>]
+    }
+  ],
+  "common_issues": [<string list of patterns or recurring problems>],
+  "recommendations": [<string list of maintenance or procedure suggestions>]
+}
 
-1. Statistics:
-   * Total files processed
-   * Pass rate (logs with no issues or only minor warnings)
-   * Fail rate (logs with critical errors)
-   * Invalid rate (corrupted or missing topics)
+When creating this JSON:
+- Include all logs in log_summaries
+- Group similar issues under common_issues
+- Make actionable recommendations based on patterns observed
 
-2. Categorized Logs:
-   * Group logs by error type
-   * List filenames in each category
-   * Provide counts for each error category
-
-3. Common Issues:
-   * Identify patterns across multiple logs
-   * Note recurring problems with specific hardware or flight conditions
-
-4. Recommendations:
-   * Suggest maintenance or procedure changes based on patterns
-   * Highlight any trends that require further investigation
-
-Be thorough but focus on actionable insights from the data.
+IMPORTANT JSON FORMATTING RULES:
+1. Use double quotes for all keys and string values
+2. Express rates as decimal values between 0 and 1 (e.g., 0.75 for 75%)
+3. Do not include trailing commas after the last element in arrays or objects
+4. Ensure all brackets and braces are properly closed
+5. Do not include any text outside the JSON structure
 """
 
     def _get_batch_files_concise_template(self) -> str:

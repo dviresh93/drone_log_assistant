@@ -231,7 +231,7 @@ class ProcessUlogCallback(threading.Thread):
 # Processing Methods
     def _process_ulg_and_get_result(self):
         try:
-            print(f"\n=== Starting batch processing of {len(self.ulog_files)} files ===\n")
+            print(f"\n=== Number of logs to process # {len(self.ulog_files)} files ===\n")
             is_single_file = len(self.ulog_files) == 1
             batch_ulg_err_dict_list = []
 
@@ -524,25 +524,10 @@ class ProcessUlogCallback(threading.Thread):
 
     def _check_accel_spikes(self, base_log_parser_module):
         try:
-            vehicle_motion_analysis = VehicleMotionAnalysis(base_log_parser_module)
-            
-            # Process the data
-            vehicle_motion_analysis_result = vehicle_motion_analysis.process_data()
-            
-            # Add to processed results list for frontend display
-            # Use "accel_spikes" key to match the frontend ANALYZE_CONTENT_KEYS
-            self.processed_results_list.append({
-                "key": "accel_spikes",  # This matches the key in ANALYZE_CONTENT_KEYS
-                "value": vehicle_motion_analysis_result
-            })
-            
-            # Don't add this to the diagnose flow results
-            # We're not calling self._update_results() here
-            
+            vehicle_motion_analysis_instance = VehicleMotionAnalysis(base_log_parser_module)
+            self._update_results("vehicle_motion_analysis_instance", vehicle_motion_analysis_instance)
         except Exception as e:
             logger.error(f"Error in acceleration spikes analysis: {str(e)}", exc_info=True)
-            # Don't raise the exception - allow processing to continue
-            return
 
     def _log_ulg_parsing_results(self):
         log_ulg_parsing_results = LogUlgParsingResults()

@@ -187,18 +187,18 @@ class UlogApiGateway:
         """
         self.logger.info("=== Starting get_ai_summary ===")
         try:
-            # Use the utility method to get the latest file
+            # # Use the utility method to get the latest file
             latest_file = self._get_latest_file()
-            if not latest_file:
-                return jsonify({'error': 'No log files found'}), 404
+            # if not latest_file:
+            #     return jsonify({'error': 'No log files found'}), 404
                 
-            # No need to manually set the log file, we'll pass it to the agent
-            self.logger.info(f"Found latest log file: {latest_file}")
+            # # No need to manually set the log file, we'll pass it to the agent
+            # self.logger.info(f"Found latest log file: {latest_file}")
             
             # Get the AI summary
             self.logger.info("Calling get_ai_generated_summary")
             ai_agent_callback = AiAgentCallback(self.base_log_parser_module)
-            ai_summary = ai_agent_callback.get_ai_generated_summary(latest_file)
+            ai_summary = ai_agent_callback.get_ai_generated_summary()
             
             # Log a safe preview of the response
             self._log_response_preview(ai_summary)
@@ -206,7 +206,8 @@ class UlogApiGateway:
             # Return the properly formatted response
             return jsonify({
                 'summary': ai_summary,
-                'log_file': os.path.basename(latest_file)
+                'log_file': os.path.basename(latest_file),
+                'processing_mode': self.base_log_parser_module.processing_mode
             })
             
         except Exception as e:
