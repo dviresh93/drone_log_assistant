@@ -14,6 +14,7 @@ from typing import Dict, Any, List, Optional, Tuple, Union
 from modules.process_ulog_callback import ProcessUlogCallback
 from modules.ai_agent_callback import AiAgentCallback
 from config.ulg_app_thr.constants import LOG_DIR, LOG_FILE_PATTERN
+from modules.llm.chat_handler import ChatHandler
 
 class UlogApiGateway:
     def __init__(self): 
@@ -37,6 +38,8 @@ class UlogApiGateway:
         self.app.route('/download_param_diff', methods=['GET'])(self.download_param_diff)
         self.app.route('/get_ai_summary', methods=['GET'])(self.get_ai_summary)
         self.app.route('/landing_page_content', methods=['GET'])(self.get_landing_page_content)
+        self.app.route('/api/chat/<flight_id>/history', methods=['GET'])(self.chat_history_endpoint)
+        self.app.route('/api/chat/<flight_id>/message', methods=['POST'])(self.chat_message_endpoint)
 
     def _load_yaml_config(self, file_path):
         """Load YAML configuration file"""
@@ -300,6 +303,42 @@ class UlogApiGateway:
         except Exception as e:
             self.logger.error(f'Error in upload route: {str(e)}', exc_info=True)
             return jsonify({'error': str(e)}), 500
+
+    def chat_history_endpoint(self, flight_id):
+        """Get chat history for a specific flight"""
+        try:
+            handler = ChatHandler(self.base_log_parser_module)
+            messages, has_more = handler.get_chat_history(flight_id)
+            
+            # Map 'sender' field to 'role' for frontend compatibility if needed
+            for message in messages:
+                if 'sender' in message and 'role' not in message:
+                    message['role'] = message['sender']
+                    
+            return jsonify({
+                'messages': messages,
+                'has_more': has_more
+            })
+        except Exception as e:
+            self.logger.error(f"Error getting chat history for flight {flight_id}: {str(e)}", exc_info=True)
+            return jsonify({"error": f"Failed to load chat history: {str(e)}"}), 500
+            
+    def chat_message_endpoint(self, flight_id):
+        """Process a new chat message for a specific flight"""
+        try:
+            data = request.json
+            message = data.get('message')
+            
+            if not message:
+                return jsonify({"error": "No message provided"}), 400
+                
+            handler = ChatHandler(self.base_log_parser_module)
+            result = handler.add_message(flight_id, message)
+            
+            return jsonify(result)
+        except Exception as e:
+            self.logger.error(f"Error processing chat message for flight {flight_id}: {str(e)}", exc_info=True)
+            return jsonify({"error": f"Failed to process message: {str(e)}"}), 500
 
     def run(self, host='0.0.0.0', debug=True):
         self.app.run(host=host, debug=debug)

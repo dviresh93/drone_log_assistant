@@ -1,0 +1,18 @@
+{
+  "flight_id": "flight-1744316295213",
+  "messages": [
+    {
+      "id": "user-1744316324613",
+      "sender": "user",
+      "content": "how are you doing? ",
+      "timestamp": "2025-04-10T20:18:44.613074"
+    },
+    {
+      "id": "assistant-1744316325848",
+      "sender": "assistant",
+      "content": "I'm an AI assistant, so I don't have feelings, but I'm here and ready to assist you with analyzing the flight data. If you have any specific questions or need assistance with the flight log analysis, feel free to ask!",
+      "timestamp": "2025-04-10T20:18:45.848081"
+    }
+  ],
+  "last_updated": "2025-04-10T20:18:45.848132"
+}
