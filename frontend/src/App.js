@@ -451,6 +451,23 @@ function App() {
     }
   };
 
+  useEffect(() => {
+    // Debug logging for Sidebar data
+    console.log('Sidebar data:', {
+      results,
+      contentKeys: results.map(r => r.key),
+      nullKeys: results.filter(r => r.key === null || r.key === undefined).length,
+      timestamps
+    });
+  }, [results, timestamps]);
+
+  // Add this right before rendering the Sidebar component
+  console.log('App.js - filteredButtons:', {
+    count: filteredButtons?.length || 0,
+    nullCount: filteredButtons?.filter(item => item.key === null || item.key === undefined).length || 0,
+    activeMainTab
+  });
+
   return (
     <div className="App">
       {loading && <Loader />}
@@ -553,6 +570,7 @@ function App() {
         </div>
         
         <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
+          {console.log('Rendering Sidebar with:', results)}
           <Sidebar
             isOpen={isSidebarOpen}
             isFileUploaded={isFileUploaded}

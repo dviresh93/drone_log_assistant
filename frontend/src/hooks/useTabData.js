@@ -21,6 +21,13 @@ export const useTabData = (
       item.key !== "Timestamps"
     );
 
+    // Add this debug log
+    console.log('useTabData - filteredResults:', {
+      count: filteredResults.length,
+      nullKeys: filteredResults.filter(item => item.key === null || item.key === undefined).length,
+      firstFewKeys: filteredResults.slice(0, 3).map(item => item.key)
+    });
+
     if (activeMainTab === 'healthCheck') {
       // For health check tab, show all results except those that are for analyze tab
       const analyzeKeys = getContentKeysForTab('analyze');
