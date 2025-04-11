@@ -486,6 +486,8 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .report-type-selector {
@@ -515,4 +517,78 @@
   background-color: #222;
   border-radius: 6px;
   border: 1px solid #333;
+}
+
+/* Primary Tabs */
+.primary-tabs {
+  display: flex;
+  border-bottom: 1px solid #333;
+  margin-right: 20px;
+  flex-grow: 1;
+}
+
+.primary-tab-button {
+  padding: 12px 24px;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  color: #ccc;
+  font-size: 16px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  border-bottom: 2px solid transparent;
+  position: relative;
+}
+
+.primary-tab-button.active {
+  color: #4ade80;
+  border-bottom: 2px solid #4ade80;
+}
+
+.primary-tab-button:hover:not(.active) {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Group the controls on the right side */
+.summary-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Adjust report type dropdown to match the new design */
+.report-type-dropdown {
+  background-color: #222;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 3px;
+  padding: 8px 10px;
+  font-size: 14px;
+  height: 36px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+/* Update the regenerate button to match the new design */
+.regenerate-button {
+  background-color: #2a2a2a;
+  color: #4ade80;
+  border: 1px solid #4ade80;
+  border-radius: 4px;
+  padding: 8px 16px;
+  font-size: 14px;
+  height: 36px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Content containers */
+.summary-view, .chat-view {
+  padding-top: 10px;
+  height: calc(100% - 50px);
+  overflow-y: auto;
 }

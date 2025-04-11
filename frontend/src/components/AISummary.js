@@ -428,68 +428,63 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
       ) : summary ? (
         <div className="ai-summary-content">
           <div className="summary-header">
-            <h2>AI Flight Analysis</h2>
-            
-            {/* Add the report type dropdown here */}
-            <div className="report-type-selector">
-              <select 
-                value={reportType} 
-                onChange={handleReportTypeChange}
-                className="report-type-dropdown"
+            <div className="primary-tabs">
+              <button 
+                className={`primary-tab-button ${viewMode === 'summary' ? 'active' : ''}`}
+                onClick={() => handleTabChange('summary')}
               >
-                <option value="concise">Concise</option>
-                <option value="detailed">Detailed</option>
-                <option value="summary">Summary</option>
-              </select>
+                Summary
+              </button>
+              <button 
+                className={`primary-tab-button ${viewMode === 'chat' ? 'active' : ''}`}
+                onClick={() => handleTabChange('chat')}
+              >
+                Chat
+              </button>
             </div>
             
-            <button 
-              className="regenerate-button" 
-              onClick={() => {
-                console.log("Regenerate button clicked");
-                setRegenerating(true);
-                
-                // Force a small delay to ensure state is updated
-                setTimeout(() => {
-                  const isBatchProcessing = results.some(item => 
-                    item.key === "Batch processing Complete!"
-                  );
-                  console.log("Calling fetchAISummary with regenerating =", true);
-                  fetchAISummary(isBatchProcessing, reportType);
-                }, 10);
-              }}
-            >
-              Regenerate
-            </button>
+            <div className="summary-controls">
+              <div className="report-type-selector">
+                <select 
+                  value={reportType} 
+                  onChange={handleReportTypeChange}
+                  className="report-type-dropdown"
+                >
+                  <option value="concise">Concise</option>
+                  <option value="detailed">Detailed</option>
+                  <option value="summary">Summary</option>
+                </select>
+              </div>
+              
+              <button 
+                className="regenerate-button" 
+                onClick={() => {
+                  console.log("Regenerate button clicked");
+                  setRegenerating(true);
+                  
+                  // Force a small delay to ensure state is updated
+                  setTimeout(() => {
+                    const isBatchProcessing = results.some(item => 
+                      item.key === "Batch processing Complete!"
+                    );
+                    console.log("Calling fetchAISummary with regenerating =", true);
+                    fetchAISummary(isBatchProcessing, reportType);
+                  }, 10);
+                }}
+              >
+                Regenerate
+              </button>
+            </div>
           </div>
           
-          {/* Add tab navigation */}
-          <div className="tab-navigation">
-            <button 
-              className={`tab-button ${viewMode === 'summary' ? 'active' : ''}`}
-              onClick={() => handleTabChange('summary')}
-            >
-              Summary
-            </button>
-            <button 
-              className={`tab-button ${viewMode === 'chat' ? 'active' : ''}`}
-              onClick={() => handleTabChange('chat')}
-            >
-              Chat
-            </button>
-          </div>
-          
-          {/* Conditional rendering based on selected tab */}
           {viewMode === 'summary' ? (
             <div className="summary-view">
-              {/* Display appropriate component based on data type */}
               {isBatchAnalysis ? (
                 <BatchSummaryDisplay summary={summary} />
               ) : (
                 <SingleLogDisplay summary={summary} />
               )}
               
-              {/* Debug section */}
               <details className="raw-data-section">
                 <summary>View Raw Data</summary>
                 <pre className="raw-data-content">
@@ -499,7 +494,6 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
             </div>
           ) : (
             <div className="chat-view">
-              {/* Add the chat interface */}
               <ChatInterface 
                 flightId={flightId} 
                 summary={summary}
