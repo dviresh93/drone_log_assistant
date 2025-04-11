@@ -1,0 +1,18 @@
+{
+  "flight_id": "flight-1744329146596",
+  "messages": [
+    {
+      "id": "user-1744329153269",
+      "sender": "user",
+      "content": "hey ",
+      "timestamp": "2025-04-10T23:52:33.269203"
+    },
+    {
+      "id": "assistant-1744329153870",
+      "sender": "assistant",
+      "content": "Hello! How can I assist you with the analysis of the flight log data today?",
+      "timestamp": "2025-04-10T23:52:33.870471"
+    }
+  ],
+  "last_updated": "2025-04-10T23:52:33.870521"
+}

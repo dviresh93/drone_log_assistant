@@ -30,8 +30,7 @@ class AiAgentCallback:
             
             self.logger.info("Calling process_ulog_results_ai")
             summarize_agent_response = summarize_agent_class.process_ulog_results_ai()
-
-            self.logger.info(f"Raw AI processing type: {type(summarize_agent_response)}")
+            self.logger.info(summarize_agent_response)
             
             # Process different response types
             return self._process_response(summarize_agent_response)
@@ -62,6 +61,13 @@ class AiAgentCallback:
         # If the response is a string (fallback from parsing error)
         elif isinstance(response, str):
             self.logger.info("Summarize Agent response is a string")
+            # Try to parse the string as JSON if it looks like it might be JSON
+            if response.strip().startswith('{') and response.strip().endswith('}'):
+                try:
+                    import json
+                    return json.loads(response)
+                except:
+                    return response
             return response
             
         # If it's a LangChain message object with content
