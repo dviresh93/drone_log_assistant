@@ -72,3 +72,9 @@ log_vel_innov_y_err: Vel Innovation check - Y
 log_vel_innov_z_err: Vel Innovation check - Z
 
 log_heading_innov_err: Heading Innovation check 
+
+log_accel_spike_x : Accel spike on X axis
+log_accel_spike_y : Accel spike on Y axis
+log_accel_spike_z : Accel spike on Z axis
+
+log_mag_norm_thrust : Mag / Thrust - Correlation

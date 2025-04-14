@@ -297,6 +297,9 @@ class UlogApiGateway:
                 )
                 
             results, self.base_log_parser_module = process_ulog_data.get_results()
+            with open('results.txt', 'w') as file:
+                file.write(str(results))
+            
             self.last_processed_data = results
             return jsonify(results)
                 

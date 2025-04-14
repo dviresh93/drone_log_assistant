@@ -1,0 +1,18 @@
+{
+  "flight_id": "flight-1744335280398",
+  "messages": [
+    {
+      "id": "user-1744335426066",
+      "sender": "user",
+      "content": "tell me about px4 ",
+      "timestamp": "2025-04-11T01:37:06.066805"
+    },
+    {
+      "id": "assistant-1744335427579",
+      "sender": "assistant",
+      "content": "PX4 is an open-source flight control software for drones and other unmanned aerial vehicles (UAVs). It is widely used in the industry due to its flexibility and robustness. PX4 supports a variety of vehicles, including multirotors, fixed-wing aircraft, and VTOLs. It offers advanced features such as autonomous flight, mission planning, and obstacle avoidance. When analyzing flight logs with PX4, key parameters to look at include GPS data, motor outputs, attitude control, and sensor readings to ensure smooth and safe flight operations.",
+      "timestamp": "2025-04-11T01:37:07.579385"
+    }
+  ],
+  "last_updated": "2025-04-11T01:37:07.579502"
+}

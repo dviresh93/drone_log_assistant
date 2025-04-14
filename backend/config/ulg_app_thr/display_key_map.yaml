@@ -82,4 +82,6 @@ disp_heading_innov_err: Heading Innovation check
 
 disp_accel_spike_x : Accel spike on X axis
 disp_accel_spike_y : Accel spike on Y axis
-disp_accel_spike_z : Accel spike on Z axis 
+disp_accel_spike_z : Accel spike on Z axis
+
+disp_mag_norm_thrust : MAG / Thrust - Correlation

@@ -137,7 +137,7 @@ class SensorStatus:
             sensor_status_dict
         )
 
-        sensor_status_dict["status"] = (sensor_status_dict["status"] and  len(combined_accel_ff) == 0)
+        sensor_status_dict["status"] &= (sensor_status_dict["status"] and  len(combined_accel_ff) == 0)
         
         return sensor_status_dict
 
@@ -169,7 +169,7 @@ class SensorStatus:
         sensor_status_dict = self.process_log_review_result.display_to_ui(combined_accel_hover, "disp_accel_noise_data_hover", sensor_status_dict)
         sensor_status_dict = self.process_log_review_result.display_to_ui(combined_gyro_hover, "disp_gyro_noise_data_hover", sensor_status_dict)
 
-        sensor_status_dict["status"] = len(combined_accel_hover) == 0 and len(combined_gyro_hover) == 0
+        sensor_status_dict["status"] &= len(combined_accel_hover) == 0 and len(combined_gyro_hover) == 0
         
         return sensor_status_dict
 

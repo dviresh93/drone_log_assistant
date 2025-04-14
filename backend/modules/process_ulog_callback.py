@@ -26,6 +26,7 @@ from modules.health_check.param_diff import ParamDiff
 from modules.health_check.pos_vel_alt_estimate_status import PosVelAltEstimateStatus
 from modules.health_check.ekf_innovations_status import EKFInnovationsStatus
 from modules.flight_analysis.vehicle_motion_analysis import VehicleMotionAnalysis
+from modules.flight_analysis.vehicle_mag_analysis import VehicleMagAnalysis
 
 from .base_module_class import BaseLogParserModule
 
@@ -421,6 +422,7 @@ class ProcessUlogCallback(threading.Thread):
             
             # Run analyze-only checks
             self._check_accel_spikes(base_log_parser_module)
+            self._analyze_mag_data(base_log_parser_module)
             
             logger.debug("Log processing complete!")
             return base_log_parser_module
@@ -522,12 +524,19 @@ class ProcessUlogCallback(threading.Thread):
             logger.error(f"Error in EKF innovations check: {str(e)}", exc_info=True)
             raise
 
-    def _check_accel_spikes(self, base_log_parser_module):
+    def _analyze_accel_data(self, base_log_parser_module):
         try:
             vehicle_motion_analysis_instance = VehicleMotionAnalysis(base_log_parser_module)
             self._update_results("vehicle_motion_analysis_instance", vehicle_motion_analysis_instance)
         except Exception as e:
             logger.error(f"Error in acceleration spikes analysis: {str(e)}", exc_info=True)
+    
+    def _analyze_mag_data(self, base_log_parser_module):
+        try:
+            vehicle_mag_analysis_instance = VehicleMagAnalysis(base_log_parser_module)
+            self._update_results("vehicle_mag_analysis_instance", vehicle_mag_analysis_instance)
+        except Exception as e:
+            logger.error(f"Error in mag analysis: {str(e)}", exc_info=True)
 
     def _log_ulg_parsing_results(self):
         log_ulg_parsing_results = LogUlgParsingResults()

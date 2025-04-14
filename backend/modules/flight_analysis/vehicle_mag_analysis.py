@@ -1,6 +1,6 @@
 import numpy as np
 
-class VehicleMotionAnalysis:
+class VehicleMagAnalysis:
     def __init__(self, base_module_class):
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
@@ -45,6 +45,10 @@ class VehicleMotionAnalysis:
         accel_analysis_dict = {}
         
         try:
+            # mag_norm = self._get_mag_norm()
+
+            # thrust = self.actuator_controls_0.thrust_sp_topic
+            
             # Detect acceleration spikes
             accel_spike_x_listdict, accel_spike_y_listdict, accel_spike_z_listdict = self._detect_accel_spikes()
             
