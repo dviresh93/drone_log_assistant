@@ -421,7 +421,7 @@ class ProcessUlogCallback(threading.Thread):
                     logger.debug(f"Check {check_name} skipped: {result.get('reason', 'No reason provided')}")
             
             # Run analyze-only checks
-            self._check_accel_spikes(base_log_parser_module)
+            self._analyze_accel_data(base_log_parser_module)
             self._analyze_mag_data(base_log_parser_module)
             
             logger.debug("Log processing complete!")
