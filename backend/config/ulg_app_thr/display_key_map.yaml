@@ -12,6 +12,9 @@ disp_posvelalt_estimate_instance: Pos Vel Alt Tracking
 disp_ekf_innovations_instance: EKF Innovations check  
 disp_vehicle_motion_ts_state: ULOG WARN - Vehicle Motion State
 
+disp_vehicle_motion_analysis_instance : Vehicle Motion Analysis 
+disp_vehicle_mag_analysis_instance : Vehicle Mag Analysis
+
 # SUB TABS - shows up when you click on the main tab 
 # gps
 disp_gps_satellites_used : GPS Satellite count 
@@ -84,4 +87,4 @@ disp_accel_spike_x : Accel spike on X axis
 disp_accel_spike_y : Accel spike on Y axis
 disp_accel_spike_z : Accel spike on Z axis
 
-disp_mag_norm_thrust : MAG / Thrust - Correlation
+disp_mag_norm_corr : MAG / Thrust - Correlation

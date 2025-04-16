@@ -72,6 +72,17 @@ class ProcessUlogCallback(threading.Thread):
         base_log_parser_module.ulog_filename = customer_log_file.filename[:-4]
         base_log_parser_module.processing_mode = self.processing_mode
         base_log_parser_module.customer_log_file = customer_log_file
+
+        base_log_parser_module = self._validate_ulg(base_log_parser_module)
+        if not base_log_parser_module.ulg_err["Invalid FW"]: 
+            base_log_parser_module = self._check_is_blue_variant(base_log_parser_module)
+            base_log_parser_module = self._check_is_pos_data_available(base_log_parser_module)
+            base_log_parser_module = self._validate_ulg_topics(base_log_parser_module) 
+            base_log_parser_module.ulog_dict = self._ulog_to_dict(base_log_parser_module)
+        
+        if not base_log_parser_module.ulg_err.get("Req ulg topics not present") and base_log_parser_module.pos_data_available: 
+            base_log_parser_module = self._update_and_validate_vehicle_motion_state(base_log_parser_module)
+
         return base_log_parser_module
 
     # Validation Methods
@@ -165,10 +176,6 @@ class ProcessUlogCallback(threading.Thread):
         base_log_parser_module = self._validate_fw(base_log_parser_module)
         logger.debug(f"FW validation errors: {base_log_parser_module.ulg_err['Invalid FW']}")
         
-        if not base_log_parser_module.ulg_err["Invalid FW"]:
-            logger.debug("Running topic validation...")
-            base_log_parser_module = self._validate_ulg_topics(base_log_parser_module)
-        
         logger.debug(f"=== Validation complete. Final error state: {base_log_parser_module.ulg_err} ===\n")
         return base_log_parser_module
 
@@ -187,21 +194,22 @@ class ProcessUlogCallback(threading.Thread):
         missing_topics = []
         err_details = {}
         
-        for topic in required_topics:
-            topic_found = False
-            for data_topic in base_log_parser_module.ulog_config.ulog_file_object.data_list:
-                if data_topic.name == topic:
-                    topic_found = True
-                    break
-            if not topic_found:
-                missing_topics.append(topic)
-        
-        if missing_topics:
-            logger.info("missing topics present....") 
-            err_details["status"] = False
-            err_details["value_status"] = False
-            err_details["value"] = {"Missing Topics": f"Required topics not found: {', '.join(missing_topics)}"}
-            base_log_parser_module.ulg_err["Req ulg topics not present"].append(err_details)
+        if not base_log_parser_module.is_blue: 
+            for topic in required_topics:
+                topic_found = False
+                for data_topic in base_log_parser_module.ulog_config.ulog_file_object.data_list:
+                    if data_topic.name == topic:
+                        topic_found = True
+                        break
+                if not topic_found:
+                    missing_topics.append(topic)
+            
+            if missing_topics:
+                logger.info("missing topics present....") 
+                err_details["status"] = False
+                err_details["value_status"] = False
+                err_details["value"] = {"Missing Topics": f"Required topics not found: {', '.join(missing_topics)}"}
+                base_log_parser_module.ulg_err["Req ulg topics not present"].append(err_details)
         
         return base_log_parser_module
 
@@ -239,67 +247,83 @@ class ProcessUlogCallback(threading.Thread):
             for customer_log_file in self.ulog_files:
                 print(f"\n>>> Processing file: {customer_log_file.filename} <<<\n")
                 
-                try:
-                    base_log_parser_module = self._initialize_baseclass_module(customer_log_file)
-                    print(f"Successfully initialized base module for {customer_log_file.filename}")
-                except Exception as e:
-                    print(f"Failed to initialize base module for {customer_log_file.filename}: {str(e)}")
-                    base_log_parser_module = BaseLogParserModule()
-                    base_log_parser_module.ulg_err = defaultdict(list)
-                    base_log_parser_module.ulog_filename = customer_log_file.filename
-                    base_log_parser_module.ulg_err["Invalid FW"].append({
-                        "value": {
-                            "Corrupted File": "Invalid data format"
-                        }
-                    })
-                    self.batch_processing_objects_list.append(base_log_parser_module)
+                base_log_parser_module = self._initialize_baseclass_module(customer_log_file)
+                
+                # Check for validation errors and handle them
+                error_result = self._check_and_handle_validation_errors(
+                    base_log_parser_module, 
+                    customer_log_file, 
+                    is_single_file, 
+                    batch_ulg_err_dict_list
+                )
+                
+                if error_result:
                     if is_single_file:
-                        self._log_ulg_parsing_results()
-                        return [{"key": "Error", "value": "Invalid data format"}], base_log_parser_module
-                    continue
-
-                # Initial validation
-                base_log_parser_module = self._validate_ulg(base_log_parser_module)
-                print(f"Validation complete for {customer_log_file.filename}")
-
-                if base_log_parser_module.ulg_err.get("Invalid FW") or \
-                   base_log_parser_module.ulg_err.get("Req ulg topics not present"): 
-                    print("\nDEBUG: Validation failed, logging error")
-                    self.batch_processing_objects_list.append(base_log_parser_module)
-                    error_info = {
-                        "filename": customer_log_file.filename,
-                        "errors": base_log_parser_module.ulg_err
-                    }
-                    batch_ulg_err_dict_list.append(error_info)
-                    
-                    if is_single_file:
-                        self._log_ulg_parsing_results()
-                        formatted_error = self._format_error_for_display(error_info)
-                        return [formatted_error], base_log_parser_module
-                    continue
-
+                        return error_result, base_log_parser_module
+                    continue  # Skip to next file in batch mode
+                
                 # Process valid file
-                base_log_parser_module = self._update_base_parser_module_with_ulg(base_log_parser_module)
-                base_log_parser_module = self._validate_vehicle_motion_state(base_log_parser_module)
                 base_log_parser_module = self._process_ulog_and_get_results(base_log_parser_module)
                 self.batch_processing_objects_list.append(base_log_parser_module)
 
             # After processing all files
             self._log_ulg_parsing_results()
             
-            if is_single_file:
-                return self.processed_results_list, base_log_parser_module
-            else:
-                # Format all errors for batch mode
-                formatted_results = []
-                for error_info in batch_ulg_err_dict_list:
-                    formatted_results.append(self._format_error_for_display(error_info))
-                batch_formatted_results = formatted_results if batch_ulg_err_dict_list else self.processed_results_list
-                return batch_formatted_results, base_log_parser_module
+            # Format and return results
+            return self._format_and_return_results(is_single_file, batch_ulg_err_dict_list, base_log_parser_module)
 
         except Exception as e:
             logger.error(f"Error in _process_ulg_and_get_result: {str(e)}", exc_info=True)
             raise
+
+    def _check_and_handle_validation_errors(self, base_log_parser_module, customer_log_file, is_single_file, batch_ulg_err_dict_list):
+        """
+        Checks for validation errors in the base_log_parser_module and handles them appropriately.
+        
+        Args:
+            base_log_parser_module: The module that may contain errors
+            customer_log_file: The file being processed
+            is_single_file: Boolean indicating if we're processing a single file
+            batch_ulg_err_dict_list: List to append batch errors to
+            
+        Returns:
+            None if no errors or not in single_file mode
+            [formatted_error] if there are errors in single_file mode
+        """
+        # Check for Invalid Firmware errors
+        if base_log_parser_module.ulg_err["Invalid FW"]:
+            print("\nDEBUG: Validation failed, logging error (Invalid FW)")
+            self.batch_processing_objects_list.append(base_log_parser_module)
+            error_info = {
+                "filename": customer_log_file.filename,
+                "errors": base_log_parser_module.ulg_err
+            }
+            batch_ulg_err_dict_list.append(error_info)
+            
+            if is_single_file:
+                self._log_ulg_parsing_results()
+                formatted_error = self._format_error_for_display(error_info)
+                return [formatted_error]
+            return True  # Signal to continue for batch mode
+        
+        # Check for missing required topics
+        if base_log_parser_module.ulg_err.get("Req ulg topics not present"):
+            print("\nDEBUG: Validation failed, logging error (Missing topics)")
+            self.batch_processing_objects_list.append(base_log_parser_module)
+            error_info = {
+                "filename": customer_log_file.filename,
+                "errors": base_log_parser_module.ulg_err
+            }
+            batch_ulg_err_dict_list.append(error_info)
+            
+            if is_single_file:
+                self._log_ulg_parsing_results()
+                formatted_error = self._format_error_for_display(error_info)
+                return [formatted_error]
+            return True  # Signal to continue for batch mode
+        
+        # No errors found
+        return None
 
     # Helper Methods
     def _get_sort_index(self, key):
@@ -543,7 +567,7 @@ class ProcessUlogCallback(threading.Thread):
         log_ulg_parsing_results.log_data_to_txt(self.batch_processing_objects_list)
 
     def _update_base_class_with_vehicle_motion_ts(self, base_log_parser_module):
-        if (base_log_parser_module.ulog_config.drone_type == "astro" and base_log_parser_module.is_blue):
+        if (base_log_parser_module.ulog_config.drone_type == "astro" and not base_log_parser_module.pos_data_available):
             return base_log_parser_module
         else: 
             base_log_parser_module.vehicle_motion_state_instance = GetVehicleMotionStateTS(
@@ -577,14 +601,8 @@ class ProcessUlogCallback(threading.Thread):
         base_log_parser_module.is_blue = (drone_autostart_value in req_blue_autostart_values) 
         return base_log_parser_module
 
-    def _update_base_parser_module_with_ulg(self, base_log_parser_module): 
+    def _update_and_validate_vehicle_motion_state(self, base_log_parser_module): 
         # Process ULog data if validation passed
-        base_log_parser_module.ulog_dict = self._ulog_to_dict(
-            base_log_parser_module.ulog_object,
-            base_log_parser_module.ulog_config.drone_type
-        )
-        base_log_parser_module = self._check_is_blue_variant(base_log_parser_module)
-        base_log_parser_module = self._check_is_pos_data_available(base_log_parser_module)
         base_log_parser_module = self._update_base_class_with_vehicle_motion_ts(base_log_parser_module)
         
         # Get timestamp windows
@@ -611,12 +629,11 @@ class ProcessUlogCallback(threading.Thread):
         base_log_parser_module.logging_data.append(result_dict)
         return base_log_parser_module
 
-    def _ulog_to_dict(self, ulog_file_object, drone_type): 
+    def _ulog_to_dict(self, base_log_parser_module): 
         data_dict = {}
         bat_count = 0
         noutputs = 0 # for actuator outputs
-        
-        for data in ulog_file_object.data_list:
+        for data in base_log_parser_module.ulog_object.data_list:
             if "battery_status" in data.name: 
                 if bat_count == 0: 
                     data_dict["battery_status_0"] = data.data
@@ -626,12 +643,12 @@ class ProcessUlogCallback(threading.Thread):
                     bat_count += 1
             if "actuator_outputs" in data.name: 
                 noutputs = data.data['noutputs']    
-                if drone_type == "altax":
+                if base_log_parser_module.ulog_config.drone_type == "altax":
                     if len(noutputs) > 0 and noutputs[0] == 8:
                         data_dict['actuator_outputs_0'] = data.data
                     if len(noutputs) > 1 and noutputs[1] == 4:
                         data_dict['actuator_outputs_1'] = data.data
-                elif drone_type == "astro":
+                elif base_log_parser_module.ulog_config.drone_type == "astro":
                     if len(noutputs) > 0 and noutputs[0] == 4:
                         data_dict['actuator_outputs_0'] = data.data
                     if len(noutputs) > 1 and noutputs[1] == 4:
@@ -640,6 +657,30 @@ class ProcessUlogCallback(threading.Thread):
                 data_dict[data.name] = data.data
 
         return data_dict
+
+    def _format_and_return_results(self, is_single_file, batch_ulg_err_dict_list, base_log_parser_module):
+        """
+        Formats and returns the appropriate results based on processing mode.
+        
+        Args:
+            is_single_file: Boolean indicating if we're processing a single file
+            batch_ulg_err_dict_list: List of error information for batch processing
+            base_log_parser_module: The module with processing results
+            
+        Returns:
+            tuple: (results_list, base_log_parser_module)
+        """
+        if is_single_file:
+            return self.processed_results_list, base_log_parser_module
+        else:
+            # Format all errors for batch mode
+            formatted_results = []
+            for error_info in batch_ulg_err_dict_list:
+                formatted_results.append(self._format_error_for_display(error_info))
+            
+            # Return errors if any exist, otherwise return processed results
+            batch_formatted_results = formatted_results if batch_ulg_err_dict_list else self.processed_results_list
+            return batch_formatted_results, base_log_parser_module
 
         
         

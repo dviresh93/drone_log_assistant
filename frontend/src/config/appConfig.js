@@ -15,7 +15,7 @@ const APP_CONFIG = {
     {
       id: 'analyze',
       label: 'Analyze',
-      defaultContentKey: 'accel_spikes',
+      defaultContentKey: 'Vehicle Motion Analysis',
       order: 2
     }
   ],
@@ -81,29 +81,14 @@ const APP_CONFIG = {
     ],
     analyze: [
       { 
-        key: 'accel_spikes', 
+        key: 'Vehicle Motion Analysis', 
         displayName: 'Motion Analysis',
         order: 1
       },
       { 
-        key: 'vibration_analysis', 
-        displayName: 'Vibration Analysis',
+        key: 'Vehicle Mag Analysis', 
+        displayName: 'Vehicle Mag Analysis',
         order: 2
-      },
-      { 
-        key: 'gps_glitches', 
-        displayName: 'GPS Glitches',
-        order: 3
-      },
-      { 
-        key: 'motor_imbalance', 
-        displayName: 'Motor Imbalance',
-        order: 4
-      },
-      { 
-        key: 'rc_loss', 
-        displayName: 'RC Loss',
-        order: 5
       }
     ]
   },

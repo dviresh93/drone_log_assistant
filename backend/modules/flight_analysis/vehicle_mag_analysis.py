@@ -2,92 +2,130 @@ import numpy as np
 
 class VehicleMagAnalysis:
     def __init__(self, base_module_class):
-        self.ulog_config = base_module_class.ulog_config
-        self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
-        self.process_log_review_result = base_module_class.process_log_review_result
+        self.base_module_class = base_module_class
+        self.ulog_config = None 
+        self.vehicle_motion_state_instance = None 
+        self.process_log_review_result = None 
         
-        self.sensors_combined_dict = base_module_class.ulog_dict["sensor_combined"]
-        self.log_output = base_module_class.log_output
+        self.sensors_combined_dict = None 
+        self.senors_mag = None 
+        self.actuator_controls = None  
+        self.log_output = None 
+
+        self.sensors_combined_dict = None 
+        self.senors_mag = None 
+        self.actuator_controls = None  
         
         # Define threshold for acceleration spikes (2.5g = 24.525 m/s²)
         self.accel_threshold = 24.525
-
-    def _detect_accel_spikes(self):
-        """Detect when accelerometer data exceeds threshold"""
-        accel_spike_x_listdict = []
-        accel_spike_y_listdict = []
-        accel_spike_z_listdict = []
+    
+    def _load_req_data(self): 
+        self.ulog_config = self.base_module_class.ulog_config
+        self.vehicle_motion_state_instance = self.base_module_class.vehicle_motion_state_instance
+        self.process_log_review_result = self.base_module_class.process_log_review_result
         
-        # Check each axis for spikes
-        for idx in range(len(self.sensors_combined_dict["timestamp"])):
-            # X-axis
-            if abs(self.sensors_combined_dict["accelerometer_m_s2[0]"][idx]) > self.accel_threshold:
-                tmp_dict = {}
-                tmp_dict[self.sensors_combined_dict["timestamp"][idx]] = self.sensors_combined_dict["accelerometer_m_s2[0]"][idx]
-                accel_spike_x_listdict.append(tmp_dict)
-            
-            # Y-axis
-            if abs(self.sensors_combined_dict["accelerometer_m_s2[1]"][idx]) > self.accel_threshold:
-                tmp_dict = {}
-                tmp_dict[self.sensors_combined_dict["timestamp"][idx]] = self.sensors_combined_dict["accelerometer_m_s2[1]"][idx]
-                accel_spike_y_listdict.append(tmp_dict)
-            
-            # Z-axis
-            if abs(self.sensors_combined_dict["accelerometer_m_s2[2]"][idx]) > self.accel_threshold:
-                tmp_dict = {}
-                tmp_dict[self.sensors_combined_dict["timestamp"][idx]] = self.sensors_combined_dict["accelerometer_m_s2[2]"][idx]
-                accel_spike_z_listdict.append(tmp_dict)
+        
+        self.log_output = self.base_module_class.log_output
+        
+        self.sensor_combined = self.base_module_class.ulog_dict["sensor_combined"]
+        self.vehicle_magnetometer = self.base_module_class.ulog_dict["vehicle_magnetometer"]
+        self.actuator_controls = self.base_module_class.ulog_dict["actuator_controls_0"]
+        
+    
+    def _analyze_mag_thrust_corr(self): 
+        """ This will analyze the correlation between magnetic norm & thrust: any correlation, indicates mag issues """
+        
+        # Initialize outputs and working arrays
+        mag_thrust_corr_listdict = []
+        tmp_ts_arr = []
+        for ts in self.actuator_controls["timestamp"]:
+            tmp_ts_arr.append(round(ts/1000000,2))
+
+        # Find closest magnetometer readings to our thrust timestamps
+        closest_vehicle_mag_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(
+            self.vehicle_magnetometer["timestamp"], 
+            tmp_ts_arr
+        )
+        
+        print("******************************************")
+        print(len(closest_vehicle_mag_indexes))
+        print(len(tmp_ts_arr))
+        print("******************************************")
+        # Extract thrust values for each index
+        thrust_values = []
+        for idx in range(len(closest_vehicle_mag_indexes)):
+            # Get thrust value, normalize and add to array
+            thrust = self.actuator_controls["control[3]"][idx]
+            thrust_values.append(thrust)
+        # Calculate magnetometer norm values
+        mag_norm_values = []
+        for idx in closest_vehicle_mag_indexes:
+            # Calculate the magnitude (norm) of the magnetic field vector
+            mag_x = self.vehicle_magnetometer["magnetometer_ga[0]"][idx]
+            mag_y = self.vehicle_magnetometer["magnetometer_ga[1]"][idx]
+            mag_z = self.vehicle_magnetometer["magnetometer_ga[2]"][idx]
+            mag_norm = np.sqrt(mag_x**2 + mag_y**2 + mag_z**2)
+            mag_norm_values.append(mag_norm)
+        
+        # Define window size for correlation analysis
+        window_size = min(30, len(thrust_values) // 3)  # Use reasonable window or 1/3 of data
+        
+        # Correlation threshold - adjust based on testing
+        correlation_threshold = 0.7
+        
+        # Analyze correlation in sliding windows
+        if len(thrust_values) >= window_size:
+            for i in range(len(thrust_values) - window_size + 1):
+                # Get data for current window
+                thrust_window = thrust_values[i:i+window_size]
+                mag_window = mag_norm_values[i:i+window_size]
                 
-        return accel_spike_x_listdict, accel_spike_y_listdict, accel_spike_z_listdict
+                # Calculate correlation coefficient
+                correlation = np.corrcoef(thrust_window, mag_window)[0, 1]
+                
+                # If correlation is high enough, record this window
+                if abs(correlation) > correlation_threshold:
+                    # Record all timestamps in this highly correlated window
+                    for j in range(i, i+window_size):
+                        timestamp = self.actuator_controls["timestamp"][j]
+                        tmp_dict = {timestamp: correlation}
+                        mag_thrust_corr_listdict.append(tmp_dict)
+        
+        # Remove duplicate timestamps while preserving order
+        seen_timestamps = set()
+        unique_mag_thrust_corr_listdict = []
+        
+        for item in mag_thrust_corr_listdict:
+            timestamp = list(item.keys())[0]
+            if timestamp not in seen_timestamps:
+                seen_timestamps.add(timestamp)
+                unique_mag_thrust_corr_listdict.append(item)
+        
+        return unique_mag_thrust_corr_listdict
 
     def process_data(self):
         """Process accelerometer data to identify spikes"""
-        accel_analysis_dict = {}
+        mag_analysis_dict = {}
         
-        try:
-            # mag_norm = self._get_mag_norm()
+        
+        self._load_req_data()
 
-            # thrust = self.actuator_controls_0.thrust_sp_topic
+        mag_thrust_corr_listdict = self._analyze_mag_thrust_corr()
+        # Log the results
+        log_fault_data = {
+            "log_mag_thrust_corr": mag_thrust_corr_listdict
+        }
+        self.log_output.append(log_fault_data)
+        
+        # Process for UI display
+        mag_analysis_dict = self.process_log_review_result.display_to_ui(
+            mag_thrust_corr_listdict, 
+            "disp_mag_norm_corr", 
+            mag_analysis_dict
+        )
+        
+        mag_analysis_dict["status"] = len(mag_thrust_corr_listdict) == 0
+        
+        return mag_analysis_dict
             
-            # Detect acceleration spikes
-            accel_spike_x_listdict, accel_spike_y_listdict, accel_spike_z_listdict = self._detect_accel_spikes()
-            
-            # Log the results
-            log_fault_data = {
-                "log_accel_spike_x": accel_spike_x_listdict,
-                "log_accel_spike_y": accel_spike_y_listdict,
-                "log_accel_spike_z": accel_spike_z_listdict
-            }
-            self.log_output.append(log_fault_data)
-            
-            # Process for UI display
-            accel_analysis_dict = self.process_log_review_result.display_to_ui(
-                accel_spike_x_listdict, 
-                "disp_accel_spike_x", 
-                accel_analysis_dict
-            )
-            accel_analysis_dict = self.process_log_review_result.display_to_ui(
-                accel_spike_y_listdict, 
-                "disp_accel_spike_y", 
-                accel_analysis_dict
-            )
-            accel_analysis_dict = self.process_log_review_result.display_to_ui(
-                accel_spike_z_listdict, 
-                "disp_accel_spike_z", 
-                accel_analysis_dict
-            )
-            
-            total_spikes = len(accel_spike_x_listdict) + len(accel_spike_y_listdict) + len(accel_spike_z_listdict)      
-            # Set status based on whether there are any spikes
-            # True = good (no spikes), False = bad (has spikes)
-            accel_analysis_dict["status"] = total_spikes == 0
-            
-            return accel_analysis_dict
-            
-        except Exception as e:
-            return {
-                "status": False,
-                "value": {
-                    "Error": f"Failed to analyze acceleration spikes: {str(e)}"
-                }
-            } 
+        
