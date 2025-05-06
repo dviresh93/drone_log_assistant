@@ -6,9 +6,7 @@ from modules.health_check.base_health_check import BaseHealthCheck
 
 class ParamDiff(BaseHealthCheck):
     def get_required_topics(self):
-        return [
-            "parameter_update"
-        ]
+        return []  # No topics required as we use params_from_ulog directly
 
     def __init__(self, base_module_class):
         super().__init__(base_module_class)
@@ -17,9 +15,6 @@ class ParamDiff(BaseHealthCheck):
         self.log_output = base_module_class.log_output
         self.param_diff_config_dict={}
         self.last_generated_file = None
-
-        if not self.validation_result:
-            self.parameter_update = self.topic_data["parameter_update"]
 
     def _load_param_config(self):
         # Read YAML file

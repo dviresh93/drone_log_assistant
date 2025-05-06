@@ -6,7 +6,6 @@ class VehicleMotionAnalysis(BaseHealthCheck):
         return [
             "vehicle_local_position",
             "vehicle_attitude",
-            "vehicle_angular_velocity",
             "vehicle_land_detected",
             "manual_control_setpoint"
         ]
@@ -23,7 +22,6 @@ class VehicleMotionAnalysis(BaseHealthCheck):
         if not self.validation_result:
             self.vehicle_local_position = self.topic_data["vehicle_local_position"]
             self.vehicle_attitude = self.topic_data["vehicle_attitude"]
-            self.vehicle_angular_velocity = self.topic_data["vehicle_angular_velocity"]
             self.vehicle_land_detected = self.topic_data["vehicle_land_detected"]
             self.manual_control_setpoint = self.topic_data["manual_control_setpoint"]
         

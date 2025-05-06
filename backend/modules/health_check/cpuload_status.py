@@ -4,7 +4,6 @@ class CpuLoadStatus(BaseHealthCheck):
     def get_required_topics(self):
         return [
             "cpuload",
-            "logger_status"
         ]
 
     def __init__(self, base_module_class):
@@ -16,7 +15,6 @@ class CpuLoadStatus(BaseHealthCheck):
 
         if not self.validation_result:
             self.cpuload = self.topic_data["cpuload"]
-            self.logger_status = self.topic_data["logger_status"]
 
     def _cpuload_check(self): 
         cpuload_listdict=[]

@@ -6,8 +6,6 @@ class SensorStatus(BaseHealthCheck):
         return [
             "sensor_combined",
             "vehicle_magnetometer",
-            "vehicle_imu",
-            "vehicle_imu_status",
             "vehicle_air_data",
             "estimator_status"
         ]
@@ -25,8 +23,6 @@ class SensorStatus(BaseHealthCheck):
         if not self.validation_result:
             self.sensor_combined = self.topic_data["sensor_combined"]
             self.vehicle_magnetometer = self.topic_data["vehicle_magnetometer"]
-            self.vehicle_imu = self.topic_data["vehicle_imu"]
-            self.vehicle_imu_status = self.topic_data["vehicle_imu_status"]
             self.vehicle_air_data = self.topic_data["vehicle_air_data"]
             self.estimator_status = self.topic_data["estimator_status"]
 
