@@ -1,16 +1,29 @@
-class BatteryStatus(): 
+from modules.health_check.base_health_check import BaseHealthCheck
+
+class BatteryStatus(BaseHealthCheck):
+    def get_required_topics(self):
+        return [
+            "battery_status_0",
+            "battery_status_1",
+            "system_power",
+            "vehicle_land_detected"
+        ]
+
     def __init__(self, base_module_class):
-        self.bat0_dict = base_module_class.ulog_dict["battery_status_0"]
-        self.bat1_dict = base_module_class.ulog_dict["battery_status_1"]
-        self.system_power = base_module_class.ulog_dict["system_power"]
+        super().__init__(base_module_class)
         self.is_blue = base_module_class.is_blue
         self.hover_ts = base_module_class.hover_ts
         self.ulog_config = base_module_class.ulog_config
-        self.vehicle_land_detected_dict = base_module_class.ulog_dict["vehicle_land_detected"]
-        self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance  
+        self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
         self.bat_status_dict = {}
         self.log_output = base_module_class.log_output
+
+        if not self.validation_result:
+            self.bat0_dict = self.topic_data["battery_status_0"]
+            self.bat1_dict = self.topic_data["battery_status_1"]
+            self.system_power = self.topic_data["system_power"]
+            self.vehicle_land_detected_dict = self.topic_data["vehicle_land_detected"]
     
     def _check_voltage(self, bat0_dict, bat1_dict): 
         bat0_voltage_check_listdict = []

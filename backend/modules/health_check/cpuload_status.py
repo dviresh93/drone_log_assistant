@@ -1,28 +1,39 @@
-class cpuLoadStatus:
-    def __init__(self,base_module_class):
-        self.ulog_config = base_module_class.ulog_config
-        self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
-        self.process_log_review_result = base_module_class.process_log_review_result
+from modules.health_check.base_health_check import BaseHealthCheck
 
-        self.cpuload_dict = base_module_class.ulog_dict["cpuload"] 
+class CpuLoadStatus(BaseHealthCheck):
+    def get_required_topics(self):
+        return [
+            "cpuload",
+            "logger_status"
+        ]
+
+    def __init__(self, base_module_class):
+        super().__init__(base_module_class)
+        self.ulog_config = base_module_class.ulog_config
+        self.process_log_review_result = base_module_class.process_log_review_result
         self.log_output = base_module_class.log_output
-    
+        self.hover_ts = base_module_class.hover_ts
+
+        if not self.validation_result:
+            self.cpuload = self.topic_data["cpuload"]
+            self.logger_status = self.topic_data["logger_status"]
+
     def _cpuload_check(self): 
         cpuload_listdict=[]
 
-        for index, value in enumerate(self.cpuload_dict["load"]): 
+        for index, value in enumerate(self.cpuload["load"]): 
             if value > self.ulog_config.get_threshold("cpu_load"): 
                 cpuload_dict={}
-                cpuload_dict[self.cpuload_dict["timestamp"][index]] = self.cpuload_dict["load"][index]
+                cpuload_dict[self.cpuload["timestamp"][index]] = self.cpuload["load"][index]
                 cpuload_listdict.append(cpuload_dict)
         return cpuload_listdict
     
     def _ram_health_check(self): 
         ram_usage_listdict=[]
-        for index, value in enumerate(self.cpuload_dict["ram_usage"]):
+        for index, value in enumerate(self.cpuload["ram_usage"]):
             if value > self.ulog_config.get_threshold("cpu_ram_usage"):  
                 ram_usage_dict={}
-                ram_usage_dict[self.cpuload_dict["timestamp"][index]] = self.cpuload_dict["ram_usage"][index]
+                ram_usage_dict[self.cpuload["timestamp"][index]] = self.cpuload["ram_usage"][index]
                 ram_usage_listdict.append(ram_usage_dict)   
         return ram_usage_listdict
     

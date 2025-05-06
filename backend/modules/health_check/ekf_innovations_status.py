@@ -1,24 +1,33 @@
 import math 
-class EKFInnovationsStatus: 
-    def __init__(self, base_module_class): 
+from modules.health_check.base_health_check import BaseHealthCheck
+
+class EKFInnovationsStatus(BaseHealthCheck):
+    def get_required_topics(self):
+        if self.base_module_class.ulog_config.drone_type == "altax":
+            return ["ekf2_innovations"]
+        elif self.base_module_class.ulog_config.drone_type == "astro":
+            return ["estimator_innovations", "estimator_innovation_variances"]
+        return []
+
+    def __init__(self, base_module_class):
+        super().__init__(base_module_class)
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
         self.is_blue = base_module_class.is_blue
-        self.log_output=base_module_class.log_output
+        self.log_output = base_module_class.log_output
         self.hover_ts = base_module_class.hover_ts
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
         self.pos_data_available = base_module_class.pos_data_available
         self.ekf2_innovations = None
         self.estimator_innovations = None
         self.estimator_innovation_variances = None
-        if (not self.is_blue) or \
-            (self.is_blue and self.pos_data_available):
-            if self.ulog_config.drone_type=="altax": 
-                self.ekf2_innovations = base_module_class.ulog_dict["ekf2_innovations"]
-            if self.ulog_config.drone_type=="astro": 
-                self.estimator_innovations = base_module_class.ulog_dict["estimator_innovations"]
-                self.estimator_innovation_variances = base_module_class.ulog_dict["estimator_innovation_variances"]
+        if not self.validation_result and ((not self.is_blue) or (self.is_blue and self.pos_data_available)):
+            if self.ulog_config.drone_type == "altax":
+                self.ekf2_innovations = self.topic_data["ekf2_innovations"]
+            elif self.ulog_config.drone_type == "astro":
+                self.estimator_innovations = self.topic_data["estimator_innovations"]
+                self.estimator_innovation_variances = self.topic_data["estimator_innovation_variances"]
     
     def _check_mag_innovations_astro(self, innovation_indexes, innovation_variance_indexes): 
         mag_innov_err_x_listdict, mag_innov_err_y_listdict, mag_innov_err_z_listdict = [], [], []
@@ -95,11 +104,6 @@ class EKFInnovationsStatus:
                 if abs(self.estimator_innovations["gps_hpos[1]"][innov_idx] - math.sqrt(self.estimator_innovation_variances["gps_hpos[1]"][var_idx])) > self.ulog_config.get_threshold("innov_std_deviation_err")\
                     or abs(self.estimator_innovations["gps_hpos[1]"][innov_idx] - -1*math.sqrt(self.estimator_innovation_variances["gps_hpos[1]"][var_idx])) > self.ulog_config.get_threshold("innov_std_deviation_err"):
 
-                    # uncomment for dubugging only
-                    # print("**************")
-                    # print(abs(self.estimator_innovations["gps_hpos[1]"][innov_idx] - math.sqrt(self.estimator_innovation_variances["gps_hpos[1]"][var_idx])))
-                    # print(abs(self.estimator_innovations["gps_hpos[1]"][innov_idx] - -1*math.sqrt(self.estimator_innovation_variances["gps_hpos[1]"][var_idx])))
-                    # print("***********")
 
                     tmp_dict[self.estimator_innovations["timestamp"][innov_idx]]=self.estimator_innovations["gps_hpos[1]"][innov_idx]
                     pos_innov_err_y_listdict.append(tmp_dict)

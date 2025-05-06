@@ -1,16 +1,34 @@
 import numpy as np
+from modules.health_check.base_health_check import BaseHealthCheck
 
-class VehicleMotionAnalysis:
+class VehicleMotionAnalysis(BaseHealthCheck):
+    def get_required_topics(self):
+        return [
+            "vehicle_local_position",
+            "vehicle_attitude",
+            "vehicle_angular_velocity",
+            "vehicle_land_detected",
+            "manual_control_setpoint"
+        ]
+
     def __init__(self, base_module_class):
+        super().__init__(base_module_class)
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
-        
-        self.sensors_combined_dict = base_module_class.ulog_dict["sensor_combined"]
         self.log_output = base_module_class.log_output
         
+        self.sensors_combined_dict = base_module_class.ulog_dict["sensor_combined"]
+        
+        if not self.validation_result:
+            self.vehicle_local_position = self.topic_data["vehicle_local_position"]
+            self.vehicle_attitude = self.topic_data["vehicle_attitude"]
+            self.vehicle_angular_velocity = self.topic_data["vehicle_angular_velocity"]
+            self.vehicle_land_detected = self.topic_data["vehicle_land_detected"]
+            self.manual_control_setpoint = self.topic_data["manual_control_setpoint"]
+        
         # Define threshold for acceleration spikes (2.5g = 24.525 m/s²)
-        self.accel_threshold = 24.525
+        self.accel_threshold = 35
 
     def _detect_accel_spikes(self):
         """Detect when accelerometer data exceeds threshold"""

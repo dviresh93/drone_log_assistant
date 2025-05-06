@@ -2,14 +2,25 @@ from pyulog import ULog
 import os 
 import yaml
 import datetime
+from modules.health_check.base_health_check import BaseHealthCheck
 
-class ParamDiff(): 
-    def __init__(self,base_module_class):
+class ParamDiff(BaseHealthCheck):
+    def get_required_topics(self):
+        return [
+            "parameter_update"
+        ]
+
+    def __init__(self, base_module_class):
+        super().__init__(base_module_class)
         self.ulog_config = base_module_class.ulog_config
         self.process_log_review_result = base_module_class.process_log_review_result
+        self.log_output = base_module_class.log_output
         self.param_diff_config_dict={}
         self.last_generated_file = None
-    
+
+        if not self.validation_result:
+            self.parameter_update = self.topic_data["parameter_update"]
+
     def _load_param_config(self):
         # Read YAML file
         data_loaded = None
@@ -66,8 +77,6 @@ class ParamDiff():
                     param_diff_dict["unchanged"][category][key] = [current_params[key]]
 
         return param_diff_dict
-
-    import os
 
     def _log_param_diff(self, param_diff_dict):
         try:

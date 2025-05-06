@@ -1,21 +1,74 @@
-class GpsStatus:
+from abc import ABC, abstractmethod
+import logging
+
+logger = logging.getLogger(__name__)
+
+class BaseHealthCheck(ABC):
     def __init__(self, base_module_class):
+        self.base_module_class = base_module_class
+        self.required_topics = self.get_required_topics()
+        self.topic_data = {}
+        self.validation_result = self._validate_and_load_topics()
+
+    @abstractmethod
+    def get_required_topics(self):
+        """Each module must define its required topics"""
+        pass
+
+    def _validate_and_load_topics(self):
+        """Validate and load required topics"""
+        missing_topics = []
+        
+        for topic in self.required_topics:
+            if topic in self.base_module_class.ulog_dict:
+                self.topic_data[topic] = self.base_module_class.ulog_dict[topic]
+            else:
+                missing_topics.append(topic)
+        
+        if missing_topics:
+            error_msg = f"Required topics not available: {', '.join(missing_topics)}"
+            logger.warning(error_msg)
+            return {
+                "status": True,  # True because no error, just missing data
+                "value_status": False,
+                "value": {
+                    "Missing Topics": error_msg
+                }
+            }
+        return None
+
+    def process_data(self):
+        """Base process_data implementation"""
+        if self.validation_result:
+            return self.validation_result
+        return self.process_data()
+
+    @abstractmethod
+    def process_data(self):
+        """Each module must implement its processing logic"""
+        pass
+
+class GpsStatus(BaseHealthCheck):
+    def get_required_topics(self):
+        return [
+            "vehicle_gps_position",
+            "vehicle_land_detected"
+        ]
+
+    def __init__(self, base_module_class):
+        super().__init__(base_module_class)
         self.ulog_config = base_module_class.ulog_config
         self.is_blue = base_module_class.is_blue
         self.pos_data_available = base_module_class.pos_data_available
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
-        
-        self.gps_data_dict = None
-        self.vehicle_land_detected_ts = None
-        
-        if (not self.is_blue) or \
-            (self.is_blue and self.pos_data_available):  
-            self.gps_data_dict = base_module_class.ulog_dict["vehicle_gps_position"]
-            self.vehicle_land_detected_ts = base_module_class.ulog_dict["vehicle_land_detected"]
+        self.log_output = base_module_class.log_output
+
+        if not self.validation_result and ((not self.is_blue) or (self.is_blue and self.pos_data_available)):
+            self.gps_data_dict = self.topic_data["vehicle_gps_position"]
+            self.vehicle_land_detected_ts = self.topic_data["vehicle_land_detected"]
 
         self.gps_status_dict = {}
-        self.log_output=base_module_class.log_output
     
     def _check_satcount(self, gps_notlanded_indexes): 
         # sat count must be > 20 all the time 

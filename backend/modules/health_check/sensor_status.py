@@ -1,19 +1,34 @@
 import numpy as np
+from modules.health_check.base_health_check import BaseHealthCheck
 
-class SensorStatus: 
+class SensorStatus(BaseHealthCheck):
+    def get_required_topics(self):
+        return [
+            "sensor_combined",
+            "vehicle_magnetometer",
+            "vehicle_imu",
+            "vehicle_imu_status",
+            "vehicle_air_data",
+            "estimator_status"
+        ]
+
     def __init__(self, base_module_class):
+        super().__init__(base_module_class)
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
-        
+        self.log_output = base_module_class.log_output
         self.hover_ts = base_module_class.hover_ts
         self.fastforward_ts = base_module_class.fastforward_ts
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
-        
-        self.sensors_combined_dict = base_module_class.ulog_dict["sensor_combined"]
-        self.vehicle_magnetometer = base_module_class.ulog_dict["vehicle_magnetometer"]
-        
-        self.log_output=base_module_class.log_output
+
+        if not self.validation_result:
+            self.sensor_combined = self.topic_data["sensor_combined"]
+            self.vehicle_magnetometer = self.topic_data["vehicle_magnetometer"]
+            self.vehicle_imu = self.topic_data["vehicle_imu"]
+            self.vehicle_imu_status = self.topic_data["vehicle_imu_status"]
+            self.vehicle_air_data = self.topic_data["vehicle_air_data"]
+            self.estimator_status = self.topic_data["estimator_status"]
 
     def _check_raw_accel_data_fastforward(self, fastforward_ts_indexes): 
         
@@ -22,21 +37,21 @@ class SensorStatus:
         accel_fault_z_ff_listdict=[]
 
         for index in fastforward_ts_indexes: 
-            if self.sensors_combined_dict["accelerometer_m_s2[0]"][index] < self.ulog_config.get_threshold("accel_noise_fastforward")[0] or \
-                self.sensors_combined_dict["accelerometer_m_s2[0]"][index] > self.ulog_config.get_threshold("accel_noise_fastforward")[1]: 
+            if self.sensor_combined["accelerometer_m_s2[0]"][index] < self.ulog_config.get_threshold("accel_noise_fastforward")[0] or \
+                self.sensor_combined["accelerometer_m_s2[0]"][index] > self.ulog_config.get_threshold("accel_noise_fastforward")[1]: 
                 tmp_dict={}
-                tmp_dict[self.sensors_combined_dict["timestamp"][index]] = self.sensors_combined_dict["accelerometer_m_s2[0]"][index]
+                tmp_dict[self.sensor_combined["timestamp"][index]] = self.sensor_combined["accelerometer_m_s2[0]"][index]
                 accel_fault_x_ff_listdict.append(tmp_dict)
-            if self.sensors_combined_dict["accelerometer_m_s2[1]"][index] < self.ulog_config.get_threshold("accel_noise_fastforward")[0] or \
-                self.sensors_combined_dict["accelerometer_m_s2[1]"][index] > self.ulog_config.get_threshold("accel_noise_fastforward")[1]:
+            if self.sensor_combined["accelerometer_m_s2[1]"][index] < self.ulog_config.get_threshold("accel_noise_fastforward")[0] or \
+                self.sensor_combined["accelerometer_m_s2[1]"][index] > self.ulog_config.get_threshold("accel_noise_fastforward")[1]:
                     tmp_dict={}
-                    tmp_dict[self.sensors_combined_dict["timestamp"][index]] = self.sensors_combined_dict["accelerometer_m_s2[1]"][index]
+                    tmp_dict[self.sensor_combined["timestamp"][index]] = self.sensor_combined["accelerometer_m_s2[1]"][index]
                     accel_fault_y_ff_listdict.append(tmp_dict)
 
-            if self.sensors_combined_dict["accelerometer_m_s2[2]"][index] < self.ulog_config.get_threshold("accel_noise_fastforward")[0] or \
-                self.sensors_combined_dict["accelerometer_m_s2[2]"][index] > self.ulog_config.get_threshold("accel_noise_fastforward")[1]:
+            if self.sensor_combined["accelerometer_m_s2[2]"][index] < self.ulog_config.get_threshold("accel_noise_fastforward")[0] or \
+                self.sensor_combined["accelerometer_m_s2[2]"][index] > self.ulog_config.get_threshold("accel_noise_fastforward")[1]:
                     tmp_dict={}
-                    tmp_dict[self.sensors_combined_dict["timestamp"][index]] = self.sensors_combined_dict["accelerometer_m_s2[2]"][index]
+                    tmp_dict[self.sensor_combined["timestamp"][index]] = self.sensor_combined["accelerometer_m_s2[2]"][index]
                     accel_fault_z_ff_listdict.append(tmp_dict)
         return accel_fault_x_ff_listdict, accel_fault_y_ff_listdict, accel_fault_z_ff_listdict
 
@@ -51,40 +66,40 @@ class SensorStatus:
         accel_fault_z_hover_listdict = []
 
         for index in hover_ts_indexes: 
-            if self.sensors_combined_dict["accelerometer_m_s2[0]"][index] < self.ulog_config.get_threshold("accel_noise_hover")[0] or \
-                self.sensors_combined_dict["accelerometer_m_s2[0]"][index] > self.ulog_config.get_threshold("accel_noise_hover")[1]: 
+            if self.sensor_combined["accelerometer_m_s2[0]"][index] < self.ulog_config.get_threshold("accel_noise_hover")[0] or \
+                self.sensor_combined["accelerometer_m_s2[0]"][index] > self.ulog_config.get_threshold("accel_noise_hover")[1]: 
                         tmp_dict={}
-                        tmp_dict[self.sensors_combined_dict["timestamp"][index]] = self.sensors_combined_dict["accelerometer_m_s2[0]"][index]
+                        tmp_dict[self.sensor_combined["timestamp"][index]] = self.sensor_combined["accelerometer_m_s2[0]"][index]
                         accel_fault_x_hover_listdict.append(tmp_dict)
             
-            if self.sensors_combined_dict["accelerometer_m_s2[1]"][index] < self.ulog_config.get_threshold("accel_noise_hover")[0] or \
-                self.sensors_combined_dict["accelerometer_m_s2[1]"][index] > self.ulog_config.get_threshold("accel_noise_hover")[1]: 
+            if self.sensor_combined["accelerometer_m_s2[1]"][index] < self.ulog_config.get_threshold("accel_noise_hover")[0] or \
+                self.sensor_combined["accelerometer_m_s2[1]"][index] > self.ulog_config.get_threshold("accel_noise_hover")[1]: 
                         tmp_dict={}
-                        tmp_dict[self.sensors_combined_dict["timestamp"][index]] = self.sensors_combined_dict["accelerometer_m_s2[1]"][index]
+                        tmp_dict[self.sensor_combined["timestamp"][index]] = self.sensor_combined["accelerometer_m_s2[1]"][index]
                         accel_fault_y_hover_listdict.append(tmp_dict)
 
-            if self.sensors_combined_dict["accelerometer_m_s2[2]"][index] < self.ulog_config.get_threshold("accel_noise_hover")[0] or \
-                self.sensors_combined_dict["accelerometer_m_s2[2]"][index] > self.ulog_config.get_threshold("accel_noise_hover")[1]: 
+            if self.sensor_combined["accelerometer_m_s2[2]"][index] < self.ulog_config.get_threshold("accel_noise_hover")[0] or \
+                self.sensor_combined["accelerometer_m_s2[2]"][index] > self.ulog_config.get_threshold("accel_noise_hover")[1]: 
                         tmp_dict={}
-                        tmp_dict[self.sensors_combined_dict["timestamp"][index]] = self.sensors_combined_dict["accelerometer_m_s2[2]"][index]
+                        tmp_dict[self.sensor_combined["timestamp"][index]] = self.sensor_combined["accelerometer_m_s2[2]"][index]
                         accel_fault_z_hover_listdict.append(tmp_dict)
 
-            if self.sensors_combined_dict["gyro_rad[0]"][index] < self.ulog_config.get_threshold("gyro_noise_hover")[0] or \
-                self.sensors_combined_dict["gyro_rad[0]"][index] > self.ulog_config.get_threshold("gyro_noise_hover")[1]: 
+            if self.sensor_combined["gyro_rad[0]"][index] < self.ulog_config.get_threshold("gyro_noise_hover")[0] or \
+                self.sensor_combined["gyro_rad[0]"][index] > self.ulog_config.get_threshold("gyro_noise_hover")[1]: 
                         tmp_dict={}
-                        tmp_dict[self.sensors_combined_dict["timestamp"][index]] = self.sensors_combined_dict["gyro_rad[0]"][index]
+                        tmp_dict[self.sensor_combined["timestamp"][index]] = self.sensor_combined["gyro_rad[0]"][index]
                         gyro_fault_x_hover_listdict.append(tmp_dict)
             
-            if self.sensors_combined_dict["gyro_rad[1]"][index] < self.ulog_config.get_threshold("gyro_noise_hover")[0] or \
-                self.sensors_combined_dict["gyro_rad[1]"][index] > self.ulog_config.get_threshold("gyro_noise_hover")[1]: 
+            if self.sensor_combined["gyro_rad[1]"][index] < self.ulog_config.get_threshold("gyro_noise_hover")[0] or \
+                self.sensor_combined["gyro_rad[1]"][index] > self.ulog_config.get_threshold("gyro_noise_hover")[1]: 
                         tmp_dict={}
-                        tmp_dict[self.sensors_combined_dict["timestamp"][index]] = self.sensors_combined_dict["gyro_rad[1]"][index]
+                        tmp_dict[self.sensor_combined["timestamp"][index]] = self.sensor_combined["gyro_rad[1]"][index]
                         gyro_fault_y_hover_listdict.append(tmp_dict)
             
-            if self.sensors_combined_dict["gyro_rad[2]"][index] < self.ulog_config.get_threshold("gyro_noise_hover")[0] or \
-                self.sensors_combined_dict["gyro_rad[2]"][index] > self.ulog_config.get_threshold("gyro_noise_hover")[1]: 
+            if self.sensor_combined["gyro_rad[2]"][index] < self.ulog_config.get_threshold("gyro_noise_hover")[0] or \
+                self.sensor_combined["gyro_rad[2]"][index] > self.ulog_config.get_threshold("gyro_noise_hover")[1]: 
                         tmp_dict={}
-                        tmp_dict[self.sensors_combined_dict["timestamp"][index]] = self.sensors_combined_dict["gyro_rad[2]"][index]
+                        tmp_dict[self.sensor_combined["timestamp"][index]] = self.sensor_combined["gyro_rad[2]"][index]
                         gyro_fault_z_hover_listdict.append(tmp_dict)
 
         return accel_fault_x_hover_listdict, accel_fault_y_hover_listdict, accel_fault_z_hover_listdict, gyro_fault_x_hover_listdict, gyro_fault_y_hover_listdict, gyro_fault_z_hover_listdict        
@@ -179,11 +194,11 @@ class SensorStatus:
         sensor_status_dict = self._process_mag_norm_data()
         
         if len(self.hover_ts) != 0:
-            hover_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.hover_ts)
+            hover_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.sensor_combined["timestamp"], self.hover_ts)
             sensor_status_dict = self._process_data_with_hover_ts(sensor_status_dict, hover_ts_indexes)
         
         elif len(self.fastforward_ts) != 0: 
-                fastforward_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.sensors_combined_dict["timestamp"], self.fastforward_ts)
+                fastforward_ts_indexes = self.vehicle_motion_state_instance.find_closest_timestamps_indexes(self.sensor_combined["timestamp"], self.fastforward_ts)
                 sensor_status_dict = self._process_data_with_fastforward_ts(sensor_status_dict, fastforward_ts_indexes)
         
         if sensor_status_dict:

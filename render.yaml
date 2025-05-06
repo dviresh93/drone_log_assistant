@@ -1,0 +1,15 @@
+services:
+  # Web service - combined frontend and backend
+  - type: web
+    name: ulog-analyzer
+    env: docker
+    dockerfilePath: ./docker-compose.yml
+    dockerCommand: up
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: FLASK_ENV
+        value: production
+    plan: standard
+    autoDeploy: true
+    healthCheckPath: /landing_page_content

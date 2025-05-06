@@ -14,9 +14,11 @@ instructions:
   - For comparing timestamps with Auterion suite logs or logs.px4.io, convert timestamps from seconds to minutes.
 
 limitations:
-  - Requires complete ULog files with essential data topics
-  - Some checks require manual confirmation using tools like PlotJuggler
-  - App logs and parameter diff files are stored in backend/logs/
+  - validate and optimize mag analysis 
+  - optimize accel spike analysis - detect the first recorded accel spike, classify accel spike patters
+  - idenity failsafes - datalink, rcloss, global & local position going invalid , etc 
+  - if pos data present - not all the modules get processed 
+  - ai chat is talking directly to openai, no fine-tuning or RAG - yet 
 
 key_features:
   - Automated log analysis and error detection

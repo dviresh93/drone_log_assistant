@@ -249,9 +249,6 @@ class SummarizeUlogAgent():
         log_files = glob.glob(f"{LOG_DIR}/{LOG_FILE_PATTERN}")
         latest_log = max(log_files, key=os.path.getmtime)
         logger.info(f"Latest log file: {latest_log}")
-        print("**************")
-        print(latest_log)
-        print("**************")
 
         return latest_log
     

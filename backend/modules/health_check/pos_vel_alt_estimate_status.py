@@ -1,26 +1,38 @@
 import numpy as np
+from modules.health_check.base_health_check import BaseHealthCheck
 
-class PosVelAltEstimateStatus():
-    def __init__(self, base_module_class): 
-        self.base_module_class = base_module_class
+class PosVelAltEstimateStatus(BaseHealthCheck):
+    def get_required_topics(self):
+        return [
+            "vehicle_local_position",
+            "vehicle_local_position_setpoint",
+            "vehicle_global_position",
+            "vehicle_gps_position",
+            "vehicle_air_data",
+            "vehicle_attitude",
+            "vehicle_attitude_setpoint"
+        ]
+
+    def __init__(self, base_module_class):
+        super().__init__(base_module_class)
         self.ulog_config = base_module_class.ulog_config
         self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
         self.process_log_review_result = base_module_class.process_log_review_result
         self.is_blue = base_module_class.is_blue
-        self.log_output=base_module_class.log_output
+        self.log_output = base_module_class.log_output
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
         self.hover_ts = base_module_class.hover_ts
         self.vehicle_not_landed_indexes = base_module_class.vehicle_not_landed_indexes
 
-        self.vehicle_local_position = None 
-        self.vehicle_local_position_setpoint = None
+        if not self.validation_result:
+            self.vehicle_local_position = self.topic_data["vehicle_local_position"]
+            self.vehicle_local_position_setpoint = self.topic_data["vehicle_local_position_setpoint"]
+            self.vehicle_global_position = self.topic_data["vehicle_global_position"]
+            self.vehicle_gps_position = self.topic_data["vehicle_gps_position"]
+            self.vehicle_air_data = self.topic_data["vehicle_air_data"]
+            self.vehicle_attitude = self.topic_data["vehicle_attitude"]
+            self.vehicle_attitude_setpoint = self.topic_data["vehicle_attitude_setpoint"]
 
-        self.vehicle_global_position = None  
-        self.vehicle_gps_position = None 
-        self.vehicle_air_data = None 
-
-        self.vehicle_attitude = None 
-        self.vehicle_attitude_setpoint = None 
     def _check_pos_estimate_tracking_err(self, local_position_indexes, local_position_setpoint_indexes):
         pos_estimate_err_listdict_x=[]
         pos_estimate_err_listdict_y=[]
@@ -343,42 +355,14 @@ class PosVelAltEstimateStatus():
                                                     # and len(yaw_rate_tracking_err_listdict) and len(roll_rate_tracking_err_listdict) == 0 and len(pitch_rate_tracking_err_listdict) \
         return posvelalt_estimate_status_dict
 
-    def process_data(self): 
-        # Initialize empty dictionaries
-        posvelalt_estimate_status_dict={}
-        
-        # Check if we should skip processing
+    def process_data(self):
         if len(self.hover_ts) == 0 or (self.ulog_config.drone_type == "astro" and self.is_blue):
-            # return posvelalt_estimate_status_dict
-            pass
+            return {}
 
-        # Validate required data exists
-        required_topics = [
-            "vehicle_local_position",
-            "vehicle_local_position_setpoint",
-            "vehicle_global_position",
-            "vehicle_gps_position",
-            "vehicle_air_data",
-            "vehicle_attitude",
-            "vehicle_attitude_setpoint"
-        ]
+        if len(self.vehicle_not_landed_indexes) <= 10:
+            return {}
 
-        # Only process if we have enough flight data
-        if len(self.vehicle_not_landed_indexes) > 10:
-            # Assign all the required data
-            self.vehicle_local_position = self.base_module_class.ulog_dict["vehicle_local_position"]
-            self.vehicle_local_position_setpoint = self.base_module_class.ulog_dict["vehicle_local_position_setpoint"]
-            self.vehicle_global_position = self.base_module_class.ulog_dict["vehicle_global_position"]
-            self.vehicle_gps_position = self.base_module_class.ulog_dict["vehicle_gps_position"]
-            self.vehicle_air_data = self.base_module_class.ulog_dict["vehicle_air_data"]
-            self.vehicle_attitude = self.base_module_class.ulog_dict["vehicle_attitude"]
-            self.vehicle_attitude_setpoint = self.base_module_class.ulog_dict["vehicle_attitude_setpoint"]
-
-            # Process data based on hover timestamps
-            if self.hover_ts is not None:
-                posvelalt_estimate_status_dict = self._process_data_with_hover_ts()
-            elif self.vehicle_motion_ts is not None or (self.ulog_config.drone_type == "astro" and self.is_blue):
-                posvelalt_estimate_status_dict = self._process_data_with_no_hover_ts()
-        
-        if posvelalt_estimate_status_dict: 
-            return posvelalt_estimate_status_dict
+        if self.hover_ts is not None:
+            return self._process_data_with_hover_ts()
+        elif self.vehicle_motion_ts is not None or (self.ulog_config.drone_type == "astro" and self.is_blue):
+            return self._process_data_with_no_hover_ts()

@@ -24,6 +24,7 @@ class BaseLogParserModule:
         self.ulg_err = {}
         self.logging_data = []
         self.module_err = None # just a place holder for now
+        self.validation_results = {}  # Add this to store validation results
     
     # def process_data(): 
     #     pass 

@@ -1,7 +1,16 @@
 import numpy as np
 import bisect
+from modules.health_check.base_health_check import BaseHealthCheck
 
-class ActuatorStatus: 
+class ActuatorStatus(BaseHealthCheck):
+    def get_required_topics(self):
+        return [
+            "actuator_outputs_0",
+            "actuator_controls_0",
+            "vehicle_status",
+            "esc_status"
+        ]
+
     def reset(self):
         """Reset all instance variables to ensure clean state between file processing"""
         self.ulog_config = None
@@ -19,6 +28,7 @@ class ActuatorStatus:
         self.log_output = []
 
     def __init__(self, base_module_class):
+        super().__init__(base_module_class)
         self.reset()  # Start with clean state
         
         # Initialize from base module class
@@ -29,10 +39,11 @@ class ActuatorStatus:
         self.hover_ts = base_module_class.hover_ts
         self.vehicle_motion_ts = base_module_class.vehicle_motion_ts
 
-        self.actuator_output_main_dict = self._get_topic_data(base_module_class,"actuator_outputs_0")
-        self.actuator_controls0_dict = self._get_topic_data(base_module_class,"actuator_controls_0")
-        self.vehicle_status_dict = self._get_topic_data(base_module_class,"vehicle_status")
-        self.esc_status = self._get_topic_data(base_module_class,"esc_status")
+        if not self.validation_result:
+            self.actuator_output_main_dict = self.topic_data["actuator_outputs_0"]
+            self.actuator_controls0_dict = self.topic_data["actuator_controls_0"]
+            self.vehicle_status_dict = self.topic_data["vehicle_status"]
+            self.esc_status = self.topic_data["esc_status"]
         
         self.log_output = base_module_class.log_output
     

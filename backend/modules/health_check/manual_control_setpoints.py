@@ -1,19 +1,31 @@
-class ManualControlSetpoint: 
+from modules.health_check.base_health_check import BaseHealthCheck
+
+class ManualControlSetpoint(BaseHealthCheck):
+    def get_required_topics(self):
+        return [
+            "manual_control_setpoint",
+            "vehicle_status"
+        ]
+
     def __init__(self, base_module_class):
+        super().__init__(base_module_class)
         self.hover_ts = base_module_class.hover_ts
         self.in_motion_ts = base_module_class.vehicle_motion_ts
         self.ulog_config = base_module_class.ulog_config
         self.is_blue = base_module_class.is_blue
-        self.manual_control_setpoint_dict = None
-        self.vehicle_status = None
-        self.log_output=base_module_class.log_output
+        self.log_output = base_module_class.log_output
         self.process_log_review_result = base_module_class.process_log_review_result
         self.pos_data_available = base_module_class.pos_data_available
-        if (not self.is_blue) or \
-            (self.is_blue and self.pos_data_available):
-            self.manual_control_setpoint_dict = base_module_class.ulog_dict["manual_control_setpoint"]
-            self.vehicle_status = base_module_class.ulog_dict["vehicle_status"]
-            self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance  
+        
+        # Initialize these to None by default
+        self.vehicle_status = None
+        self.manual_control_setpoint_dict = None
+        self.vehicle_motion_state_instance = None
+        
+        if not self.validation_result and ((not self.is_blue) or (self.is_blue and self.pos_data_available)):
+            self.manual_control_setpoint_dict = self.topic_data["manual_control_setpoint"]
+            self.vehicle_status = self.topic_data["vehicle_status"]
+            self.vehicle_motion_state_instance = base_module_class.vehicle_motion_state_instance
 
     def manual_control_present(self):
         # get indexs for manual_control_setpoint topic, when the vehicle is hovering  
