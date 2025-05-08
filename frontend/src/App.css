@@ -602,3 +602,60 @@ tr:hover td {
   color: #55ff55;
   background-color: rgba(0, 255, 0, 0.1);
 }
+
+.main-buttons {
+  display: flex;
+  gap: 10px;
+  margin: 10px;
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 1000;
+}
+
+.main-button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 15px;
+  background-color: #2c2c2c;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  font-size: 14px;
+  font-weight: bold;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.main-button:hover {
+  background-color: #3c3c3c;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.main-button.active {
+  background-color: #4a90e2;
+}
+
+.icon {
+  font-size: 18px;
+}
+
+/* Add a glow effect to make buttons more noticeable */
+.main-button:not(.active) {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(74, 144, 226, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(74, 144, 226, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 144, 226, 0);
+  }
+}

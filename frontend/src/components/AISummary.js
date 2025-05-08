@@ -15,7 +15,7 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
   const [error, setError] = useState(null);
   const [reportType, setReportType] = useState('concise');
   const [regenerating, setRegenerating] = useState(false);
-  const [viewMode, setViewMode] = useState('summary');
+  const [viewMode, setViewMode] = useState(localStorage.getItem('preferredAIViewMode') || 'summary');
   const [flightId, setFlightId] = useState(null);
   
   const summaryCacheRef = useRef({}).current; // Ensure cache is properly initialized
@@ -59,17 +59,20 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
     return () => console.log("AISummary component will unmount");
   }, [results, isAIAssistSelected, summary, loading, error]);
   
-  // Process results to extract summary data
-  useEffect(() => {
-    if (!results || results.length === 0 || !isAIAssistSelected) return;
+  // Add a state to track if the user has requested a summary
+  const [userRequestedSummary, setUserRequestedSummary] = useState(false);
+  
+  // Add a function to handle the manual generation button click
+  const handleGenerateSummary = () => {
+    setUserRequestedSummary(true);
+    setLoading(true);
     
-    // Check for batch processing indicator
-    const isBatchProcessing = results.some(item => 
+    const isBatchProcessing = results && results.some(item => 
       item.key === "Batch processing Complete!"
     );
     
     fetchAISummary(isBatchProcessing, reportType);
-  }, [results, isAIAssistSelected, reportType, logDebug]);
+  };
   
   // Enhanced fetchAISummary with multiple endpoint attempts and better error handling
   const fetchAISummary = useCallback(async (isBatchProcessing, type) => {
@@ -207,16 +210,9 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
   };
   
   // Tab handling
-  const handleTabChange = (tab) => {
-    console.log(`Tab changed to: ${tab}`);
-    setViewMode(tab);
-    
-    if (tab === 'chat' && !flightId) {
-      // Generate a flight ID if we don't have one
-      const newFlightId = `flight-${Date.now()}`;
-      console.log(`Generating new flight ID: ${newFlightId}`);
-      setFlightId(newFlightId);
-    }
+  const handleTabChange = (mode) => {
+    setViewMode(mode);
+    localStorage.setItem('preferredAIViewMode', mode);
   };
   
   // For BatchLogAnalysis data
@@ -395,37 +391,47 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
   console.log("Current flight ID:", flightId);
   console.log("Current summary:", summary);
   
+  // Add this useEffect to handle changes to the preferred view mode
+  useEffect(() => {
+    const storedViewMode = localStorage.getItem('preferredAIViewMode');
+    if (storedViewMode) {
+      setViewMode(storedViewMode);
+      // Clear the preference after using it
+      localStorage.removeItem('preferredAIViewMode');
+    }
+  }, []);
+  
   // Main render function
   return (
     <div className="ai-analysis-content">
-      {loading ? (
-        <div className="ai-summary-loading">
-          <div className="spinner"></div>
-          <p className="loading-text">
-            {regenerating ? 'Regenerating analysis' : 'Analyzing logs'}
-            <span className="blink">...</span>
-          </p>
-        </div>
-      ) : error ? (
-        <div className="ai-summary-error">
-          <p className="error-message">{error}</p>
-          <button 
-            className="retry-button"
-            onClick={() => {
-              setError(null);
-              setSummary(null);
-              if (results && results.length > 0) {
-                const isBatchProcessing = results.some(item => 
-                  item.key === "Batch processing Complete!"
-                );
-                fetchAISummary(isBatchProcessing, reportType);
-              }
-            }}
-          >
-            Retry Analysis
-          </button>
-        </div>
-      ) : summary ? (
+      {!summary ? (
+        isAIAssistSelected ? (
+          <div className="ai-summary-container">
+            {loading ? (
+              <div className="ai-summary-loading">
+                <div className="spinner"></div>
+                <p className="loading-text">Generating AI analysis<span className="blink">...</span></p>
+              </div>
+            ) : userRequestedSummary ? (
+              <div className="ai-summary-loading">
+                <div className="spinner"></div>
+                <p className="loading-text">Waiting for analysis to begin<span className="blink">...</span></p>
+              </div>
+            ) : (
+              <div className="ai-summary-manual-trigger">
+                <p>AI analysis is available for this log file.</p>
+                <button 
+                  className="generate-button"
+                  onClick={handleGenerateSummary}
+                  disabled={!results || results.length === 0}
+                >
+                  Generate AI Summary
+                </button>
+              </div>
+            )}
+          </div>
+        ) : null
+      ) : (
         <div className="ai-summary-content">
           <div className="summary-header">
             <div className="primary-tabs">
@@ -501,12 +507,7 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
             </div>
           )}
         </div>
-      ) : isAIAssistSelected ? (
-        <div className="ai-summary-loading">
-          <div className="spinner"></div>
-          <p className="loading-text">Waiting for analysis to begin<span className="blink">...</span></p>
-        </div>
-      ) : null}
+      )}
       
       {/* Only show in development */}
       {process.env.NODE_ENV === 'development' && (

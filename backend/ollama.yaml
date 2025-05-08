@@ -1,0 +1,16 @@
+# Ollama configuration file
+parameters:
+  # Model parameters
+  context_window: 4096  # Increased from 1024 to 4096
+  num_gpu_layers: -1    # Use all available GPU layers
+  num_thread: 4         # CPU threads
+  
+  # Generation parameters
+  temperature: 0.1      # Low temperature for more deterministic outputs
+  top_k: 20             # Limit vocabulary sampling
+  top_p: 0.7            # Nucleus sampling threshold
+  repeat_penalty: 1.2   # Stronger penalty for repetitions
+  
+  # Performance parameters
+  batch_size: 8         # Smaller batch size for faster processing
+  seed: 42              # Fixed seed for deterministic outputs 

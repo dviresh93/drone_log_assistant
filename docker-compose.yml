@@ -7,15 +7,65 @@ services:
       - "5000:5000"
     volumes:
       - ./backend:/app
+      - ./logs:/app/logs  # Mount logs directory
     environment:
       - FLASK_ENV=production
       - PYTHONUNBUFFERED=1
-      - OPENAI_API_KEY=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
+      - LLM_PROVIDER=ollama
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_MODEL=llama2
+      - OLLAMA_NUM_CTX=4096  # Increased from 1024 to 4096
+      - OLLAMA_NUM_THREAD=4
+      - OLLAMA_NUM_GPU=1
+      - LOGGING_LEVEL=DEBUG
+      - LLM_THREAD_POOL_SIZE=5
+      - OLLAMA_OPTIMIZATION_TIMEOUT=120  # Seconds to wait for optimization
+    depends_on:
+      - ollama
+    command: >
+      bash -c "sleep 5 && 
+      python scripts/optimize_ollama.py || true && 
+      python ulog_api_gateway.py"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s  # Increased start period to allow for optimization
 
   frontend:
     build: ./frontend
     ports:
       - "3000:3000"
-    
     environment:
       - CHOKIDAR_USEPOLLING=true
+      - REACT_APP_API_URL=http://localhost:5000
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        limits:
+          memory: 8G  # Limit memory usage
+          cpus: '4'   # Limit CPU usage
+    environment:
+      - OLLAMA_MODELS=/root/.ollama/models
+      # Add performance tuning environment variables
+      - OLLAMA_HOST=0.0.0.0
+      - OLLAMA_KEEP_ALIVE=5m
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  ollama_data:

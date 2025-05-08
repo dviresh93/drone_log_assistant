@@ -1,0 +1,18 @@
+{
+  "flight_id": "flight-1746649426524",
+  "messages": [
+    {
+      "id": "user-1746649467914",
+      "sender": "user",
+      "content": "hey",
+      "timestamp": "2025-05-07T20:24:27.914536"
+    },
+    {
+      "id": "assistant-1746649467914",
+      "sender": "assistant",
+      "content": "I'm sorry, I couldn't generate a response at this time. Please try again.",
+      "timestamp": "2025-05-07T20:24:27.914786"
+    }
+  ],
+  "last_updated": "2025-05-07T20:24:27.914819"
+}

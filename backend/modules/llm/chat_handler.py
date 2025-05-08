@@ -160,6 +160,8 @@ class ChatHandler:
             
             # Call the LLM for a response
             llm_agent = self._get_llm_agent()
+            
+            # Use the improved LLM call method
             response = llm_agent._improved_llm_call(prompt)
             
             if not response:

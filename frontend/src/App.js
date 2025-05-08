@@ -436,19 +436,29 @@ function App() {
     setIsAIAssistSelected(true);
     setHasShownAIAssist(true);
     
-    // Force a fetch of AI summary if we have batch results
-    if (results.some(item => item.key === "Batch processing Complete!")) {
-      console.log("Forcing AI summary fetch for batch results");
-      fetch('/get_ai_summary')
-        .then(response => response.json())
-        .then(data => {
-          console.log("Manual AI summary fetch:", data);
-          // You could update a context or state here if needed
-        })
-        .catch(error => {
-          console.error("Error fetching AI summary:", error);
-        });
-    }
+    // // Force a fetch of AI summary if we have batch results
+    // if (results.some(item => item.key === "Batch processing Complete!")) {
+    //   console.log("Forcing AI summary fetch for batch results");
+    //   fetch('/get_ai_summary')
+    //     .then(response => response.json())
+    //     .then(data => {
+    //       console.log("Manual AI summary fetch:", data);
+    //       // You could update a context or state here if needed
+    //     })
+    //     .catch(error => {
+    //       console.error("Error fetching AI summary:", error);
+    //     });
+    // }
+  };
+
+  const handleChatClick = () => {
+    console.log('Chat button clicked');
+    setIsAIAssistSelected(true);
+    setHasShownAIAssist(true);
+    
+    // Set the view mode to chat directly
+    // We need to pass this information to the AISummary component
+    localStorage.setItem('preferredAIViewMode', 'chat');
   };
 
   useEffect(() => {
@@ -658,6 +668,25 @@ function App() {
           </div>
         </div>
       </ResizableGridLayout>
+      <div className="main-buttons">
+        {isFileUploaded && (
+          <>
+            <button 
+              className={`main-button ${isAIAssistSelected ? 'active' : ''}`} 
+              onClick={handleAIAssistClick}
+            >
+              <span className="icon">🤖</span> AI Assist
+            </button>
+            
+            <button 
+              className="main-button" 
+              onClick={handleChatClick}
+            >
+              <span className="icon">💬</span> Chat with Log
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

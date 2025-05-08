@@ -2,6 +2,10 @@
 FROM python:3.9-slim
 
 WORKDIR /app
+
+# Install curl for health checks
+RUN apt-get update && apt-get install -y curl && apt-get clean
+
 # Copy only requirements first
 COPY requirements.txt .
 RUN pip3 install -r requirements.txt
@@ -13,9 +17,11 @@ EXPOSE 5000
 
 # Define environment variable
 ENV FLASK_APP=ulog_api_gateway.py
+ENV PYTHONUNBUFFERED=1
+ENV LLM_PROVIDER=ollama
+ENV OLLAMA_BASE_URL=http://ollama:11434
+ENV OLLAMA_MODEL=llama2
 
 # Run app.py when the container launches
 CMD ["python", "ulog_api_gateway.py"]
-
-ENV PYTHONUNBUFFERED=1
 

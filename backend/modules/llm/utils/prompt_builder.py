@@ -65,49 +65,24 @@ class PromptBuilder:
     
     def _get_single_file_detailed_template(self) -> str:
         return """
-You are an expert drone analyst specializing in uLog data interpretation. Analyze this drone flight log carefully:
+You are an expert drone analyst. Analyze this drone flight log:
 
 {log_content}
 
-IMPORTANT: Extract ALL data exactly as it appears in the log without filtering or summarizing.
+Extract ALL data exactly as shown in the log.
 
-When analyzing the log, follow these strict guidelines:
-1. Check if the log shows "Invalid FW" or "Req ulg topics not present" errors at the top
-2. Extract ALL timestamp sections including the complete lists of:
-   - Hover timestamps (all start-end pairs)
-   - Motion timestamps (all start-end pairs)
-   - Fastforward timestamps (all start-end pairs)
-3. For EVERY error or measurement section (Battery, Position, Velocity, Magnetometer, etc.):
-   - Include the COMPLETE section with ALL Max/Min/Mean values
-   - Include ALL timestamps (e.g., "at 666.77s")
-   - Include ALL count values
-   - Include EVERY axis (X, Y, Z) mentioned in the logs
-   - Do not summarize or interpret the values - extract them EXACTLY as shown
+Guidelines:
+1. Check for errors at the top
+2. Extract ALL timestamp sections
+3. Include ALL measurement data with exact values
 
-For flight summary section: 
-1.) Review the issues in the log
-2.) Review, the drone type, fw version 
-3.) Generate a 2 to 3 line summary of what was noted during this flight 
-4.) Do not hallucinate or make too many assumptions, just put what you see in words 
-
-For the issues section, include a separate issue entry for EACH measurement type with:
-1. The exact measurement type as the issue_type (e.g., "Magnetometer Norm", "Velocity setpoint tracking on X") 
-2. Description that includes ALL stats in this format: "Max: [value], Min: [value], Mean: [value], at times: [timestamps]"
-3. Include the complete values dictionary with all Max, Min, Mean values
-4. Include the complete list of all timestamps mentioned
-
-For the flight pattern section, include:
-1. Total duration, hover duration, motion duration, fastforward duration
-2. Hover count, motion count, fastforward count
-3. Complete arrays of all timestamp ranges for hover, motion, and fastforward exactly as shown in the log
-
-Provide valid JSON using this structure:
+JSON structure:
 {
   "log_filename": "filename.txt",
   "drone_type": "drone type",
   "firmware_version": "version",
   "flight_duration": 999.99,
-  "flight_summary": "2-3 line summary of the flight including observed issues",
+  "flight_summary": "brief summary of observed issues",
   "issues": [
     {
       "issue_type": "exact measurement name",
@@ -131,11 +106,7 @@ Provide valid JSON using this structure:
   }
 }
 
-IMPORTANT JSON FORMATTING RULES:
-1. Use double quotes for all keys and string values
-2. Do not include trailing commas after the last element in arrays or objects
-3. Ensure all brackets and braces are properly closed
-4. Do not include any text outside the JSON structure
+Use double quotes for keys/strings, no trailing commas.
 """
 
     def _get_single_file_concise_template(self) -> str:
@@ -258,3 +229,24 @@ def extract_json_from_mixed_content(content: str) -> Optional[Dict[str, Any]]:
         except Exception as e:
             print(f"Even hjson failed: {e}")
             # Fall back to your error handling
+
+    def build_single_file_prompt(self, log_content, report_type="detailed"):
+        """
+        Build a prompt for analyzing a single log file.
+        
+        Args:
+            log_content: Content of the log file
+            report_type: Type of report to generate ("detailed", "concise", or "summary")
+            
+        Returns:
+            Formatted prompt string
+        """
+        if report_type == "detailed":
+            template = self._get_single_file_detailed_template()
+        elif report_type == "concise":
+            template = self._get_single_file_concise_template()
+        else:  # summary
+            template = self._get_single_file_summary_template()
+            
+        # Format the template with the log content
+        return template.format(log_content=log_content)

@@ -1,0 +1,18 @@
+{
+  "flight_id": "flight-1746648847393",
+  "messages": [
+    {
+      "id": "user-1746648850412",
+      "sender": "user",
+      "content": "hey ",
+      "timestamp": "2025-05-07T20:14:10.412001"
+    },
+    {
+      "id": "assistant-1746648888122",
+      "sender": "assistant",
+      "content": "\nHello! I'm here to help you analyze your drone or aircraft flight log. Can you please provide me with more details about the flight data you'd like me to analyze? For example, what type of drone or aircraft was used, how long was the flight, and what kind of mission did it undertake? Once I have more information, I can provide a more accurate and concise response based on the data.",
+      "timestamp": "2025-05-07T20:14:48.122443"
+    }
+  ],
+  "last_updated": "2025-05-07T20:14:48.122549"
+}

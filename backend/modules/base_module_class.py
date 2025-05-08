@@ -8,7 +8,7 @@ class BaseLogParserModule:
         self.ulog_filename = None
         self.is_blue = None
         self.pos_data_available = None
-        self.processing_mode = None
+        self.processing_mode = None # single or batch 
         self.ulog_dict = None
         self.hover_ts = []
         self.fastforward_ts = []
