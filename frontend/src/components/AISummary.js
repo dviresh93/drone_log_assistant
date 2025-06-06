@@ -401,6 +401,57 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
     }
   }, []);
   
+  // Add this useEffect to handle the custom event
+  useEffect(() => {
+    const handleOpenChat = () => {
+      setViewMode('chat');
+      // If summary isn't loaded yet, trigger a fetch
+      if (!summary && !loading) {
+        handleGenerateSummary();
+      }
+    };
+    
+    window.addEventListener('openChatInterface', handleOpenChat);
+    
+    return () => {
+      window.removeEventListener('openChatInterface', handleOpenChat);
+    };
+  }, [summary, loading]);
+  
+  // Add this function to handle direct chat access
+  const handleChatAccess = () => {
+    // Generate a flight ID if none exists
+    let newFlightId;
+    if (!flightId) {
+      newFlightId = `flight-${Date.now()}`;
+      console.log("Setting new flight ID for chat:", newFlightId);
+      setFlightId(newFlightId);
+    }
+    
+    // Set view mode to chat
+    setViewMode('chat');
+    
+    // Save preference
+    localStorage.setItem('preferredAIViewMode', 'chat');
+    
+    // Log for debugging
+    console.log("Chat access requested, viewMode set to:", 'chat', "flightId:", flightId || newFlightId);
+  };
+  
+  // Add this useEffect after the other useEffects
+  useEffect(() => {
+    const handleOpenChat = () => {
+      console.log("openChatInterface event received");
+      setViewMode('chat');
+    };
+    
+    window.addEventListener('openChatInterface', handleOpenChat);
+    
+    return () => {
+      window.removeEventListener('openChatInterface', handleOpenChat);
+    };
+  }, []);
+  
   // Main render function
   return (
     <div className="ai-analysis-content">
@@ -420,13 +471,22 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
             ) : (
               <div className="ai-summary-manual-trigger">
                 <p>AI analysis is available for this log file.</p>
-                <button 
-                  className="generate-button"
-                  onClick={handleGenerateSummary}
-                  disabled={!results || results.length === 0}
-                >
-                  Generate AI Summary
-                </button>
+                <div className="ai-action-buttons">
+                  <button 
+                    className="generate-button"
+                    onClick={handleGenerateSummary}
+                    disabled={!results || results.length === 0}
+                  >
+                    Generate AI Summary
+                  </button>
+                  <button 
+                    className="chat-button"
+                    onClick={handleChatAccess}
+                    disabled={!results || results.length === 0}
+                  >
+                    Chat with Log
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -450,36 +510,50 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
             </div>
             
             <div className="summary-controls">
-              <div className="report-type-selector">
-                <select 
-                  value={reportType} 
-                  onChange={handleReportTypeChange}
-                  className="report-type-dropdown"
-                >
-                  <option value="concise">Concise</option>
-                  <option value="detailed">Detailed</option>
-                  <option value="summary">Summary</option>
-                </select>
-              </div>
-              
-              <button 
-                className="regenerate-button" 
-                onClick={() => {
-                  console.log("Regenerate button clicked");
-                  setRegenerating(true);
+              {viewMode === 'summary' && (
+                <>
+                  <div className="report-type-selector">
+                    <select 
+                      value={reportType} 
+                      onChange={handleReportTypeChange}
+                      className="report-type-dropdown"
+                    >
+                      <option value="concise">Concise</option>
+                      <option value="detailed">Detailed</option>
+                      <option value="summary">Summary</option>
+                    </select>
+                  </div>
                   
-                  // Force a small delay to ensure state is updated
-                  setTimeout(() => {
-                    const isBatchProcessing = results.some(item => 
-                      item.key === "Batch processing Complete!"
-                    );
-                    console.log("Calling fetchAISummary with regenerating =", true);
-                    fetchAISummary(isBatchProcessing, reportType);
-                  }, 10);
-                }}
-              >
-                Regenerate
-              </button>
+                  <button 
+                    className="regenerate-button" 
+                    onClick={() => {
+                      console.log("Regenerate button clicked");
+                      setRegenerating(true);
+                      
+                      // Force a small delay to ensure state is updated
+                      setTimeout(() => {
+                        const isBatchProcessing = results.some(item => 
+                          item.key === "Batch processing Complete!"
+                        );
+                        console.log("Calling fetchAISummary with regenerating =", true);
+                        fetchAISummary(isBatchProcessing, reportType);
+                      }, 10);
+                    }}
+                  >
+                    Regenerate
+                  </button>
+                </>
+              )}
+              
+              {/* Always show Chat button */}
+              {viewMode === 'summary' && (
+                <button 
+                  className="chat-button"
+                  onClick={handleChatAccess}
+                >
+                  Chat with Log
+                </button>
+              )}
             </div>
           </div>
           
@@ -503,6 +577,7 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
               <ChatInterface 
                 flightId={flightId} 
                 summary={summary}
+                onClose={() => setViewMode('summary')}
               />
             </div>
           )}

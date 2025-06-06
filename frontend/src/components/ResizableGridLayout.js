@@ -79,8 +79,8 @@ const ResizableGridLayout = ({ children, isAIAssistSelected, isFileUploaded }) =
         </ResizablePanel>
       </div>
       
-      {/* Only render bottom panel if it exists and not in AI assist mode */}
-      {bottomSection && !isAIAssistSelected && (
+      {/* Always render bottom panel but control visibility with CSS */}
+      {bottomSection && (
         <ResizablePanel 
           direction="top" 
           initialSize={bottomSize}
@@ -90,7 +90,8 @@ const ResizableGridLayout = ({ children, isAIAssistSelected, isFileUploaded }) =
           mode={bottomMode}
           onModeChange={handleBottomModeChange}
           allowFullscreen
-          showControls={true}
+          showControls={!isAIAssistSelected} // Hide controls when AI Assist is active
+          className={isAIAssistSelected ? 'ai-assist-active' : ''}
         >
           {bottomSection}
         </ResizablePanel>

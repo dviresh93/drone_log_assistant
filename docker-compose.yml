@@ -1,4 +1,4 @@
-version: '3.3'
+version: '3.8'  # Updated to support GPU configuration
 
 services:
   backend:
@@ -50,16 +50,25 @@ services:
       - "11434:11434"
     volumes:
       - ollama_data:/root/.ollama
+    # GPU configuration for Ollama
     deploy:
       resources:
         limits:
           memory: 8G  # Limit memory usage
           cpus: '4'   # Limit CPU usage
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all  # Use all available GPUs, or specify count: 1
+              capabilities: [gpu]
     environment:
       - OLLAMA_MODELS=/root/.ollama/models
       # Add performance tuning environment variables
       - OLLAMA_HOST=0.0.0.0
       - OLLAMA_KEEP_ALIVE=5m
+      # GPU-specific environment variables
+      - NVIDIA_VISIBLE_DEVICES=all  # Make all GPUs visible
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:11434/api/version"]
       interval: 10s

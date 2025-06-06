@@ -10,6 +10,7 @@ import AnalyzeTab from './components/AnalyzeTab';
 import { getContentKeysForTab } from './config/appConfig';
 import { useTabData } from './hooks/useTabData';
 import Sidebar from './components/Sidebar';
+import ChatInterface from './components/ChatInterface';
 
 // Generic download function
 const handleDownloadFile = async (endpoint, defaultFilename) => {
@@ -59,6 +60,9 @@ function App() {
   const [lastHealthCheckKey, setLastHealthCheckKey] = useState('Validate FW version');
   const [lastAnalyzeKey, setLastAnalyzeKey] = useState('accel_spikes');
   const [hasShownAIAssist, setHasShownAIAssist] = useState(false);
+  const [viewMode, setViewMode] = useState('summary');
+  const [flightId, setFlightId] = useState('');
+  const [summary, setSummary] = useState('');
   
   // Fix: getFilteredButtonsForTab is already the array, not a function
   const { getFilteredButtonsForTab: filteredButtons } = useTabData(
@@ -457,8 +461,14 @@ function App() {
     setHasShownAIAssist(true);
     
     // Set the view mode to chat directly
-    // We need to pass this information to the AISummary component
     localStorage.setItem('preferredAIViewMode', 'chat');
+    
+    // Force the AISummary component to update
+    const event = new CustomEvent('openChatInterface');
+    window.dispatchEvent(event);
+    
+    // Add this to ensure the chat interface opens
+    setViewMode('chat');
   };
 
   useEffect(() => {
@@ -617,12 +627,24 @@ function App() {
               <div className="center-content">
                 {isAIAssistSelected ? (
                   <div className="ai-analysis-panel">
-                    <AISummary 
-                      results={results}
-                      timestamps={timestamps}
-                      isAIAssistSelected={isAIAssistSelected}
-                      setIsAIAssistSelected={setIsAIAssistSelected}
-                    />
+                    {viewMode === 'summary' ? (
+                      <div className="summary-view">
+                        <AISummary 
+                          results={results}
+                          timestamps={timestamps}
+                          isAIAssistSelected={isAIAssistSelected}
+                          setIsAIAssistSelected={setIsAIAssistSelected}
+                        />
+                      </div>
+                    ) : (
+                      <div className="chat-view">
+                        <ChatInterface 
+                          flightId={flightId} 
+                          summary={summary}
+                          onClose={() => setViewMode('summary')}
+                        />
+                      </div>
+                    )}
                   </div>
                 ) : activeMainTab === 'healthCheck' ? (
                   <HealthCheckTab 
@@ -668,25 +690,16 @@ function App() {
           </div>
         </div>
       </ResizableGridLayout>
-      <div className="main-buttons">
-        {isFileUploaded && (
-          <>
-            <button 
-              className={`main-button ${isAIAssistSelected ? 'active' : ''}`} 
-              onClick={handleAIAssistClick}
-            >
-              <span className="icon">🤖</span> AI Assist
-            </button>
-            
-            <button 
-              className="main-button" 
-              onClick={handleChatClick}
-            >
-              <span className="icon">💬</span> Chat with Log
-            </button>
-          </>
-        )}
-      </div>
+      {isFileUploaded && (
+        <div className="persistent-chat-button">
+          <button 
+            className="floating-chat-button" 
+            onClick={handleChatClick}
+          >
+            <span className="icon">💬</span> Chat with Log
+          </button>
+        </div>
+      )}
     </div>
   );
 }

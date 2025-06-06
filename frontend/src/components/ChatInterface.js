@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import './ChatInterface.css';
 
 // Clean implementation without hardcoded responses, properly handling API errors
-const ChatInterface = ({ flightId, summary }) => {
+const ChatInterface = ({ flightId, summary, onClose }) => {
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -264,15 +264,26 @@ const ChatInterface = ({ flightId, summary }) => {
   
   return (
     <div className="chat-interface">
+      <div className="chat-header">
+        <h3>Flight Log Chat</h3>
+        {onClose && (
+          <button className="close-chat-button" onClick={onClose}>
+            ×
+          </button>
+        )}
+      </div>
       <div className="chat-messages">
         {messages.length === 0 && (
           <div className="welcome-message">
-            <p>Welcome to the analysis chat! You can ask questions about your flight data.</p>
+            <h3>Welcome to the Flight Log Chat!</h3>
+            <p>I can help you analyze and understand your flight data. Ask me anything about your flight log.</p>
             <p>Try questions like:</p>
             <ul>
               <li>What issues were detected in my flight?</li>
               <li>What might be causing my GPS signal interference?</li>
               <li>How can I improve my drone's performance?</li>
+              <li>Explain the battery usage during this flight</li>
+              <li>What was the maximum altitude reached?</li>
             </ul>
           </div>
         )}

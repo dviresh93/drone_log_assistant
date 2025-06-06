@@ -268,4 +268,60 @@
   100% {
     opacity: 0.5;
   }
+}
+
+.chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 15px;
+  background-color: #222;
+  border-bottom: 1px solid #333;
+}
+
+.chat-header h3 {
+  margin: 0;
+  color: #4ade80;
+  font-size: 16px;
+}
+
+.close-chat-button {
+  background: none;
+  border: none;
+  color: #aaa;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0 5px;
+  line-height: 1;
+}
+
+.close-chat-button:hover {
+  color: #fff;
+}
+
+.welcome-message h3 {
+  color: #4ade80;
+  margin-top: 0;
+  margin-bottom: 15px;
+}
+
+.welcome-message ul {
+  text-align: left;
+  margin-top: 15px;
+  padding-left: 20px;
+}
+
+.welcome-message li {
+  margin-bottom: 8px;
+  color: #bbb;
+  list-style-type: none;
+  position: relative;
+  padding-left: 5px;
+}
+
+.welcome-message li:before {
+  content: "→";
+  position: absolute;
+  left: -15px;
+  color: #4ade80;
 } 
