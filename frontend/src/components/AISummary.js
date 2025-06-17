@@ -149,7 +149,7 @@ const AISummary = ({
                 console.log('⏹️ FORCING SPINNER OFF - first chunk received, current loading:', loading);
                 setLoading(false);
                 
-                // Update UI with streaming text (could show partial content)
+                // Update UI with streaming text
                 const newSummary = {
                   streaming: true,
                   partial_content: streamingText,
@@ -158,7 +158,7 @@ const AISummary = ({
                   firmware_version: "Processing...",
                   flight_duration: 0,
                   flight_summary: streamingText,
-                  _timestamp: Date.now() // Force React to see this as a new object
+                  _timestamp: Date.now()
                 };
                 console.log('🔄 Setting new summary:', newSummary);
                 setSummary(prevSummary => {
@@ -172,11 +172,13 @@ const AISummary = ({
               
               if (data.final) {
                 console.log('🏁 Final result received:', data.final);
-                // Final processed result
-                setSummary(data.final);
-                updateCache(data.final, type);
-                setLoading(false);
-                log.info('✅ Streaming summary completed');
+                // Add a brief transition effect before showing final result
+                setTimeout(() => {
+                  setSummary(data.final);
+                  updateCache(data.final, type);
+                  setLoading(false);
+                  log.info('✅ Streaming summary completed');
+                }, 300); // 300ms delay for smooth transition
                 return;
               }
             } catch (parseError) {
@@ -410,10 +412,11 @@ const AISummary = ({
   const SingleLogDisplay = ({ summary }) => {
     if (!summary) return null;
     
-    return (
-      <div className="single-log-analysis">
+    // For the final, non-streaming report
+    const FinalReport = () => (
+      <>
         <div className="info-card">
-          <h3>Flight Information</h3>
+          <h3>Flight Overview</h3>
           <div className="info-grid">
             <div className="info-item">
               <span className="info-label">Drone Type</span>
@@ -435,76 +438,95 @@ const AISummary = ({
               <span className="info-value">{safeString(summary.log_filename)}</span>
             </div>
           </div>
-        </div>
-  
-        <div className="flight-summary-card">
-          <h3>Flight Summary</h3>
-          {summary.streaming ? (
-            <div className="streaming-content" key={summary._timestamp || Date.now()}>
-              <p className="streaming-text">{summary.partial_content || "Generating analysis..."}</p>
-              <div className="streaming-indicator">
-                <div className="typing-dots">
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                </div>
+          {summary.flight_pattern && (
+            <div className="metrics-grid flight-pattern-metrics">
+              <div className="metric-item">
+                <span className="metric-label">Hover Time</span>
+                <span className="metric-value">
+                  {safeNumber(summary.flight_pattern.hover_duration) > 0 ? 
+                   `${safeNumber(summary.flight_pattern.hover_duration).toFixed(1)}s` : "N/A"}
+                </span>
               </div>
-              <div style={{color: 'red', fontSize: '12px', marginTop: '10px'}}>
-                DEBUG: Streaming={summary.streaming ? 'true' : 'false'}, Length={summary.partial_content?.length || 0}
+              <div className="metric-item">
+                <span className="metric-label">Motion Time</span>
+                <span className="metric-value">
+                  {safeNumber(summary.flight_pattern.motion_duration) > 0 ? 
+                   `${safeNumber(summary.flight_pattern.motion_duration).toFixed(1)}s` : "N/A"}
+                </span>
+              </div>
+              <div className="metric-item">
+                <span className="metric-label">Hover Count</span>
+                <span className="metric-value">{safeNumber(summary.flight_pattern.hover_count)}</span>
+              </div>
+              <div className="metric-item">
+                <span className="metric-label">Motion Count</span>
+                <span className="metric-value">{safeNumber(summary.flight_pattern.motion_count)}</span>
               </div>
             </div>
-          ) : (
-            <p className="flight-summary-text">{safeString(summary.flight_summary, "No summary available")}</p>
           )}
         </div>
-        
-        <div className="analysis-grid">
-          <div className="analysis-card issues-card">
-            <h3>Issues Detected</h3>
-            <ul className="issues-list">
-              {summary.issues && Array.isArray(summary.issues) && summary.issues.map((issue, i) => (
+  
+        <div className="analysis-card">
+          <h3>AI Analysis</h3>
+          <p className="flight-summary-text">{safeString(summary.flight_summary, "No summary available")}</p>
+          
+          <h4 className="issues-list-header">Issues Detected</h4>
+          <ul className="issues-list">
+            {summary.issues && Array.isArray(summary.issues) && summary.issues.length > 0 ? (
+              summary.issues.map((issue, i) => (
                 <li key={i} className="issue-item">
                   <div className="issue-type">{safeString(issue?.issue_type)}</div>
                   <div className="issue-content">{safeString(issue?.description)}</div>
                   <div className="issue-severity">Severity: {safeString(issue?.severity)}</div>
                 </li>
-              ))}
-              {(!summary.issues || !Array.isArray(summary.issues) || summary.issues.length === 0) && (
-                <li className="no-issues">No issues detected</li>
-              )}
-            </ul>
-          </div>
-          
-          {summary.flight_pattern && (
-            <div className="analysis-card flight-pattern-card">
-              <h3>Flight Pattern</h3>
-              <div className="metrics-grid">
-                <div className="metric-item">
-                  <span className="metric-label">Hover Time</span>
-                  <span className="metric-value">
-                    {safeNumber(summary.flight_pattern.hover_duration) > 0 ? 
-                     `${safeNumber(summary.flight_pattern.hover_duration).toFixed(1)}s` : "N/A"}
-                  </span>
-                </div>
-                <div className="metric-item">
-                  <span className="metric-label">Motion Time</span>
-                  <span className="metric-value">
-                    {safeNumber(summary.flight_pattern.motion_duration) > 0 ? 
-                     `${safeNumber(summary.flight_pattern.motion_duration).toFixed(1)}s` : "N/A"}
-                  </span>
-                </div>
-                <div className="metric-item">
-                  <span className="metric-label">Hover Count</span>
-                  <span className="metric-value">{safeNumber(summary.flight_pattern.hover_count)}</span>
-                </div>
-                <div className="metric-item">
-                  <span className="metric-label">Motion Count</span>
-                  <span className="metric-value">{safeNumber(summary.flight_pattern.motion_count)}</span>
-                </div>
-              </div>
-            </div>
-          )}
+              ))
+            ) : (
+              <li className="no-issues">No issues detected</li>
+            )}
+          </ul>
         </div>
+      </>
+    );
+
+    // For the streaming state
+    const StreamingView = () => (
+      <>
+        <div className="info-card">
+          <h3>Flight Information</h3>
+          <div className="info-grid">
+            <div className="info-item">
+              <span className="info-label">Drone Type</span>
+              <span className="info-value">{safeString(summary.drone_type)}</span>
+            </div>
+            <div className="info-item">
+              <span className="info-label">Firmware</span>
+              <span className="info-value">{safeString(summary.firmware_version)}</span>
+            </div>
+            <div className="info-item">
+              <span className="info-label">Flight Duration</span>
+              <span className="info-value">{safeString(summary.flight_duration, 'Processing...')}</span>
+            </div>
+            <div className="info-item">
+              <span className="info-label">Log File</span>
+              <span className="info-value">{safeString(summary.log_filename)}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flight-summary-card">
+          <h3>Flight Summary</h3>
+          <div className="streaming-summary">
+            <p className="streaming-text">{summary.partial_content || "Generating analysis..."}</p>
+            <div className="streaming-indicator">
+              <span className="typing-indicator">✨ AI is writing...</span>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+    
+    return (
+      <div className="single-log-analysis">
+        {summary.streaming ? <StreamingView /> : <FinalReport />}
       </div>
     );
   };
@@ -528,13 +550,22 @@ const AISummary = ({
     return (
       <div className="ai-analysis-content">
         <div className="ai-summary-loading">
-          <div className="spinner"></div>
-          <p className="loading-text">
-            Analyzing using {modelInfo?.display_name || 'AI Model'}<span className="blink">...</span>
-          </p>
-          <p className="loading-subtext">
-            {modelInfo?.provider && `Powered by ${modelInfo.provider}`}
-          </p>
+          <div className="modern-spinner">
+            <div className="spinner-ring"></div>
+            <div className="spinner-ring"></div>
+            <div className="spinner-ring"></div>
+          </div>
+          <div className="loading-content">
+            <p className="loading-text">
+              Analyzing with {modelInfo?.display_name || 'AI Model'}
+            </p>
+            <p className="loading-subtext">
+              {modelInfo?.provider && `Powered by ${modelInfo.provider}`}
+            </p>
+            <div className="loading-progress">
+              <div className="progress-bar"></div>
+            </div>
+          </div>
         </div>
       </div>
     );
