@@ -976,3 +976,376 @@
 .single-log-analysis .analysis-grid {
   display: block;
 }
+
+/* Enhanced Cards - Better color scheme */
+.single-log-analysis.enhanced .flight-overview-card,
+.single-log-analysis.enhanced .ai-analysis-card {
+  background: #2a2a2a;
+  border: 1px solid #3a3a3c;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
+}
+
+.single-log-analysis.enhanced .flight-overview-card:hover,
+.single-log-analysis.enhanced .ai-analysis-card:hover {
+  border-color: #4a4a4c;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* Card Headers */
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  background: #333333;
+  border-bottom: 1px solid #3a3a3c;
+}
+
+.card-header h3 {
+  margin: 0;
+  color: #e0e0e0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.card-header h4 {
+  margin: 0;
+  color: #c0c0c0;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+/* Remove yellow badge, use subtle green badge */
+.analysis-badge .badge-text {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+  padding: 0.3rem 0.6rem;
+  border-radius: 15px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+/* Enhanced Info Grid */
+.single-log-analysis.enhanced .info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.single-log-analysis.enhanced .info-item {
+  background: #1e1e1e;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  padding: 1rem;
+  transition: all 0.2s ease;
+}
+
+.single-log-analysis.enhanced .info-item:hover {
+  background: #242424;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.single-log-analysis.enhanced .info-value.file-name {
+  font-family: 'Monaco', 'Menlo', monospace;
+  font-size: 0.85rem;
+  color: #10b981;
+}
+
+/* Flight Metrics Section */
+.flight-metrics-section {
+  padding: 1.5rem;
+  border-top: 1px solid #3a3a3c;
+  background: #262626;
+}
+
+.flight-metrics-section h4 {
+  margin: 0 0 1rem 0;
+  color: #c0c0c0;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.flight-metrics-section .metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 1rem;
+}
+
+.flight-metrics-section .metric-item {
+  text-align: center;
+  padding: 0.75rem;
+  background: #1e1e1e;
+  border-radius: 6px;
+  border: 1px solid #2a2a2a;
+}
+
+.flight-metrics-section .metric-value {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #10b981;
+  margin-bottom: 0.25rem;
+}
+
+.flight-metrics-section .metric-label {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Analysis Content */
+.analysis-content {
+  padding: 1.5rem;
+}
+
+.summary-text {
+  line-height: 1.7;
+  color: #e5e5e5;
+  margin-bottom: 2rem;
+  font-size: 0.95rem;
+}
+
+/* Issues Section - Darker theme */
+.issues-section {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.issues-section h4 {
+  color: #d1d5db;
+  margin: 0 0 1rem 0;
+  font-size: 1rem;
+  font-weight: 600;
+  background: transparent;
+}
+
+.issues-grid {
+  display: grid;
+  gap: 0.75rem;
+  background: transparent;
+}
+
+.issue-card {
+  background: #1a1a1a;
+  border: 1px solid #333333;
+  border-radius: 8px;
+  padding: 1rem;
+  transition: all 0.2s ease;
+  color: #e5e5e5;
+}
+
+.issue-card:hover {
+  background: #1e1e1e;
+  border-color: #444444;
+}
+
+.issue-card.severity-minor {
+  background: #1a1a1a;
+  border: 1px solid #444444;
+  border-left: 3px solid #f59e0b;
+}
+
+.issue-card.severity-major {
+  background: #1a1a1a;
+  border: 1px solid #444444;
+  border-left: 3px solid #f97316;
+}
+
+.issue-card.severity-critical {
+  background: #1a1a1a;
+  border: 1px solid #444444;
+  border-left: 3px solid #ef4444;
+}
+
+.issue-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  background: transparent;
+}
+
+.issue-type {
+  font-weight: 600;
+  color: #e5e5e5;
+  font-size: 0.9rem;
+  background: transparent;
+}
+
+.severity-badge {
+  background: #333333;
+  color: #d1d5db;
+  padding: 0.2rem 0.5rem;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.issue-description {
+  color: #d1d5db;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  background: transparent;
+}
+
+/* No Issues Section - Subtle success */
+.no-issues-section {
+  text-align: center;
+  padding: 2rem;
+  background: #1e1e1e;
+  border: 1px solid #333333;
+  border-radius: 8px;
+  margin-top: 1rem;
+}
+
+.success-icon {
+  font-size: 2rem;
+  color: #10b981;
+  margin-bottom: 0.5rem;
+}
+
+.no-issues-section p {
+  color: #9ca3af;
+  margin: 0;
+  font-weight: 500;
+}
+
+/* Streaming Enhancements - No flickering */
+.streaming-indicator-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #10b981;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.typing-dots {
+  animation: typing-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes typing-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+.streaming-content {
+  padding: 1.5rem;
+}
+
+.streaming-text-container {
+  background: #1e1e1e;
+  border: 1px solid #333333;
+  border-radius: 8px;
+  padding: 1.25rem;
+  min-height: 100px;
+}
+
+.streaming-text {
+  color: #e5e5e5;
+  line-height: 1.7;
+  margin: 0;
+  font-size: 0.95rem;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+/* Enhanced Raw Data Section */
+.raw-data-section summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: #2a2a2a;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.raw-data-section summary:hover {
+  background: #333333;
+}
+
+.raw-data-title {
+  font-weight: 500;
+  color: #d1d5db;
+}
+
+.raw-data-indicator {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  background: #1e1e1e;
+  padding: 0.25rem 0.5rem;
+  border-radius: 10px;
+}
+
+.raw-data-container {
+  margin-top: 0.5rem;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #3a3a3c;
+}
+
+.raw-data-content {
+  background: #1a1a1a;
+  color: #e5e5e5;
+  padding: 1.25rem;
+  margin: 0;
+  font-family: 'Monaco', 'Menlo', monospace;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+/* Also fix any remaining white backgrounds in other sections */
+.single-log-analysis.enhanced .analysis-content {
+  background: transparent;
+  padding: 1.5rem;
+}
+
+.single-log-analysis.enhanced .summary-text {
+  background: transparent;
+  color: #e5e5e5;
+  line-height: 1.7;
+  margin-bottom: 2rem;
+  font-size: 0.95rem;
+}
+
+/* Make sure the issues detected header area is dark */
+.issues-section {
+  margin-top: 2rem;
+  padding: 0;
+  background: transparent;
+}
+
+/* Override any inherited white backgrounds */
+.issue-card * {
+  background: transparent;
+}
+
+/* Ensure the main container backgrounds are consistent */
+.ai-analysis-card .analysis-content {
+  background: transparent;
+}
+
+.ai-analysis-card {
+  background: #2a2a2a;
+}
+
+/* Fix the issues detected count styling */
+.issues-section h4 {
+  color: #d1d5db;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0 0 1rem 0;
+}

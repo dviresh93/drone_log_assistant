@@ -415,8 +415,17 @@ const AISummary = ({
     // For the final, non-streaming report
     const FinalReport = () => (
       <>
-        <div className="info-card">
-          <h3>Flight Overview</h3>
+        <div className="flight-overview-card">
+          <div className="card-header">
+            <h3>Flight Overview</h3>
+            <div className="flight-status-indicator">
+              {summary.issues && summary.issues.length > 0 ? (
+                <span className="status-badge warning">Issues Found</span>
+              ) : (
+                <span className="status-badge pass">Clean Flight</span>
+              )}
+            </div>
+          </div>
           <div className="info-grid">
             <div className="info-item">
               <span className="info-label">Drone Type</span>
@@ -435,89 +444,113 @@ const AISummary = ({
             </div>
             <div className="info-item">
               <span className="info-label">Log File</span>
-              <span className="info-value">{safeString(summary.log_filename)}</span>
+              <span className="info-value file-name">{safeString(summary.log_filename)}</span>
             </div>
           </div>
           {summary.flight_pattern && (
-            <div className="metrics-grid flight-pattern-metrics">
-              <div className="metric-item">
-                <span className="metric-label">Hover Time</span>
-                <span className="metric-value">
-                  {safeNumber(summary.flight_pattern.hover_duration) > 0 ? 
-                   `${safeNumber(summary.flight_pattern.hover_duration).toFixed(1)}s` : "N/A"}
-                </span>
-              </div>
-              <div className="metric-item">
-                <span className="metric-label">Motion Time</span>
-                <span className="metric-value">
-                  {safeNumber(summary.flight_pattern.motion_duration) > 0 ? 
-                   `${safeNumber(summary.flight_pattern.motion_duration).toFixed(1)}s` : "N/A"}
-                </span>
-              </div>
-              <div className="metric-item">
-                <span className="metric-label">Hover Count</span>
-                <span className="metric-value">{safeNumber(summary.flight_pattern.hover_count)}</span>
-              </div>
-              <div className="metric-item">
-                <span className="metric-label">Motion Count</span>
-                <span className="metric-value">{safeNumber(summary.flight_pattern.motion_count)}</span>
+            <div className="flight-metrics-section">
+              <h4>Flight Metrics</h4>
+              <div className="metrics-grid">
+                <div className="metric-item">
+                  <span className="metric-value">{safeNumber(summary.flight_pattern.hover_duration).toFixed(1)}s</span>
+                  <span className="metric-label">Hover Time</span>
+                </div>
+                <div className="metric-item">
+                  <span className="metric-value">{safeNumber(summary.flight_pattern.motion_duration).toFixed(1)}s</span>
+                  <span className="metric-label">Motion Time</span>
+                </div>
+                <div className="metric-item">
+                  <span className="metric-value">{safeNumber(summary.flight_pattern.hover_count)}</span>
+                  <span className="metric-label">Hover Events</span>
+                </div>
+                <div className="metric-item">
+                  <span className="metric-value">{safeNumber(summary.flight_pattern.motion_count)}</span>
+                  <span className="metric-label">Motion Events</span>
+                </div>
               </div>
             </div>
           )}
         </div>
   
-        <div className="analysis-card">
-          <h3>AI Analysis</h3>
-          <p className="flight-summary-text">{safeString(summary.flight_summary, "No summary available")}</p>
-          
-          <h4 className="issues-list-header">Issues Detected</h4>
-          <ul className="issues-list">
-            {summary.issues && Array.isArray(summary.issues) && summary.issues.length > 0 ? (
-              summary.issues.map((issue, i) => (
-                <li key={i} className="issue-item">
-                  <div className="issue-type">{safeString(issue?.issue_type)}</div>
-                  <div className="issue-content">{safeString(issue?.description)}</div>
-                  <div className="issue-severity">Severity: {safeString(issue?.severity)}</div>
-                </li>
-              ))
-            ) : (
-              <li className="no-issues">No issues detected</li>
+        <div className="ai-analysis-card">
+          <div className="card-header">
+            <h3>AI Analysis</h3>
+            <div className="analysis-badge">
+              <span className="badge-text">{reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report</span>
+            </div>
+          </div>
+          <div className="analysis-content">
+            <div className="summary-text">
+              {safeString(summary.flight_summary, "No summary available")}
+            </div>
+            
+            {summary.issues && summary.issues.length > 0 && (
+              <div className="issues-section">
+                <h4>Issues Detected ({summary.issues.length})</h4>
+                <div className="issues-grid">
+                  {summary.issues.map((issue, i) => (
+                    <div key={i} className={`issue-card severity-${safeString(issue?.severity, 'unknown').toLowerCase()}`}>
+                      <div className="issue-header">
+                        <span className="issue-type">{safeString(issue?.issue_type)}</span>
+                        <span className="severity-badge">{safeString(issue?.severity)}</span>
+                      </div>
+                      <div className="issue-description">{safeString(issue?.description)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
-          </ul>
+            
+            {(!summary.issues || summary.issues.length === 0) && (
+              <div className="no-issues-section">
+                <div className="success-icon">✓</div>
+                <p>No issues detected in this flight log</p>
+              </div>
+            )}
+          </div>
         </div>
       </>
     );
 
-    // For the streaming state
+    // Enhanced streaming view
     const StreamingView = () => (
       <>
-        <div className="info-card">
-          <h3>Flight Information</h3>
+        <div className="flight-overview-card streaming">
+          <div className="card-header">
+            <h3>Flight Overview</h3>
+            <div className="streaming-pulse">Analyzing...</div>
+          </div>
           <div className="info-grid">
             <div className="info-item">
               <span className="info-label">Drone Type</span>
-              <span className="info-value">{safeString(summary.drone_type)}</span>
+              <span className="info-value">{safeString(summary.drone_type, 'Detecting...')}</span>
             </div>
             <div className="info-item">
               <span className="info-label">Firmware</span>
-              <span className="info-value">{safeString(summary.firmware_version)}</span>
+              <span className="info-value">{safeString(summary.firmware_version, 'Reading...')}</span>
             </div>
             <div className="info-item">
               <span className="info-label">Flight Duration</span>
-              <span className="info-value">{safeString(summary.flight_duration, 'Processing...')}</span>
+              <span className="info-value">Processing...</span>
             </div>
             <div className="info-item">
               <span className="info-label">Log File</span>
-              <span className="info-value">{safeString(summary.log_filename)}</span>
+              <span className="info-value file-name">{safeString(summary.log_filename, 'Loading...')}</span>
             </div>
           </div>
         </div>
-        <div className="flight-summary-card">
-          <h3>Flight Summary</h3>
-          <div className="streaming-summary">
-            <p className="streaming-text">{summary.partial_content || "Generating analysis..."}</p>
-            <div className="streaming-indicator">
-              <span className="typing-indicator">✨ AI is writing...</span>
+        
+        <div className="ai-analysis-card streaming">
+          <div className="card-header">
+            <h3>AI Analysis</h3>
+            <div className="streaming-indicator-header">
+              <span className="typing-dots">●●●</span>
+              <span>AI is writing...</span>
+            </div>
+          </div>
+          <div className="streaming-content">
+            <div className="streaming-text-container">
+              <p className="streaming-text">{summary.partial_content || "Initializing analysis..."}</p>
             </div>
           </div>
         </div>
@@ -525,7 +558,7 @@ const AISummary = ({
     );
     
     return (
-      <div className="single-log-analysis">
+      <div className="single-log-analysis enhanced">
         {summary.streaming ? <StreamingView /> : <FinalReport />}
       </div>
     );
@@ -636,10 +669,26 @@ const AISummary = ({
               <SingleLogDisplay summary={summary} />
             )}
             <details className="raw-data-section">
-              <summary>View Raw Data</summary>
-              <pre className="raw-data-content">
-                {JSON.stringify(summary, null, 2)}
-              </pre>
+              <summary>
+                <span className="raw-data-title">View Raw Data</span>
+                <span className="raw-data-indicator">{summary?.streaming ? 'Streaming...' : 'Complete'}</span>
+              </summary>
+              <div className="raw-data-container">
+                <pre className="raw-data-content">
+                  {summary?.streaming 
+                    ? `// AI Analysis in Progress
+// Streaming content as it arrives:
+
+{
+  "status": "streaming",
+  "partial_content": "${summary.partial_content || ''}",
+  "content_length": ${(summary.partial_content || '').length},
+  "timestamp": "${new Date().toISOString()}"
+}`
+                    : JSON.stringify(summary, null, 2)
+                  }
+                </pre>
+              </div>
             </details>
           </div>
         </div>
