@@ -64,7 +64,7 @@ PARAMETER top_p 0.9
 
 if __name__ == "__main__":
     base_url = os.environ.get("OLLAMA_BASE_URL", "http://ollama:11434")
-    model_name = os.environ.get("OLLAMA_MODEL", "llama2")
+    model_name = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
     
     # First make sure the model is pulled
     from pull_ollama_model import pull_model

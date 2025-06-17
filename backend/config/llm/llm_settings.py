@@ -8,7 +8,7 @@ DEFAULT_OPENAI_MODEL = "gpt-3.5-turbo"
 
 # Ollama Configuration
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://ollama:11434")
-DEFAULT_OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "codllama")
+DEFAULT_OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:1b")
 
 # Common Configuration
 DEFAULT_MAX_TOKENS = 4000

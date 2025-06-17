@@ -23,7 +23,7 @@ def timeout_handler(signum, frame):
 def optimize_ollama():
     """Apply optimizations to Ollama for better performance"""
     base_url = os.environ.get("OLLAMA_BASE_URL", "http://ollama:11434")
-    model_name = os.environ.get("OLLAMA_MODEL", "llama2")
+    model_name = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
     
     # Load configuration
     config_path = os.path.join(os.path.dirname(__file__), "..", "ollama.yaml")

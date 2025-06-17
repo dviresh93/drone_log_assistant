@@ -19,7 +19,7 @@ services:
       - PYTHONUNBUFFERED=1
       - LLM_PROVIDER=ollama
       - OLLAMA_BASE_URL=http://ollama:11434
-      - OLLAMA_MODEL=llama2
+      - OLLAMA_MODEL=llama3.2:3b
       - OLLAMA_NUM_CTX=4096
       - OLLAMA_NUM_THREAD=4
       - OLLAMA_NUM_GPU=1
@@ -113,7 +113,7 @@ docker-compose exec ollama ls -la /dev/nvidia*
 watch nvidia-smi
 
 # Test with a model (in another terminal)
-docker-compose exec ollama ollama run llama2:7b "Hello"
+docker-compose exec ollama ollama run llama3.2:3b "Hello"
 ```
 
 ## 🩹 The Nuclear Fix (When Things Break)
@@ -189,7 +189,7 @@ docker-compose exec ollama ls -la /dev/nvidia*
 watch nvidia-smi
 
 # In another terminal, run a model
-docker-compose exec ollama ollama run llama2:7b "Tell me about AI"
+docker-compose exec ollama ollama run llama3.2:3b "Tell me about AI"
 ```
 
 ### Expected Signs GPU is Working:

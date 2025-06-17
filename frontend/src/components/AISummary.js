@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './AISummary.css';
-import ChatInterface from './ChatInterface';
+import loggingService from '../services/loggingService';
 
 // Export a consistent cache object that both components can use
 export const summaryCache = {
@@ -9,212 +9,321 @@ export const summaryCache = {
   reportType: null
 };
 
-const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelected }) => {
-  const [summary, setSummary] = useState(null);
+const AISummary = ({ 
+  results, 
+  timestamps, 
+  isAIAssistSelected,
+  setIsAIAssistSelected
+}) => {
+  // Safe helper function to handle undefined values
+  const safeNumber = (value, defaultValue = 0) => {
+    return (value !== undefined && value !== null && !isNaN(value)) ? Number(value) : defaultValue;
+  };
+
+  const safeString = (value, defaultValue = "Unknown") => {
+    return (value !== undefined && value !== null && value !== "") ? String(value) : defaultValue;
+  };
+
+  const [summary, setSummary] = useState(summaryCache.data);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [reportType, setReportType] = useState('concise');
-  const [regenerating, setRegenerating] = useState(false);
-  const [viewMode, setViewMode] = useState(localStorage.getItem('preferredAIViewMode') || 'summary');
-  const [flightId, setFlightId] = useState(null);
-  
-  const summaryCacheRef = useRef({}).current; // Ensure cache is properly initialized
-  const [debugInfo, setDebugInfo] = useState({
-    apiCalls: [],
-    dataTransformations: [],
-    renderDecisions: []
-  });
-  
-  // Fix: Make logDebug stable with useCallback to prevent re-renders
-  const logDebug = useCallback((category, message, data) => {
-    console.log(`[DEBUG:${category}]`, message, data);
-    // Don't update state during render - use a ref for debugging instead
-    if (process.env.NODE_ENV === 'development') {
-      // Only update in useEffect, not during render
-      window.debugData = window.debugData || {};
-      window.debugData[category] = window.debugData[category] || [];
-      window.debugData[category].push({
-        timestamp: new Date().toISOString(),
-        message,
-        data
-      });
-    }
-  }, []);
-  
-  // Fix: Only log component updates, don't call logDebug directly
-  useEffect(() => {
-    console.log("AISummary component mounted/updated", {
-      results: results?.length,
-      isAIAssistSelected,
-      summary: summary ? "present" : "null", 
-      loading,
-      error
-    });
-    
-    // Debug the most important result if available
-    if (results && results.length > 0) {
-      console.log("Latest result:", results[results.length - 1]);
-    }
-    
-    return () => console.log("AISummary component will unmount");
-  }, [results, isAIAssistSelected, summary, loading, error]);
-  
-  // Add a state to track if the user has requested a summary
-  const [userRequestedSummary, setUserRequestedSummary] = useState(false);
-  
-  // Add a function to handle the manual generation button click
-  const handleGenerateSummary = () => {
-    setUserRequestedSummary(true);
-    setLoading(true);
-    
-    const isBatchProcessing = results && results.some(item => 
-      item.key === "Batch processing Complete!"
-    );
-    
-    fetchAISummary(isBatchProcessing, reportType);
+  const [reportType, setReportType] = useState(summaryCache.reportType || 'concise');
+  const [modelInfo, setModelInfo] = useState(null);
+  const abortControllerRef = useRef(null);
+
+  // Simple helper function to update cache
+  const updateCache = (newSummary, newReportType) => {
+    summaryCache.data = newSummary;
+    summaryCache.reportType = newReportType;
+    summaryCache.timestamp = Date.now();
   };
-  
-  // Enhanced fetchAISummary with multiple endpoint attempts and better error handling
-  const fetchAISummary = useCallback(async (isBatchProcessing, type) => {
-    console.log(`Starting fetchAISummary: isBatch=${isBatchProcessing}, type=${type}`);
+
+  const fetchModelInfo = async () => {
+    try {
+      const response = await fetch('/get_model_info');
+      const data = await response.json();
+      setModelInfo(data);
+    } catch (err) {
+      console.error('Error fetching model info:', err);
+      setModelInfo({ display_name: 'AI Model', provider: 'Unknown' });
+    }
+  };
+
+  // Use centralized logging service
+  const log = {
+    info: (message, data) => loggingService.info('AISummary', message, data),
+    warn: (message, data) => loggingService.warn('AISummary', message, data),
+    error: (message, data) => loggingService.error('AISummary', message, data),
+    debug: (message, data) => loggingService.debug('AISummary', message, data)
+  };
+
+
+  // Streaming AI summary fetch function
+  const fetchAISummaryStream = async (type = reportType, forceRefresh = false) => {
+    console.log('🚀 fetchAISummaryStream called with type:', type, 'forceRefresh:', forceRefresh);
+    log.info('🚀 Fetching streaming AI summary', { type, forceRefresh });
+
+    // Check cache first (unless force refresh)
+    if (!forceRefresh && summaryCache.data && summaryCache.reportType === type) {
+      console.log('📋 Using cached data, skipping streaming request');
+      log.info('✅ Using cached data');
+      setSummary(summaryCache.data);
+      setReportType(summaryCache.reportType);
+      return;
+    }
+
+    // Cancel any existing request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+    
+    setLoading(true);
+    setError(null);
+    setSummary(null); // Clear existing summary for streaming
+    
+    try {
+      log.info(`⏳ Starting streaming call for ${type} summary`);
+      // Use direct backend URL for streaming to bypass React proxy buffering
+      const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+      const streamUrl = `${backendUrl}/get_ai_summary_stream?report_type=${type}`;
+      console.log('🌐 Making streaming request to:', streamUrl);
+      
+      const response = await fetch(streamUrl, {
+        signal: abortController.signal
+      });
+      
+      console.log('📡 Response received:', response.status, response.headers.get('content-type'));
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+      
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let streamingText = '';
+      console.log('🔄 Starting to read stream...');
+      
+      while (true) {
+        const { done, value } = await reader.read();
+        
+        if (done) {
+          console.log('🏁 Stream ended');
+          break;
+        }
+        
+        const chunk = decoder.decode(value, { stream: true });
+        console.log('📥 Raw chunk received (length=' + chunk.length + '):', JSON.stringify(chunk));
+        buffer += chunk;
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        console.log('📝 Split into', lines.length, 'lines, buffer remaining (length=' + buffer.length + '):', JSON.stringify(buffer));
+        
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          console.log(`📋 Line ${i+1}/${lines.length} (length=${line.length}):`, JSON.stringify(line));
+          
+          if (line.startsWith('data: ')) {
+            console.log('✅ Found SSE data line!');
+            try {
+              const jsonStr = line.slice(6);
+              console.log('📝 Extracting JSON (length=' + jsonStr.length + '):', JSON.stringify(jsonStr));
+              const data = JSON.parse(jsonStr);
+              console.log('🎯 Successfully parsed data:', data);
+              
+              if (data.error) {
+                console.log('❌ Error in stream:', data.error);
+                setError(data.error === true ? data.message : data.error);
+                setLoading(false);
+                return;
+              }
+              
+              if (data.chunk) {
+                console.log('📦 CHUNK RECEIVED! Content:', JSON.stringify(data.chunk));
+                streamingText += data.chunk;
+                console.log('📈 Total streaming text length now:', streamingText.length);
+                
+                // Hide spinner as soon as first chunk arrives
+                console.log('⏹️ FORCING SPINNER OFF - first chunk received, current loading:', loading);
+                setLoading(false);
+                
+                // Update UI with streaming text (could show partial content)
+                const newSummary = {
+                  streaming: true,
+                  partial_content: streamingText,
+                  log_filename: "Generating...",
+                  drone_type: "Analyzing...",
+                  firmware_version: "Processing...",
+                  flight_duration: 0,
+                  flight_summary: streamingText,
+                  _timestamp: Date.now() // Force React to see this as a new object
+                };
+                console.log('🔄 Setting new summary:', newSummary);
+                setSummary(prevSummary => {
+                  console.log('🔄 setSummary callback - prev:', prevSummary, 'new:', newSummary);
+                  return newSummary;
+                });
+                console.log('✅ Summary state updated');
+              } else {
+                console.log('⚠️ No chunk property in data:', data);
+              }
+              
+              if (data.final) {
+                console.log('🏁 Final result received:', data.final);
+                // Final processed result
+                setSummary(data.final);
+                updateCache(data.final, type);
+                setLoading(false);
+                log.info('✅ Streaming summary completed');
+                return;
+              }
+            } catch (parseError) {
+              console.error('❌ JSON parse error:', parseError, 'Line:', line);
+              log.warn('Failed to parse streaming data', parseError);
+            }
+          } else if (line.trim()) {
+            console.log('📋 Non-data line:', line);
+          }
+        }
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        log.debug('Streaming request cancelled');
+        return;
+      }
+      log.error('❌ Streaming fetch error', err.message);
+      setError(`Error: ${err.message}`);
+      setLoading(false);
+    }
+  };
+
+  // Simple AI summary fetch function
+  const fetchAISummary = async (type = reportType, forceRefresh = false) => {
+    log.info('🚀 Fetching AI summary', { type, forceRefresh });
+
+    // Check cache first (unless force refresh)
+    if (!forceRefresh && summaryCache.data && summaryCache.reportType === type) {
+      log.info('✅ Using cached data');
+      setSummary(summaryCache.data);
+      setReportType(summaryCache.reportType);
+      return;
+    }
+
+    // Cancel any existing request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+    
     setLoading(true);
     setError(null);
     
-    // Add debugging for cache check
-    if (!regenerating && summaryCacheRef.data && summaryCacheRef.reportType === type) {
-      const cacheAge = new Date().getTime() - (summaryCacheRef.timestamp || 0);
-      console.log("Cache status", { 
-        hasCachedData: !!summaryCacheRef.data,
-        cacheAge: `${Math.round(cacheAge/1000)}s`,
-        reportTypeMatch: summaryCacheRef.reportType === type,
-        willUseCache: cacheAge < 3600000
+    try {
+      log.info(`⏳ Calling backend for ${type} summary`);
+      const response = await fetch(`/get_ai_summary?report_type=${type}`, {
+        signal: abortController.signal
       });
       
-      if (cacheAge < 3600000) {
-        console.log("Using cached data", summaryCacheRef.data);
-        setSummary(summaryCacheRef.data);
-        setLoading(false);
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      log.info('📦 Received response', { hasError: !!data.error, keys: Object.keys(data) });
+      
+      if (data.error) {
+        setError(data.message || 'Failed to generate summary');
+        setLoading(false); // Stop spinner on error
+      } else if (data.status === 'in_progress') {
+        // If still processing, keep spinner active and poll again
+        log.info('⏳ Summary still processing, will retry in 3 seconds');
+        setTimeout(() => {
+          fetchAISummary(type, forceRefresh);
+        }, 3000);
+        // Don't call setLoading(false) - keep spinner active
+        return;
+      } else {
+        // Backend returns summary data directly (no wrapper)
+        setSummary(data);
+        updateCache(data, type);
+        log.info('✅ Summary set successfully');
+        setLoading(false); // Only stop spinner on success
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        log.debug('Request cancelled');
         return;
       }
+      log.error('❌ Fetch error', err.message);
+      setError(`Error: ${err.message}`);
+      setLoading(false); // Stop spinner on error
+    }
+    // Remove finally block - we handle setLoading(false) explicitly
+  };
+
+  const handleReportTypeChange = (e) => {
+    const newType = e.target.value;
+    log.info('Report type changed', { from: reportType, to: newType });
+    setReportType(newType);
+    // Don't auto-trigger, let user click Generate button
+  };
+
+  const handleGenerateClick = () => {
+    log.info('Generate button clicked', { reportType });
+    
+    // Cancel any existing request before starting new one
+    if (abortControllerRef.current) {
+      log.info('Cancelling previous request due to generate button click');
+      abortControllerRef.current.abort();
     }
     
-    // Try different endpoints in sequence
-    const tryEndpoints = async () => {
-      // List of endpoints to try in order
-      const endpoints = [
-        `/api/aianalysis?report_type=${type}`,
-        `/get_ai_summary?report_type=${type}`,
-        `/api/analyzeLog?report_type=${type}`
-      ];
-      
-      console.log("Will try endpoints in sequence", endpoints);
-      
-      for (let i = 0; i < endpoints.length; i++) {
-        const endpoint = endpoints[i];
-        console.log(`Trying endpoint ${i+1}/${endpoints.length}`, endpoint);
-        
-        try {
-          const response = await fetch(endpoint);
-          console.log("Response status", { 
-            endpoint, 
-            status: response.status,
-            ok: response.ok
-          });
-          
-          if (!response.ok) {
-            console.log(`Endpoint ${endpoint} returned ${response.status}`);
-            continue; // Try the next endpoint
-          }
-          
-          const data = await response.json();
-          console.log("API Response", { endpoint, data });
-          
-          if (data && (data.summary || data.result)) {
-            const summaryData = data.summary || data.result;
-            console.log("Processing API response", { 
-              dataType: typeof summaryData,
-              isString: typeof summaryData === 'string',
-              hasIssues: summaryData?.issues?.length > 0,
-              hasRecommendations: summaryData?.recommendations?.length > 0
-            });
-            
-            // Process the data
-            let processedData;
-            
-            if (typeof summaryData === 'string') {
-              try {
-                processedData = JSON.parse(summaryData);
-                console.log("Parsed string data", processedData);
-              } catch (e) {
-                console.log("Error parsing string data", { error: e.message });
-                processedData = { text: summaryData };
-              }
-            } else {
-              processedData = summaryData;
-            }
-            
-            // Ensure proper structure and processing_mode
-            processedData.processing_mode = processedData.processing_mode || 
-              (isBatchProcessing ? "batch" : "single");
-            
-            // Store the processed data
-            console.log("Final processed data", processedData);
-            setSummary(processedData);
-            
-            // Update cache
-            summaryCacheRef.data = processedData;
-            summaryCacheRef.timestamp = new Date().getTime();
-            summaryCacheRef.reportType = type;
-            
-            setLoading(false);
-            setRegenerating(false);
-            
-            // If we have a log file, use it to set the flight ID
-            if (data.log_file && !flightId) {
-              const newFlightId = `flight-${Date.now()}`;
-              console.log("Setting flight ID from log file:", newFlightId);
-              setFlightId(newFlightId);
-            }
-            
-            return; // Successfully got data, exit the function
-          } else {
-            console.log("No usable data in response", { endpoint });
-          }
-        } catch (err) {
-          console.error(`Error with endpoint ${endpoint}:`, err);
-        }
+    // Clear current summary to show loading state immediately
+    setSummary(null);
+    setError(null);
+    // Force refresh when generate button is clicked - use streaming
+    fetchAISummaryStream(reportType, true);
+  };
+
+  // Fetch model info when component mounts
+  useEffect(() => {
+    log.info('Component mounted, fetching model info');
+    fetchModelInfo();
+  }, []);
+
+  // Fetch AI summary when results are available
+  useEffect(() => {
+    console.log('🔍 useEffect triggered - results:', results?.length, 'reportType:', reportType);
+    if (results && results.length > 0) {
+      console.log('✅ Results available, checking cache...');
+      // Check if we have cached data for current report type
+      if (summaryCache.data && summaryCache.reportType === reportType) {
+        console.log('📋 Cache hit - using cached summary');
+        log.info('📋 Using cached summary');
+        setSummary(summaryCache.data);
+        setReportType(summaryCache.reportType);
+      } else {
+        console.log('🔄 Cache miss - fetching new streaming summary');
+        log.info('🔄 No cache found, fetching new streaming summary');
+        fetchAISummaryStream(reportType, false);
       }
-      
-      // If we get here, all endpoints failed
-      console.error('All endpoints failed');
-      setError("Failed to fetch analysis. Please try again later.");
-      setLoading(false);
-      setRegenerating(false);
+    } else {
+      console.log('⚠️ No results available yet');
+    }
+  }, [results]);
+
+  // Cleanup: Cancel any pending requests on unmount
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
     };
-    
-    // Start the endpoint attempts
-    await tryEndpoints();
-  }, [regenerating]);
-  
-  const handleReportTypeChange = (e) => {
-    const newReportType = e.target.value;
-    setReportType(newReportType);
-    setRegenerating(true);
-    
-    // Check for batch processing indicator
-    const isBatchProcessing = results.some(item => 
-      item.key === "Batch processing Complete!"
-    );
-    
-    fetchAISummary(isBatchProcessing, newReportType);
-  };
-  
-  // Tab handling
-  const handleTabChange = (mode) => {
-    setViewMode(mode);
-    localStorage.setItem('preferredAIViewMode', mode);
-  };
-  
+  }, []);
+
   // For BatchLogAnalysis data
   const BatchSummaryDisplay = ({ summary }) => {
     if (!summary || !summary.log_summaries) return null;
@@ -226,19 +335,19 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
           <div className="batch-metrics">
             <div className="metric">
               <span className="metric-label">Total Logs</span>
-              <span className="metric-value">{summary.total_files}</span>
+              <span className="metric-value">{safeNumber(summary.total_files)}</span>
             </div>
             <div className="metric">
               <span className="metric-label">Pass Rate</span>
-              <span className="metric-value">{(summary.pass_rate * 100).toFixed(1)}%</span>
+              <span className="metric-value">{(safeNumber(summary.pass_rate) * 100).toFixed(1)}%</span>
             </div>
             <div className="metric">
               <span className="metric-label">Fail Rate</span>
-              <span className="metric-value">{(summary.fail_rate * 100).toFixed(1)}%</span>
+              <span className="metric-value">{(safeNumber(summary.fail_rate) * 100).toFixed(1)}%</span>
             </div>
             <div className="metric">
               <span className="metric-label">Invalid Rate</span>
-              <span className="metric-value">{(summary.invalid_rate * 100).toFixed(1)}%</span>
+              <span className="metric-value">{(safeNumber(summary.invalid_rate) * 100).toFixed(1)}%</span>
             </div>
           </div>
         </div>
@@ -247,9 +356,9 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
           <div className="analysis-card issues-card">
             <h3>Common Issues</h3>
             <ul className="common-issues">
-              {summary.common_issues && summary.common_issues.map((issue, i) => (
+              {summary.common_issues && Array.isArray(summary.common_issues) && summary.common_issues.map((issue, i) => (
                 <li key={i} className="issue-item">
-                  <div className="issue-content">{issue}</div>
+                  <div className="issue-content">{safeString(issue)}</div>
                 </li>
               ))}
             </ul>
@@ -258,9 +367,9 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
           <div className="analysis-card recommendations-card">
             <h3>Recommendations</h3>
             <ul className="recommendations-list">
-              {summary.recommendations && summary.recommendations.map((rec, i) => (
+              {summary.recommendations && Array.isArray(summary.recommendations) && summary.recommendations.map((rec, i) => (
                 <li key={i} className="recommendation-item">
-                  <div className="recommendation-content">{rec}</div>
+                  <div className="recommendation-content">{safeString(rec)}</div>
                 </li>
               ))}
             </ul>
@@ -270,21 +379,21 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
         <div className="log-details-section">
           <h3>Log Details</h3>
           <div className="log-details">
-            {summary.log_summaries.map((log, i) => (
+            {Array.isArray(summary.log_summaries) && summary.log_summaries.map((log, i) => (
               <div key={i} className="log-summary-card">
                 <div className="log-header">
-                  <span className="log-filename">{log.filename}</span>
-                  <span className={`status-badge ${log.status.toLowerCase()}`}>
-                    {log.status}
+                  <span className="log-filename">{safeString(log?.filename)}</span>
+                  <span className={`status-badge ${safeString(log?.status, 'unknown').toLowerCase()}`}>
+                    {safeString(log?.status)}
                   </span>
                 </div>
                 
-                {log.issues && log.issues.length > 0 && (
+                {log?.issues && Array.isArray(log.issues) && log.issues.length > 0 && (
                   <div className="log-issues">
                     <h4>Issues:</h4>
                     <ul>
                       {log.issues.map((issue, i) => (
-                        <li key={i}>{issue}</li>
+                        <li key={i}>{safeString(issue)}</li>
                       ))}
                     </ul>
                   </div>
@@ -308,40 +417,59 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
           <div className="info-grid">
             <div className="info-item">
               <span className="info-label">Drone Type</span>
-              <span className="info-value">{summary.drone_type || "Unknown"}</span>
+              <span className="info-value">{safeString(summary.drone_type)}</span>
             </div>
             <div className="info-item">
               <span className="info-label">Firmware</span>
-              <span className="info-value">{summary.firmware_version || "Unknown"}</span>
+              <span className="info-value">{safeString(summary.firmware_version)}</span>
             </div>
             <div className="info-item">
               <span className="info-label">Flight Duration</span>
-              <span className="info-value">{summary.flight_duration ? `${summary.flight_duration.toFixed(1)}s` : "Unknown"}</span>
+              <span className="info-value">
+                {safeNumber(summary.flight_duration) > 0 ? 
+                 `${safeNumber(summary.flight_duration).toFixed(1)}s` : "Unknown"}
+              </span>
             </div>
             <div className="info-item">
               <span className="info-label">Log File</span>
-              <span className="info-value">{summary.log_filename || "Unknown"}</span>
+              <span className="info-value">{safeString(summary.log_filename)}</span>
             </div>
           </div>
         </div>
   
         <div className="flight-summary-card">
           <h3>Flight Summary</h3>
-          <p className="flight-summary-text">{summary.flight_summary || "No summary available"}</p>
+          {summary.streaming ? (
+            <div className="streaming-content" key={summary._timestamp || Date.now()}>
+              <p className="streaming-text">{summary.partial_content || "Generating analysis..."}</p>
+              <div className="streaming-indicator">
+                <div className="typing-dots">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+              </div>
+              <div style={{color: 'red', fontSize: '12px', marginTop: '10px'}}>
+                DEBUG: Streaming={summary.streaming ? 'true' : 'false'}, Length={summary.partial_content?.length || 0}
+              </div>
+            </div>
+          ) : (
+            <p className="flight-summary-text">{safeString(summary.flight_summary, "No summary available")}</p>
+          )}
         </div>
         
         <div className="analysis-grid">
           <div className="analysis-card issues-card">
             <h3>Issues Detected</h3>
             <ul className="issues-list">
-              {summary.issues && summary.issues.map((issue, i) => (
+              {summary.issues && Array.isArray(summary.issues) && summary.issues.map((issue, i) => (
                 <li key={i} className="issue-item">
-                  <div className="issue-type">{issue.issue_type}</div>
-                  <div className="issue-content">{issue.description}</div>
-                  <div className="issue-severity">Severity: {issue.severity}</div>
+                  <div className="issue-type">{safeString(issue?.issue_type)}</div>
+                  <div className="issue-content">{safeString(issue?.description)}</div>
+                  <div className="issue-severity">Severity: {safeString(issue?.severity)}</div>
                 </li>
               ))}
-              {(!summary.issues || summary.issues.length === 0) && (
+              {(!summary.issues || !Array.isArray(summary.issues) || summary.issues.length === 0) && (
                 <li className="no-issues">No issues detected</li>
               )}
             </ul>
@@ -354,24 +482,24 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
                 <div className="metric-item">
                   <span className="metric-label">Hover Time</span>
                   <span className="metric-value">
-                    {summary.flight_pattern.hover_duration ? 
-                     `${summary.flight_pattern.hover_duration.toFixed(1)}s` : "N/A"}
+                    {safeNumber(summary.flight_pattern.hover_duration) > 0 ? 
+                     `${safeNumber(summary.flight_pattern.hover_duration).toFixed(1)}s` : "N/A"}
                   </span>
                 </div>
                 <div className="metric-item">
                   <span className="metric-label">Motion Time</span>
                   <span className="metric-value">
-                    {summary.flight_pattern.motion_duration ? 
-                     `${summary.flight_pattern.motion_duration.toFixed(1)}s` : "N/A"}
+                    {safeNumber(summary.flight_pattern.motion_duration) > 0 ? 
+                     `${safeNumber(summary.flight_pattern.motion_duration).toFixed(1)}s` : "N/A"}
                   </span>
                 </div>
                 <div className="metric-item">
                   <span className="metric-label">Hover Count</span>
-                  <span className="metric-value">{summary.flight_pattern.hover_count || 0}</span>
+                  <span className="metric-value">{safeNumber(summary.flight_pattern.hover_count)}</span>
                 </div>
                 <div className="metric-item">
                   <span className="metric-label">Motion Count</span>
-                  <span className="metric-value">{summary.flight_pattern.motion_count || 0}</span>
+                  <span className="metric-value">{safeNumber(summary.flight_pattern.motion_count)}</span>
                 </div>
               </div>
             </div>
@@ -386,214 +514,110 @@ const AISummary = ({ results, timestamps, isAIAssistSelected, setIsAIAssistSelec
     summary.total_files !== undefined && 
     summary.log_summaries !== undefined
   );
+
+  // Debug render state
+  console.log('🎬 RENDER - loading:', loading, 'summary:', summary?.streaming, 'partial_content length:', summary?.partial_content?.length);
   
-  console.log("Current view mode:", viewMode);
-  console.log("Current flight ID:", flightId);
-  console.log("Current summary:", summary);
+  // Force show streaming content if we have streaming data, regardless of loading state
+  const isStreaming = summary?.streaming && summary?.partial_content?.length > 0;
+  console.log('🎯 STREAMING CHECK - isStreaming:', isStreaming, 'loading:', loading);
   
-  // Add this useEffect to handle changes to the preferred view mode
-  useEffect(() => {
-    const storedViewMode = localStorage.getItem('preferredAIViewMode');
-    if (storedViewMode) {
-      setViewMode(storedViewMode);
-      // Clear the preference after using it
-      localStorage.removeItem('preferredAIViewMode');
-    }
-  }, []);
-  
-  // Add this useEffect to handle the custom event
-  useEffect(() => {
-    const handleOpenChat = () => {
-      setViewMode('chat');
-      // If summary isn't loaded yet, trigger a fetch
-      if (!summary && !loading) {
-        handleGenerateSummary();
-      }
-    };
-    
-    window.addEventListener('openChatInterface', handleOpenChat);
-    
-    return () => {
-      window.removeEventListener('openChatInterface', handleOpenChat);
-    };
-  }, [summary, loading]);
-  
-  // Add this function to handle direct chat access
-  const handleChatAccess = () => {
-    // Generate a flight ID if none exists
-    let newFlightId;
-    if (!flightId) {
-      newFlightId = `flight-${Date.now()}`;
-      console.log("Setting new flight ID for chat:", newFlightId);
-      setFlightId(newFlightId);
-    }
-    
-    // Set view mode to chat
-    setViewMode('chat');
-    
-    // Save preference
-    localStorage.setItem('preferredAIViewMode', 'chat');
-    
-    // Log for debugging
-    console.log("Chat access requested, viewMode set to:", 'chat', "flightId:", flightId || newFlightId);
-  };
-  
-  // Add this useEffect after the other useEffects
-  useEffect(() => {
-    const handleOpenChat = () => {
-      console.log("openChatInterface event received");
-      setViewMode('chat');
-    };
-    
-    window.addEventListener('openChatInterface', handleOpenChat);
-    
-    return () => {
-      window.removeEventListener('openChatInterface', handleOpenChat);
-    };
-  }, []);
-  
-  // Main render function
-  return (
-    <div className="ai-analysis-content">
-      {!summary ? (
-        isAIAssistSelected ? (
-          <div className="ai-summary-container">
-            {loading ? (
-              <div className="ai-summary-loading">
-                <div className="spinner"></div>
-                <p className="loading-text">Generating AI analysis<span className="blink">...</span></p>
-              </div>
-            ) : userRequestedSummary ? (
-              <div className="ai-summary-loading">
-                <div className="spinner"></div>
-                <p className="loading-text">Waiting for analysis to begin<span className="blink">...</span></p>
-              </div>
-            ) : (
-              <div className="ai-summary-manual-trigger">
-                <p>AI analysis is available for this log file.</p>
-                <div className="ai-action-buttons">
-                  <button 
-                    className="generate-button"
-                    onClick={handleGenerateSummary}
-                    disabled={!results || results.length === 0}
-                  >
-                    Generate AI Summary
-                  </button>
-                  <button 
-                    className="chat-button"
-                    onClick={handleChatAccess}
-                    disabled={!results || results.length === 0}
-                  >
-                    Chat with Log
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        ) : null
-      ) : (
-        <div className="ai-summary-content">
-          <div className="summary-header">
-            <div className="primary-tabs">
-              <button 
-                className={`primary-tab-button ${viewMode === 'summary' ? 'active' : ''}`}
-                onClick={() => handleTabChange('summary')}
-              >
-                Summary
-              </button>
-              <button 
-                className={`primary-tab-button ${viewMode === 'chat' ? 'active' : ''}`}
-                onClick={() => handleTabChange('chat')}
-              >
-                Chat
-              </button>
-            </div>
-            
-            <div className="summary-controls">
-              {viewMode === 'summary' && (
-                <>
-                  <div className="report-type-selector">
-                    <select 
-                      value={reportType} 
-                      onChange={handleReportTypeChange}
-                      className="report-type-dropdown"
-                    >
-                      <option value="concise">Concise</option>
-                      <option value="detailed">Detailed</option>
-                      <option value="summary">Summary</option>
-                    </select>
-                  </div>
-                  
-                  <button 
-                    className="regenerate-button" 
-                    onClick={() => {
-                      console.log("Regenerate button clicked");
-                      setRegenerating(true);
-                      
-                      // Force a small delay to ensure state is updated
-                      setTimeout(() => {
-                        const isBatchProcessing = results.some(item => 
-                          item.key === "Batch processing Complete!"
-                        );
-                        console.log("Calling fetchAISummary with regenerating =", true);
-                        fetchAISummary(isBatchProcessing, reportType);
-                      }, 10);
-                    }}
-                  >
-                    Regenerate
-                  </button>
-                </>
-              )}
-              
-              {/* Always show Chat button */}
-              {viewMode === 'summary' && (
-                <button 
-                  className="chat-button"
-                  onClick={handleChatAccess}
-                >
-                  Chat with Log
-                </button>
-              )}
-            </div>
-          </div>
-          
-          {viewMode === 'summary' ? (
-            <div className="summary-view">
-              {isBatchAnalysis ? (
-                <BatchSummaryDisplay summary={summary} />
-              ) : (
-                <SingleLogDisplay summary={summary} />
-              )}
-              
-              <details className="raw-data-section">
-                <summary>View Raw Data</summary>
-                <pre className="raw-data-content">
-                  {JSON.stringify(summary, null, 2)}
-                </pre>
-              </details>
-            </div>
-          ) : (
-            <div className="chat-view">
-              <ChatInterface 
-                flightId={flightId} 
-                summary={summary}
-                onClose={() => setViewMode('summary')}
-              />
-            </div>
+  // Render different states
+  if (loading && !isStreaming) {
+    console.log('🎬 RENDERING LOADING STATE');
+    return (
+      <div className="ai-analysis-content">
+        <div className="ai-summary-loading">
+          <div className="spinner"></div>
+          <p className="loading-text">
+            Analyzing using {modelInfo?.display_name || 'AI Model'}<span className="blink">...</span>
+          </p>
+          <p className="loading-subtext">
+            {modelInfo?.provider && `Powered by ${modelInfo.provider}`}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!results || results.length === 0) {
+    return (
+      <div className="ai-analysis-content">
+        <div className="ai-summary-waiting">
+          <h3>Upload a log file to generate AI analysis</h3>
+          <p>Select a .ulg file or folder to get started</p>
+          {modelInfo && (
+            <p className="model-info">Ready to analyze with {modelInfo.display_name}</p>
           )}
         </div>
-      )}
-      
-      {/* Only show in development */}
-      {process.env.NODE_ENV === 'development' && (
-        <div className="debug-tools" style={{ position: 'fixed', bottom: '10px', right: '10px', zIndex: 9999 }}>
-          <button onClick={() => console.log('Current state:', { summary, cache: summaryCacheRef, results })}>
-            Log Debug
+      </div>
+    );
+  }
+
+  if (error && !summary) {
+    return (
+      <div className="ai-analysis-content">
+        <div className="ai-summary-failed">
+          <div className="failure-message">
+            <h3>AI Summary</h3>
+            <p>{error}</p>
+          </div>
+          <button onClick={handleGenerateClick} className="generate-button">
+            Try Again
           </button>
         </div>
-      )}
-    </div>
-  );
+      </div>
+    );
+  }
+
+  if (summary) {
+    console.log('🎬 RENDERING SUMMARY STATE - streaming:', summary.streaming, 'isBatchAnalysis:', isBatchAnalysis);
+    return (
+      <div className="ai-analysis-content">
+        <div className="ai-summary-content">
+          <div className="summary-header">
+            <div className="summary-controls">
+              <div className="report-type-selector">
+                <select 
+                  value={reportType} 
+                  onChange={handleReportTypeChange}
+                  className="report-type-dropdown"
+                  disabled={loading}
+                >
+                  <option value="concise">Concise</option>
+                  <option value="detailed">Detailed</option>
+                  <option value="summary">Summary</option>
+                </select>
+              </div>
+              <button 
+                className="generate-button" 
+                onClick={handleGenerateClick}
+                disabled={loading}
+              >
+                {loading ? 'Generating...' : 'Generate'}
+              </button>
+            </div>
+          </div>
+          <div className="summary-view">
+            {isBatchAnalysis ? (
+              <BatchSummaryDisplay summary={summary} />
+            ) : (
+              <SingleLogDisplay summary={summary} />
+            )}
+            <details className="raw-data-section">
+              <summary>View Raw Data</summary>
+              <pre className="raw-data-content">
+                {JSON.stringify(summary, null, 2)}
+              </pre>
+            </details>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Default fallback - should not reach here
+  return null;
 };
 
 export default AISummary;

@@ -60,9 +60,12 @@ function App() {
   const [lastHealthCheckKey, setLastHealthCheckKey] = useState('Validate FW version');
   const [lastAnalyzeKey, setLastAnalyzeKey] = useState('accel_spikes');
   const [hasShownAIAssist, setHasShownAIAssist] = useState(false);
-  const [viewMode, setViewMode] = useState('summary');
+  // Removed viewMode state - no longer needed
   const [flightId, setFlightId] = useState('');
   const [summary, setSummary] = useState('');
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [processingState, setProcessingState] = useState('idle'); // idle, uploading, processing, completed
+  const [aiSummaryState, setAiSummaryState] = useState('idle'); // idle, generating, completed, failed
   
   // Fix: getFilteredButtonsForTab is already the array, not a function
   const { getFilteredButtonsForTab: filteredButtons } = useTabData(
@@ -76,6 +79,8 @@ function App() {
     
     const formData = new FormData();
     setLoading(true);
+    setProcessingState('uploading');
+    setAiSummaryState('idle');
     setIsAIAssistSelected(false);
     setHasShownAIAssist(false);
   
@@ -102,6 +107,8 @@ function App() {
         formData.append('customerLog', file);
       }
   
+      setProcessingState('processing');
+      
       const response = await fetch('/upload', {
         method: 'POST',
         body: formData,
@@ -124,18 +131,20 @@ function App() {
       } else {
         setResults(data);
       }
+      setProcessingState('completed');
+      setAiSummaryState('generating'); // Start AI summary generation
       setIsFileUploaded(true);
       setSelectedContentKey('Validate FW version');
       
       // Clear the summary cache when a new file is uploaded
       summaryCache.data = null;
       summaryCache.timestamp = null;
-      summaryCache.modelInfo = null;
-      summaryCache.logFile = null;
       summaryCache.reportType = null;
     } catch (error) {
       console.error('Error uploading file:', error);
       alert('Error processing files. Please try again.');
+      setProcessingState('idle');
+      setAiSummaryState('idle');
     } finally {
       setLoading(false);
     }
@@ -413,10 +422,10 @@ function App() {
   useEffect(() => {
     // Auto-show AI Assist only once after file upload
     if (isFileUploaded && results.length > 0 && !hasShownAIAssist) {
+      console.log('[App] Auto-showing AI Summary after file upload');
       setIsAIAssistSelected(true);
       setActiveMainTab('healthCheck');
       setHasShownAIAssist(true);
-      console.log("Auto-showing AI Assist after file upload");
     }
   }, [isFileUploaded, results, hasShownAIAssist]);
 
@@ -455,21 +464,7 @@ function App() {
     // }
   };
 
-  const handleChatClick = () => {
-    console.log('Chat button clicked');
-    setIsAIAssistSelected(true);
-    setHasShownAIAssist(true);
-    
-    // Set the view mode to chat directly
-    localStorage.setItem('preferredAIViewMode', 'chat');
-    
-    // Force the AISummary component to update
-    const event = new CustomEvent('openChatInterface');
-    window.dispatchEvent(event);
-    
-    // Add this to ensure the chat interface opens
-    setViewMode('chat');
-  };
+  // Removed unused handleChatClick function
 
   useEffect(() => {
     // Debug logging for Sidebar data
@@ -487,6 +482,14 @@ function App() {
     nullCount: filteredButtons?.filter(item => item.key === null || item.key === undefined).length || 0,
     activeMainTab
   });
+
+  useEffect(() => {
+    console.log('[App] isAIAssistSelected changed:', isAIAssistSelected);
+  }, [isAIAssistSelected]);
+  // Removed viewMode useEffect - no longer needed
+  useEffect(() => {
+    console.log('[App] flightId changed:', flightId);
+  }, [flightId]);
 
   return (
     <div className="App">
@@ -627,24 +630,12 @@ function App() {
               <div className="center-content">
                 {isAIAssistSelected ? (
                   <div className="ai-analysis-panel">
-                    {viewMode === 'summary' ? (
-                      <div className="summary-view">
-                        <AISummary 
-                          results={results}
-                          timestamps={timestamps}
-                          isAIAssistSelected={isAIAssistSelected}
-                          setIsAIAssistSelected={setIsAIAssistSelected}
-                        />
-                      </div>
-                    ) : (
-                      <div className="chat-view">
-                        <ChatInterface 
-                          flightId={flightId} 
-                          summary={summary}
-                          onClose={() => setViewMode('summary')}
-                        />
-                      </div>
-                    )}
+                    <AISummary
+                      results={results}
+                      timestamps={timestamps}
+                      isAIAssistSelected={isAIAssistSelected}
+                      setIsAIAssistSelected={setIsAIAssistSelected}
+                    />
                   </div>
                 ) : activeMainTab === 'healthCheck' ? (
                   <HealthCheckTab 
@@ -678,28 +669,83 @@ function App() {
             isFileUploaded={isFileUploaded}
           />
         </div>
-        
-        <div slot="bottom" className={`ai-summary-wrapper ${isAIAssistSelected ? 'active' : ''}`}>
-          <div className={`ai-summary-container ${isAIAssistSelected ? 'in-center' : ''}`}>
-            <AISummary
-              results={results}
-              timestamps={timestamps}
-              isAIAssistSelected={isAIAssistSelected}
-              setIsAIAssistSelected={setIsAIAssistSelected}
-            />
+      </ResizableGridLayout>
+
+      {/* Floating Chat Button and Window */}
+      <button
+        className="floating-chat-button"
+        onClick={() => {
+          console.log('[FloatingChat] Open button clicked');
+          setIsChatOpen(true);
+        }}
+        style={{
+          position: 'fixed',
+          bottom: 24,
+          right: 24,
+          zIndex: 1000,
+          background: '#222',
+          color: '#4ade80',
+          border: '1px solid #4ade80',
+          borderRadius: 24,
+          padding: '12px 18px',
+          fontWeight: 'bold',
+          fontSize: 18,
+          cursor: 'pointer',
+          boxShadow: '0 2px 12px rgba(0,0,0,0.2)'
+        }}
+      >
+        💬 Chat
+      </button>
+      {isChatOpen && (
+        <div
+          className="floating-chat-window"
+          style={{
+            position: 'fixed',
+            bottom: 80,
+            right: 24,
+            width: 400,
+            height: 520,
+            background: '#181818',
+            border: '1.5px solid #333',
+            borderRadius: 14,
+            zIndex: 1100,
+            boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
+            display: 'flex',
+            flexDirection: 'column',
+            padding: 0,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: 8 }}>
+            <button
+              onClick={() => {
+                console.log('[FloatingChat] Close button clicked');
+                setIsChatOpen(false);
+              }}
+              style={{ background: 'none', border: 'none', color: '#aaa', fontSize: 22, cursor: 'pointer' }}
+            >
+              ×
+            </button>
+          </div>
+          <div style={{ flex: 1, minHeight: 0, padding: '0 8px 8px 8px' }}>
+            {console.log('[FloatingChat] Rendering ChatInterface', { flightId, summary })}
+            <ChatInterface flightId={flightId} summary={summary} />
           </div>
         </div>
-      </ResizableGridLayout>
-      {isFileUploaded && (
-        <div className="persistent-chat-button">
-          <button 
-            className="floating-chat-button" 
-            onClick={handleChatClick}
-          >
-            <span className="icon">💬</span> Chat with Log
-          </button>
-        </div>
       )}
+
+      {/* Add this button somewhere in your JSX for testing */}
+      <button 
+        onClick={() => {
+          console.log('🧪 Test button clicked');
+          fetch('/get_ai_summary_status')
+            .then(r => r.json())
+            .then(data => console.log('🧪 Direct API test:', data))
+            .catch(err => console.error('🧪 Direct API error:', err));
+        }}
+        style={{ position: 'fixed', top: '10px', right: '10px', zIndex: 9999 }}
+      >
+        Test API
+      </button>
     </div>
   );
 }

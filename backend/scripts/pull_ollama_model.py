@@ -127,7 +127,7 @@ def pull_model(base_url, model_name, max_retries=10, retry_delay=5):
 
 if __name__ == "__main__":
     base_url = os.environ.get("OLLAMA_BASE_URL", "http://ollama:11434")
-    model_name = os.environ.get("OLLAMA_MODEL", "llama2")
+    model_name = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
     
     try:
         success = pull_model(base_url, model_name)

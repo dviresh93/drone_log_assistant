@@ -77,34 +77,34 @@ Guidelines:
 3. Include ALL measurement data with exact values
 
 JSON structure:
-{
+{{
   "log_filename": "filename.txt",
   "drone_type": "drone type",
   "firmware_version": "version",
   "flight_duration": 999.99,
   "flight_summary": "brief summary of observed issues",
   "issues": [
-    {
+    {{
       "issue_type": "exact measurement name",
       "description": "complete stats with all values",
       "severity": "Info",
-      "values": {"max": max_value, "min": min_value, "mean": mean_value, "count": count},
-      "timestamps": [timestamp1, timestamp2]
-    }
+      "values": {{"max": "max_value", "min": "min_value", "mean": "mean_value", "count": "count"}},
+      "timestamps": ["timestamp1", "timestamp2"]
+    }}
   ],
-  "flight_pattern": {
-    "total_duration": X, 
-    "hover_duration": Y, 
-    "hover_count": Z, 
-    "motion_duration": A, 
-    "motion_count": B,
-    "fastforward_duration": C,
-    "fastforward_count": D,
-    "hover_timestamps": [[start1, end1], [start2, end2]],
-    "motion_timestamps": [[start1, end1], [start2, end2]],
-    "fastforward_timestamps": [[start1, end1], [start2, end2]]
-  }
-}
+  "flight_pattern": {{
+    "total_duration": "X", 
+    "hover_duration": "Y", 
+    "hover_count": "Z", 
+    "motion_duration": "A", 
+    "motion_count": "B",
+    "fastforward_duration": "C",
+    "fastforward_count": "D",
+    "hover_timestamps": [["start1", "end1"], ["start2", "end2"]],
+    "motion_timestamps": [["start1", "end1"], ["start2", "end2"]],
+    "fastforward_timestamps": [["start1", "end1"], ["start2", "end2"]]
+  }}
+}}
 
 Use double quotes for keys/strings, no trailing commas.
 """
@@ -127,11 +127,26 @@ Focus on these key elements:
    - Battery current
    - Any other measurements present in the log
 
-Provide a concise analysis that includes EVERY issue found in the log without filtering:
+Provide your analysis in this JSON structure:
+{{
+  "log_filename": "filename.txt",
+  "drone_type": "drone type from log",
+  "firmware_version": "version from log",
+  "flight_duration": 999.99,
+  "flight_summary": "concise 2-3 line summary of key findings",
+  "issues": [
+    {{
+      "issue_type": "specific issue category",
+      "description": "brief description of the issue",
+      "severity": "Critical"
+    }}
+  ]
+}}
+
+IMPORTANT: Your response must be valid JSON only. Do not include any text outside the JSON structure.
 """
 
     def _get_single_file_summary_template(self) -> str:
-        # Other template implementations...
         return """
 You are an expert drone analyst. Provide a brief summary of this flight log:
 
@@ -143,7 +158,23 @@ Focus on:
 3. Key Issues: Maximum 3 bullet points of the most critical findings
 4. One recommendation if necessary
 
-Keep your response under 5 lines total.
+Provide your analysis in this JSON structure:
+{{
+  "log_filename": "filename.txt",
+  "drone_type": "drone type from log",
+  "firmware_version": "version from log", 
+  "flight_duration": 999.99,
+  "flight_summary": "brief summary under 5 lines",
+  "issues": [
+    {{
+      "issue_type": "issue category",
+      "description": "brief issue description",
+      "severity": "Critical"
+    }}
+  ]
+}}
+
+IMPORTANT: Your response must be valid JSON only. Do not include any text outside the JSON structure.
 """
 
     def _get_batch_files_detailed_template(self) -> str:
@@ -158,21 +189,21 @@ For each log in the batch:
 3. Classify each log as PASS, FAIL, or INVALID
 
 Analyze the batch data thoroughly, then provide your analysis in this JSON structure:
-{
-  "total_files": <integer>,
-  "pass_rate": <float between 0 and 1>,
-  "fail_rate": <float between 0 and 1>,
-  "invalid_rate": <float between 0 and 1>,
+{{
+  "total_files": 0,
+  "pass_rate": 0.0,
+  "fail_rate": 0.0,
+  "invalid_rate": 0.0,
   "log_summaries": [
-    {
-      "filename": <string>,
-      "status": <"PASS"|"FAIL"|"INVALID">,
-      "issues": [<string list of issues found>]
-    }
+    {{
+      "filename": "string",
+      "status": "PASS|FAIL|INVALID",
+      "issues": ["string list of issues found"]
+    }}
   ],
-  "common_issues": [<string list of patterns or recurring problems>],
-  "recommendations": [<string list of maintenance or procedure suggestions>]
-}
+  "common_issues": ["string list of patterns or recurring problems"],
+  "recommendations": ["string list of maintenance or procedure suggestions"]
+}}
 
 When creating this JSON:
 - Include all logs in log_summaries
@@ -188,7 +219,6 @@ IMPORTANT JSON FORMATTING RULES:
 """
 
     def _get_batch_files_concise_template(self) -> str:
-        # Other batch template implementations
         return """
 You are an expert drone analyst. Provide a concise summary of this batch of flight logs:
 
@@ -202,9 +232,9 @@ Provide only:
 Keep your entire response under 7 lines total.
 """
 
-def _get_batch_files_summary_template(self) -> str:
-    """Get template for batch files summary report."""
-    return """
+    def _get_batch_files_summary_template(self) -> str:
+        """Get template for batch files summary report."""
+        return """
 You are an expert drone analyst. Provide the shortest possible summary of this batch of flight logs:
 
 {log_content}
@@ -217,18 +247,6 @@ Keep your entire response under 3 lines.
 
 Your response MUST be formatted as a JSON object with this structure:
 """
-
-def extract_json_from_mixed_content(content: str) -> Optional[Dict[str, Any]]:
-    # First try standard JSON parsing
-    try:
-        return json.loads(content)
-    except json.JSONDecodeError:
-        # If standard parsing fails, try hjson
-        try:
-            return hjson.loads(content)
-        except Exception as e:
-            print(f"Even hjson failed: {e}")
-            # Fall back to your error handling
 
     def build_single_file_prompt(self, log_content, report_type="detailed"):
         """
@@ -250,3 +268,30 @@ def extract_json_from_mixed_content(content: str) -> Optional[Dict[str, Any]]:
             
         # Format the template with the log content
         return template.format(log_content=log_content)
+
+
+def extract_json_from_mixed_content(content: str) -> Optional[Dict[str, Any]]:
+    """Extract JSON from mixed content that may contain other text."""
+    if not content or not isinstance(content, str):
+        return None
+        
+    # First try standard JSON parsing
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError:
+        # If standard parsing fails, try hjson
+        try:
+            return hjson.loads(content)
+        except Exception as e:
+            print(f"JSON parsing failed with both json and hjson: {e}")
+            # Try to extract JSON from mixed content by finding JSON blocks
+            try:
+                # Look for JSON-like content between braces
+                import re
+                json_match = re.search(r'\{.*\}', content, re.DOTALL)
+                if json_match:
+                    json_str = json_match.group(0)
+                    return json.loads(json_str)
+            except Exception:
+                pass
+            return None

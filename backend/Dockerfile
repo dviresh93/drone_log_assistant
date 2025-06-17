@@ -20,8 +20,7 @@ ENV FLASK_APP=ulog_api_gateway.py
 ENV PYTHONUNBUFFERED=1
 ENV LLM_PROVIDER=ollama
 ENV OLLAMA_BASE_URL=http://ollama:11434
-ENV OLLAMA_MODEL=llama2
+ENV OLLAMA_MODEL=llama3.2:3b
 
 # Run app.py when the container launches
 CMD ["python", "ulog_api_gateway.py"]
-

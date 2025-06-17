@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import './ChatInterface.css';
 
 // Clean implementation without hardcoded responses, properly handling API errors
@@ -8,16 +8,30 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
   const [modelReady, setModelReady] = useState(true);  // Optimistically assume it's ready
-  const [pendingTasks, setPendingTasks] = useState({});
+  // Removed unused pendingTasks state
   const [pollingIntervals, setPollingIntervals] = useState({});
   const [regenerating, setRegenerating] = useState(false);
   
+  const fetchChatHistory = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/chat/${flightId}/history`);
+      if (response.ok) {
+        const data = await response.json();
+        if (data.messages && Array.isArray(data.messages)) {
+          setMessages(data.messages);
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching chat history:", error);
+    }
+  }, [flightId]);
+
   // Fetch existing chat history when component mounts
   useEffect(() => {
     if (flightId) {
       fetchChatHistory();
     }
-  }, [flightId]);
+  }, [flightId, fetchChatHistory]);
   
   // Scroll to bottom whenever messages change
   useEffect(() => {
@@ -45,20 +59,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
     
     checkModelStatus();
   }, []);
-  
-  const fetchChatHistory = async () => {
-    try {
-      const response = await fetch(`/api/chat/${flightId}/history`);
-      if (response.ok) {
-        const data = await response.json();
-        if (data.messages && Array.isArray(data.messages)) {
-          setMessages(data.messages);
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching chat history:", error);
-    }
-  };
   
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -89,11 +89,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       const data = await response.json();
       const taskId = data.task_id;
       
-      // Add the task to pending tasks
-      setPendingTasks(prev => ({
-        ...prev,
-        [taskId]: { type: 'message', startTime: new Date() }
-      }));
+      // Task tracking removed for simplicity
       
       // Start polling for the task status
       startPollingTaskStatus(taskId, 'message');
@@ -128,11 +124,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       const data = await response.json();
       const taskId = data.task_id;
       
-      // Add the task to pending tasks
-      setPendingTasks(prev => ({
-        ...prev,
-        [taskId]: { type: 'regenerate', startTime: new Date() }
-      }));
+      // Task tracking removed for simplicity
       
       // Start polling for the task status
       startPollingTaskStatus(taskId, 'regenerate');
@@ -176,12 +168,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
             return newIntervals;
           });
           
-          // Remove from pending tasks
-          setPendingTasks(prev => {
-            const newTasks = { ...prev };
-            delete newTasks[taskId];
-            return newTasks;
-          });
+          // Task tracking removed for simplicity
           
           // Update UI based on task type
           if (type === 'message') {
@@ -212,12 +199,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
           return newIntervals;
         });
         
-        // Remove from pending tasks
-        setPendingTasks(prev => {
-          const newTasks = { ...prev };
-          delete newTasks[taskId];
-          return newTasks;
-        });
+        // Task tracking removed for simplicity
         
         // Update UI based on task type
         if (type === 'message') {
@@ -247,10 +229,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
     setInputText('');
   };
   
-  const regenerateResponse = () => {
-    if (regenerating) return;
-    regenerateResponseAsync();
-  };
+  // Removed unused regenerateResponse function
   
   // Clean up intervals on component unmount
   useEffect(() => {

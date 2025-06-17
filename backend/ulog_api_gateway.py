@@ -31,6 +31,9 @@ class UlogApiGateway:
         self.app = Flask(__name__)
         CORS(self.app)
         self.logger = logging.getLogger(__name__)
+        
+        # Setup dedicated frontend logger
+        self.setup_frontend_logger()
         self.last_processed_data = None
         self.base_log_parser_module=None
         self.model_ready = True  # Assume model is ready by default
@@ -40,10 +43,37 @@ class UlogApiGateway:
         self.model_load_start_time = None
         self.model_load_timeout = 600  # 10 minutes timeout for model loading
         self.optimized_model_name = None
+        self.auto_summary_status = "idle"  # idle, generating, completed, failed
+        self.auto_summary_result = None
+        self.auto_summary_error = None
         
         # Set up data directory for chat history
         self.data_dir = os.environ.get("DATA_DIR", os.path.join(os.path.dirname(__file__), "data"))
         os.makedirs(self.data_dir, exist_ok=True)
+        
+    def setup_frontend_logger(self):
+        """Setup dedicated logger for frontend logs"""
+        # Create logs directory if it doesn't exist
+        logs_dir = os.path.join(os.path.dirname(__file__), "logs")
+        os.makedirs(logs_dir, exist_ok=True)
+        
+        # Create frontend logger
+        self.frontend_logger = logging.getLogger('frontend')
+        self.frontend_logger.setLevel(logging.DEBUG)
+        
+        # Create file handler for frontend logs
+        frontend_log_file = os.path.join(logs_dir, 'frontend.log')
+        frontend_handler = logging.FileHandler(frontend_log_file)
+        frontend_handler.setLevel(logging.DEBUG)
+        
+        # Create formatter
+        formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+        frontend_handler.setFormatter(formatter)
+        
+        # Add handler to logger
+        self.frontend_logger.addHandler(frontend_handler)
+        
+        self.logger.info(f"Frontend logging initialized: {frontend_log_file}")
         
         # Initialize model status flags
         self.model_ready = True  # Assume model is ready by default
@@ -88,19 +118,20 @@ class UlogApiGateway:
                 # Monitor the process with timeout
                 while process.poll() is None:
                     # Check if we've exceeded the timeout
-                    elapsed_time = datetime.now() - self.model_load_start_time
-                    if elapsed_time.total_seconds() > self.model_load_timeout:
-                        self.logger.error(f"Model pull timed out after {elapsed_time.total_seconds()} seconds")
-                        process.terminate()
-                        try:
-                            process.wait(timeout=30)
-                        except subprocess.TimeoutExpired:
-                            process.kill()
-                            self.logger.error("Had to force kill the model pull process")
-                        
-                        self.model_error = "Model loading timed out"
-                        self.model_loading = False
-                        return
+                    if self.model_load_start_time is not None:
+                        elapsed_time = datetime.now() - self.model_load_start_time
+                        if elapsed_time.total_seconds() > self.model_load_timeout:
+                            self.logger.error(f"Model pull timed out after {elapsed_time.total_seconds()} seconds")
+                            process.terminate()
+                            try:
+                                process.wait(timeout=30)
+                            except subprocess.TimeoutExpired:
+                                process.kill()
+                                self.logger.error("Had to force kill the model pull process")
+                            
+                            self.model_error = "Model loading timed out"
+                            self.model_loading = False
+                            return
                     
                     time.sleep(1)
                 
@@ -115,12 +146,12 @@ class UlogApiGateway:
                 self.logger.info("Model pull completed, now optimizing model")
                 
                 # Now optimize the model
-                model_name = os.environ.get("OLLAMA_MODEL", "llama2")
+                model = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
                 base_url = os.environ.get("OLLAMA_BASE_URL", "http://ollama:11434")
                 
                 # Create a Modelfile with optimized parameters
                 modelfile = f"""
-FROM {model_name}
+FROM {model}
 PARAMETER num_ctx 2048
 PARAMETER num_gpu 1
 PARAMETER num_thread 4
@@ -128,7 +159,7 @@ PARAMETER repeat_penalty 1.1
 PARAMETER top_k 40
 PARAMETER top_p 0.9
 """
-                optimized_name = f"{model_name}-optimized"
+                optimized_name = f"{model}-optimized"
                 
                 try:
                     import requests
@@ -154,7 +185,13 @@ PARAMETER top_p 0.9
                 # Mark model as ready
                 self.model_ready = True
                 self.model_loading = False
-                self.logger.info(f"Model loading completed successfully after {elapsed_time.total_seconds()} seconds")
+                
+                # Calculate final elapsed time for logging
+                final_elapsed_time = datetime.now() - self.model_load_start_time if self.model_load_start_time else None
+                if final_elapsed_time:
+                    self.logger.info(f"Model loading completed successfully after {final_elapsed_time.total_seconds()} seconds")
+                else:
+                    self.logger.info("Model loading completed successfully")
             
             except Exception as e:
                 self.logger.error(f"Error during model pull: {str(e)}", exc_info=True)
@@ -181,6 +218,7 @@ PARAMETER top_p 0.9
         self.app.route('/download_batch_log', methods=['GET'])(self.download_batch_log)
         self.app.route('/download_param_diff', methods=['GET'])(self.download_param_diff)
         self.app.route('/get_ai_summary', methods=['GET'])(self.get_ai_summary)
+        self.app.route('/get_ai_summary_stream', methods=['GET'])(self.get_ai_summary_stream)
         self.app.route('/landing_page_content', methods=['GET'])(self.get_landing_page_content)
         self.app.route('/api/chat/<flight_id>/history', methods=['GET'])(self.chat_history_endpoint)
         self.app.route('/api/chat/<flight_id>/message', methods=['POST'])(self.chat_message_endpoint)
@@ -191,6 +229,10 @@ PARAMETER top_p 0.9
         self.app.route('/health', methods=['GET'])(self.health_check)
         self.app.route('/model_status', methods=['GET'])(self.model_status)
         self.app.route('/admin/llm_logs', methods=['GET'])(self.view_llm_logs)
+        self.app.route('/get_ai_summary_status', methods=['GET'])(self.get_ai_summary_status)
+        self.app.route('/get_model_info', methods=['GET'])(self.get_model_info)
+        self.app.route('/api/frontend_log', methods=['POST'])(self.frontend_log_endpoint)
+        self.app.route('/api/frontend_logs', methods=['GET'])(self.view_frontend_logs)
 
     def _load_yaml_config(self, file_path):
         """Load YAML configuration file"""
@@ -332,13 +374,6 @@ PARAMETER top_p 0.9
             self.logger.error(f"Error downloading batch log: {str(e)}", exc_info=True)
             return jsonify({'error': f'An error occurred while downloading the batch log: {str(e)}'}), 500
     
-    @lru_cache(maxsize=8)
-    def _cached_ai_summary(self, report_type, time_bucket):
-        """Cache AI summary results for 5 seconds"""
-        # The actual implementation will call the real function
-        # time_bucket is used to invalidate the cache every 5 seconds
-        return self.get_ai_generated_summary(report_type)
-
     def get_ai_summary(self):
         """Get AI-generated summary of the log data"""
         if not self.model_ready:
@@ -352,16 +387,18 @@ PARAMETER top_p 0.9
                 "summary": "AI features unavailable"
             })
         
-        self.logger.info("=== Starting get_ai_summary ===")
         try:
-            report_type = request.args.get('report_type', 'concise')
+            report_type = request.args.get('report_type', 'detailed')
+            self.logger.info(f"************* Report type ***********: {report_type}")
+            # Create summarize agent and generate summary
+            from modules.llm.summarize_ai_agent import SummarizeUlogAgent
+            summarize_agent = SummarizeUlogAgent(self.base_log_parser_module)
             
-            # Use time-based caching (5-second buckets)
-            time_bucket = int(time.time() / 5)
-            result = self._cached_ai_summary(report_type, time_bucket)
+            result = summarize_agent.generate_summary(report_type=report_type)
             
-            self.logger.info(f"Received AI summary: {list(result.keys())}")
+            self.logger.info(f"AI summary generated: {list(result.keys()) if isinstance(result, dict) else type(result)}")
             return jsonify(result)
+            
         except Exception as e:
             self.logger.error(f"Error in get_ai_summary: {str(e)}", exc_info=True)
             return jsonify({
@@ -369,6 +406,62 @@ PARAMETER top_p 0.9
                 "message": f"Error generating AI summary: {str(e)}",
                 "summary": "Error occurred during analysis"
             })
+
+    def get_ai_summary_stream(self):
+        """Get AI-generated summary with streaming response"""
+        from flask import Response
+        import json
+        
+        if not self.model_ready:
+            status_message = "Model is still loading" if self.model_loading else "Model failed to load"
+            if self.model_error:
+                status_message = self.model_error
+                
+            def error_stream():
+                yield f"data: {json.dumps({'error': True, 'message': f'LLM model is not available: {status_message}'})}\n\n"
+            
+            return Response(error_stream(), mimetype='text/event-stream')
+        
+        # Extract request parameters before entering the generator
+        report_type = request.args.get('report_type', 'detailed')
+        self.logger.info(f"Starting streaming AI summary with report_type: {report_type}")
+        
+        def generate_stream():
+            try:
+                # Send an immediate test chunk to verify streaming works
+                test_chunk = {"chunk": "Starting analysis...", "test": True}
+                yield f"data: {json.dumps(test_chunk)}\n\n"
+                self.logger.info("📡 Sent test chunk")
+                
+                # Small delay to test if the frontend receives the test chunk
+                import time
+                time.sleep(1)
+                
+                # Create summarize agent and generate streaming summary
+                from modules.llm.summarize_ai_agent import SummarizeUlogAgent
+                summarize_agent = SummarizeUlogAgent(self.base_log_parser_module)
+                
+                for chunk_data in summarize_agent.generate_summary_stream(report_type=report_type):
+                    sse_data = f"data: {json.dumps(chunk_data)}\n\n"
+                    self.logger.info(f"📡 Sending SSE: {sse_data[:100]}...")
+                    yield sse_data
+                    
+            except Exception as e:
+                self.logger.error(f"Error in streaming AI summary: {str(e)}", exc_info=True)
+                yield f"data: {json.dumps({'error': f'Error generating AI summary: {str(e)}'})}\n\n"
+        
+        from flask import stream_template
+        
+        response = Response(generate_stream(), mimetype='text/event-stream')
+        response.headers['Cache-Control'] = 'no-cache'
+        response.headers['Connection'] = 'keep-alive'
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+        response.headers['X-Accel-Buffering'] = 'no'
+        response.headers['Content-Type'] = 'text/event-stream; charset=utf-8'
+        # Disable buffering
+        response.implicit_sequence_conversion = False
+        return response
 
     def _log_response_preview(self, response: Any) -> None:
         """
@@ -450,11 +543,67 @@ PARAMETER top_p 0.9
                 file.write(str(results))
             
             self.last_processed_data = results
+            
+            # Auto-summary disabled - only use manual streaming summary
+            # self._trigger_auto_summary()
+            
             return jsonify(results)
                 
         except Exception as e:
             self.logger.error(f'Error in upload route: {str(e)}', exc_info=True)
             return jsonify({'error': str(e)}), 500
+
+    def _trigger_auto_summary(self):
+        """Automatically trigger AI summary generation after log processing"""
+        try:
+            if not self.model_ready:
+                self.logger.info("Skipping auto-summary: Model not ready")
+                self.auto_summary_status = "failed"
+                self.auto_summary_error = "Model not ready"
+                return
+                
+            self.logger.info("Triggering automatic AI summary generation")
+            self.auto_summary_status = "generating"
+            self.auto_summary_result = None
+            self.auto_summary_error = None
+            
+            # Generate summary in background thread to avoid blocking the response
+            import threading
+            
+            def generate_summary_background():
+                try:
+                    from modules.llm.summarize_ai_agent import SummarizeUlogAgent
+                    summarize_agent = SummarizeUlogAgent(self.base_log_parser_module)
+                    result = summarize_agent.generate_summary(report_type="concise")
+                    
+                    if result.get("status") == "error":
+                        self.auto_summary_status = "failed"
+                        self.auto_summary_error = result.get("message", "Unknown error")
+                    else:
+                        self.auto_summary_status = "completed"
+                        self.auto_summary_result = result
+                        
+                    self.logger.info(f"Auto-summary generation completed with status: {self.auto_summary_status}")
+                except Exception as e:
+                    self.logger.error(f"Error in auto-summary generation: {str(e)}")
+                    self.auto_summary_status = "failed"
+                    self.auto_summary_error = str(e)
+            
+            summary_thread = threading.Thread(target=generate_summary_background, daemon=True)
+            summary_thread.start()
+            
+        except Exception as e:
+            self.logger.error(f"Error triggering auto-summary: {str(e)}")
+            self.auto_summary_status = "failed"
+            self.auto_summary_error = str(e)
+
+    def get_ai_summary_status(self):
+        """Get the status of auto-generated AI summary"""
+        return jsonify({
+            "status": self.auto_summary_status,
+            "result": self.auto_summary_result,
+            "error": self.auto_summary_error
+        })
 
     def chat_history_endpoint(self, flight_id):
         """Get chat history for a specific flight"""
@@ -764,7 +913,7 @@ PARAMETER top_p 0.9
         """Get the name of the model to use (optimized if available)"""
         if self.optimized_model_name:
             return self.optimized_model_name
-        return os.environ.get("OLLAMA_MODEL", "llama2")
+        return os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
 
     def view_llm_logs(self):
         """View the LLM interaction logs"""
@@ -912,7 +1061,7 @@ PARAMETER top_p 0.9
                 
                 # Get Ollama configuration from environment variables
                 base_url = os.environ.get("OLLAMA_BASE_URL", "http://ollama:11434")
-                model = os.environ.get("OLLAMA_MODEL", "llama2")
+                model = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
                 
                 # Check if we're using the optimized model
                 if model + "-optimized" in os.environ.get("OLLAMA_MODEL", ""):
@@ -956,32 +1105,92 @@ PARAMETER top_p 0.9
         
         self.logger.info("Application shutdown complete")
 
-    def get_ai_generated_summary(self, report_type):
-        """
-        Generate an AI summary based on the report type.
-        
-        Args:
-            report_type: Type of report to generate ('concise' or 'detailed')
-            
-        Returns:
-            Generated summary
-        """
-        self.logger.info(f"Generating {report_type} AI summary")
-        
+    def get_model_info(self):
+        """Get information about the current AI model"""
         try:
-            # Create an instance of SummarizeUlogAgent
-            from modules.llm.summarize_ai_agent import SummarizeUlogAgent
-            summarize_agent = SummarizeUlogAgent(self.base_log_parser_module)
+            model_name = self.get_model_name()
+            provider = os.environ.get("LLM_PROVIDER", "ollama").lower()
             
-            # Call the process_ulog_results_ai method with the appropriate report type
-            return summarize_agent.process_ulog_results_ai(
-                report_type=report_type,
-                force=True,  # Force processing
-                manual_trigger=True  # Explicitly mark as manually triggered
-            )
+            # Clean up model name for display
+            display_name = model_name
+            if ":" in model_name:
+                # For models like "llama3.2:3b", show as "Llama 3.2 (3B)"
+                base, size = model_name.split(":", 1)
+                if "llama" in base.lower():
+                    version = base.replace("llama", "").replace(".", ".")
+                    display_name = f"Llama {version} ({size.upper()})"
+            
+            return jsonify({
+                "model_name": model_name,
+                "display_name": display_name,
+                "provider": provider.title(),
+                "status": "ready" if self.model_ready else "loading"
+            })
         except Exception as e:
-            self.logger.error(f"Error generating AI summary: {str(e)}", exc_info=True)
-            return {"error": f"Failed to generate summary: {str(e)}"}
+            self.logger.error(f"Error getting model info: {str(e)}")
+            return jsonify({
+                "model_name": "Unknown",
+                "display_name": "Unknown Model",
+                "provider": "Unknown",
+                "status": "error"
+            })
+
+    def frontend_log_endpoint(self):
+        """Handle frontend logging requests"""
+        try:
+            log_data = request.json
+            if not log_data:
+                return jsonify({"error": "No log data provided"}), 400
+            
+            # Extract log information
+            timestamp = log_data.get('timestamp', '')
+            session_id = log_data.get('sessionId', 'unknown')
+            component = log_data.get('component', 'unknown')
+            level = log_data.get('level', 'info')
+            message = log_data.get('message', '')
+            data = log_data.get('data', None)
+            
+            # Format log message
+            log_message = f"[FRONTEND] [{session_id}] [{component}] {message}"
+            if data:
+                log_message += f" | Data: {data}"
+            
+            # Log to dedicated frontend logger
+            if level == 'error':
+                self.frontend_logger.error(log_message)
+            elif level == 'warn':
+                self.frontend_logger.warning(log_message)
+            elif level == 'debug':
+                self.frontend_logger.debug(log_message)
+            else:
+                self.frontend_logger.info(log_message)
+            
+            return jsonify({"status": "logged"}), 200
+            
+        except Exception as e:
+            self.logger.error(f"Error handling frontend log: {str(e)}")
+            return jsonify({"error": "Failed to log"}), 500
+
+    def view_frontend_logs(self):
+        """View frontend logs"""
+        try:
+            logs_dir = os.path.join(os.path.dirname(__file__), "logs")
+            frontend_log_file = os.path.join(logs_dir, 'frontend.log')
+            
+            if not os.path.exists(frontend_log_file):
+                return jsonify({"logs": "No frontend logs found"}), 200
+            
+            # Read last 100 lines of the log file
+            with open(frontend_log_file, 'r') as f:
+                lines = f.readlines()
+                last_lines = lines[-100:] if len(lines) > 100 else lines
+                log_content = ''.join(last_lines)
+            
+            return jsonify({"logs": log_content}), 200
+            
+        except Exception as e:
+            self.logger.error(f"Error reading frontend logs: {str(e)}")
+            return jsonify({"error": "Failed to read logs"}), 500
 
 if __name__ == '__main__':
     ulog_api_gateway = UlogApiGateway()

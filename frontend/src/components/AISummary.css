@@ -2,7 +2,7 @@
 .ai-analysis-content {
   background-color: #1a1a1a;
   color: #ffffff;
-  padding: 20px;
+  padding: 1rem;
   height: 100%;
   overflow-y: auto;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -422,35 +422,154 @@
 }
 
 /* Loading and Error States */
+.ai-summary-processing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  text-align: center;
+}
+
+.processing-text {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #3498db;
+  margin: 1rem 0 0.5rem 0;
+}
+
+.processing-subtext {
+  color: #666;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
 .ai-summary-loading {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
-  color: #ccc;
-}
-
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid rgba(255, 255, 255, 0.1);
-  border-radius: 50%;
-  border-top-color: #4ade80;
-  animation: spin 1s ease-in-out infinite;
-  margin-bottom: 20px;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
+  padding: 3rem;
+  text-align: center;
 }
 
 .loading-text {
-  font-size: 16px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #27ae60;
+  margin: 0;
+}
+
+.loading-subtext {
+  color: #7f8c8d;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+  font-style: italic;
+}
+
+.model-info {
+  color: #95a5a6;
+  font-size: 0.85rem;
+  margin-top: 1rem;
+  font-style: italic;
+}
+
+.ai-summary-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  text-align: center;
+}
+
+.failure-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.failure-message h3 {
+  color: #e74c3c;
+  margin-bottom: 0.5rem;
+}
+
+.failure-message p {
+  color: #666;
+  margin-bottom: 1.5rem;
+}
+
+.ai-summary-waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  text-align: center;
+}
+
+.waiting-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.ai-summary-waiting h3 {
+  color: #34495e;
+  margin-bottom: 0.5rem;
+}
+
+.ai-summary-waiting p {
+  color: #7f8c8d;
+  margin: 0;
+}
+
+.error-icon {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.spinner {
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid #3498db;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 .blink {
-  animation: blink 1.2s infinite;
+  animation: blink 1.5s infinite;
+}
+
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.generate-button, .retry-button {
+  padding: 0.75rem 1.5rem;
+  background-color: #3498db;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background-color 0.3s;
+  margin-top: 1rem;
+}
+
+.generate-button:hover, .retry-button:hover {
+  background-color: #2980b9;
+}
+
+.regenerate-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* Tab Navigation */
@@ -485,9 +604,9 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 0;
-  border-bottom: none;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #eee;
 }
 
 .report-type-selector {
@@ -667,4 +786,143 @@
   background-color: #222;
   border-radius: 6px;
   border: 1px solid #333;
+}
+
+.ai-summary-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  text-align: center;
+}
+
+.failure-message {
+  margin-bottom: 1.5rem;
+}
+
+.failure-message h3 {
+  color: #e74c3c;
+  margin-bottom: 0.5rem;
+}
+
+.failure-message p {
+  color: #666;
+}
+
+.flight-info, .flight-summary, .issues-section {
+  margin-bottom: 2rem;
+  padding: 1rem;
+  background: #f8f9fa;
+  border-radius: 6px;
+}
+
+.issues-list {
+  list-style: none;
+  padding: 0;
+}
+
+.issue-item {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  background: white;
+  border-radius: 4px;
+  border-left: 4px solid #ddd;
+}
+
+.issue-item.severity-critical {
+  border-left-color: #e74c3c;
+}
+
+.issue-item.severity-major {
+  border-left-color: #f39c12;
+}
+
+.issue-item.severity-minor {
+  border-left-color: #f1c40f;
+}
+
+.issue-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.issue-type {
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+.issue-severity {
+  padding: 0.25rem 0.5rem;
+  border-radius: 3px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.raw-data-section {
+  margin-top: 2rem;
+}
+
+.raw-data-content {
+  background: #2c3e50;
+  color: #ecf0f1;
+  padding: 1rem;
+  border-radius: 4px;
+  overflow-x: auto;
+  font-size: 0.9rem;
+}
+
+/* Streaming Content Styles */
+.streaming-content {
+  position: relative;
+}
+
+.streaming-text {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  margin-bottom: 1rem;
+  opacity: 0.9;
+}
+
+.streaming-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: 0.5rem;
+}
+
+.typing-dots {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.typing-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #4ade80;
+  animation: typing 1.4s infinite ease-in-out both;
+}
+
+.typing-dots span:nth-child(1) {
+  animation-delay: -0.32s;
+}
+
+.typing-dots span:nth-child(2) {
+  animation-delay: -0.16s;
+}
+
+@keyframes typing {
+  0%, 80%, 100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }

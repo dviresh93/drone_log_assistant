@@ -41,18 +41,10 @@ class OllamaClient:
             
         self.base_url = base_url
         
-        # First check if the optimized model exists
-        optimized_model = f"{model}-optimized" if model else "llama2-optimized"
-        if self._check_model_exists(optimized_model):
-            logger.info(f"Using optimized model: {optimized_model}")
-            self.model = optimized_model
-        elif model:
-            logger.info(f"Using provided model: {model}")
-            self.model = model
-        else:
-            # Default fallback
-            self.model = "llama2"
-            logger.info(f"Using default model: {self.model}")
+        # Force 1B model to avoid memory issues
+        force_1b_model = "llama3.2:1b"
+        logger.info(f"🔧 Forcing 1B model: {force_1b_model} (to avoid GPU memory issues)")
+        self.model = force_1b_model
         
         self.api_endpoint = f"{base_url}/api/generate"
         self.chat_endpoint = f"{base_url}/api/chat"
@@ -75,6 +67,16 @@ class OllamaClient:
         logger.info(f"Using context size: {self.num_ctx}, threads: {self.num_thread}, GPUs: {self.num_gpu}")
         
         self.max_prompt_size = 8000  # Increase from default
+        
+        self.fallback_models = [
+            "llama3.2:3b",
+            "llama3.1:8b", 
+            "llama:8b",
+            "llama2:7b"
+        ]
+        
+        # Try to find an available model
+        self.active_model = self._find_available_model()
         
         self._initialized = True
     
@@ -143,7 +145,7 @@ class OllamaClient:
             response = requests.post(
                 self.api_endpoint,
                 json=payload,
-                timeout=5  # Short timeout since we just want to check existence
+                timeout=30  # Longer timeout for model readiness check
             )
             
             if response.status_code == 200:
@@ -157,33 +159,20 @@ class OllamaClient:
             return False
     
     def _pull_model(self, model_name):
-        #@TODO: not using it right nw, will use in future - maybe
-        """
-        Pull a model from Ollama.
-        
-        Args:
-            model_name: Name of the model to pull
-            
-        Returns:
-            bool: True if successful, False otherwise
-        """
+        """Attempt to pull a model"""
         try:
-            logger.info(f"Pulling model '{model_name}'...")
+            logger.info(f"Attempting to pull model: {model_name}")
             response = requests.post(
                 f"{self.base_url}/api/pull",
                 json={"name": model_name},
-                timeout=300  # 5 minute timeout
+                timeout=300  # 5 minutes timeout for pulling
             )
-            
             if response.status_code == 200:
-                logger.info(f"Successfully pulled model '{model_name}'")
-                return True
+                logger.info(f"Successfully pulled model: {model_name}")
             else:
-                logger.error(f"Failed to pull model '{model_name}': {response.status_code} - {response.text}")
-                return False
+                logger.error(f"Failed to pull model {model_name}: {response.status_code}")
         except Exception as e:
-            logger.error(f"Error pulling model '{model_name}': {str(e)}")
-            return False
+            logger.error(f"Error pulling model {model_name}: {e}")
     
     def _get_available_models(self):
         """
@@ -280,7 +269,8 @@ class OllamaClient:
                 "top_p": 0.9,  # Nucleus sampling
                 "repeat_penalty": 1.1  # Penalize repetition
             },
-            "stream": False  # Don't stream for better performance on regenerate
+            "stream": False,  # Don't stream for better performance on regenerate
+            "keep_alive": "0"  # Unload immediately after request to free GPU memory
         }
         
         # Add any additional options from kwargs
@@ -468,14 +458,147 @@ class OllamaClient:
                     return models
                 else:
                     logger.warning("API returned empty model list and no OLLAMA_MODEL is set")
-                    return ["llama2"]  # Default fallback
+                    return ["llama3.2"]  # Default fallback
             else:
                 logger.error(f"Failed to get model list: {response.status_code} - {response.text}")
-                return ["llama2"]  # Default fallback
+                return ["llama3.2"]  # Default fallback
         except Exception as e:
             logger.error(f"Error getting model list: {str(e)}")
-            return ["llama2"]  # Default fallback
+            return ["llama3.2"]  # Default fallback
     
+    def generate_stream(self, prompt: str, system_prompt: Optional[str] = None, 
+                       temperature: float = 0.7, max_tokens: int = 500,
+                       timeout: int = 60, retry_count: int = 3, **kwargs):
+        """
+        Generate text with streaming response using the Ollama API.
+        
+        Args:
+            prompt: User prompt
+            system_prompt: Optional system prompt
+            temperature: Sampling temperature (0.0 to 1.0)
+            max_tokens: Maximum tokens to generate
+            timeout: Request timeout in seconds
+            retry_count: Number of retries on failure
+            **kwargs: Additional parameters to pass to the API
+            
+        Yields:
+            Generated text chunks as they arrive
+        """
+        # Log the prompt
+        request_id = log_prompt(
+            prompt=prompt, 
+            system_prompt=system_prompt, 
+            model=self.model,
+            temperature=temperature,
+            max_tokens=max_tokens
+        )
+        
+        payload = {
+            "model": self.model,
+            "prompt": prompt,
+            "system": system_prompt if system_prompt else "",
+            "options": {
+                "temperature": temperature,
+                "num_predict": max_tokens,
+                "num_ctx": self.num_ctx,
+                "num_gpu": self.num_gpu,
+                "num_thread": self.num_thread,
+                "seed": self.seed,
+                "stop": ["</s>", "Human:", "User:"],
+                "top_k": 40,
+                "top_p": 0.9,
+                "repeat_penalty": 1.1
+            },
+            "stream": True,  # Enable streaming
+            "keep_alive": "0"
+        }
+        
+        # Add any additional options from kwargs
+        for key, value in kwargs.items():
+            if key not in ['prompt', 'system', 'model', 'options', 'stream']:
+                payload['options'][key] = value
+        
+        for attempt in range(retry_count):
+            try:
+                start_time = time.time()
+                logger.debug(f"Sending streaming request to Ollama API with {len(prompt)} chars prompt (attempt {attempt+1}/{retry_count})")
+                
+                response = requests.post(
+                    self.api_endpoint,
+                    json=payload,
+                    timeout=timeout,
+                    stream=True  # Enable streaming response
+                )
+                
+                logger.info(f"Ollama streaming response status: {response.status_code}")
+                if response.status_code == 200:
+                    full_response = ""
+                    chunk_count = 0
+                    logger.info("🚀 Starting to read streaming response...")
+                    
+                    for line in response.iter_lines():
+                        if line:
+                            logger.debug(f"📥 Raw line received: {line[:100]}...")
+                            try:
+                                chunk_data = json.loads(line.decode('utf-8'))
+                                chunk_text = chunk_data.get("response", "")
+                                
+                                # Log every chunk we receive
+                                logger.info(f"📦 Chunk {chunk_count + 1}: '{chunk_text[:50]}...' ({len(chunk_text)} chars)")
+                                
+                                if chunk_text:
+                                    chunk_count += 1
+                                    full_response += chunk_text
+                                    yield chunk_text
+                                
+                                # Check if this is the final chunk
+                                if chunk_data.get("done", False):
+                                    elapsed = time.time() - start_time
+                                    logger.info(f"✅ Streaming completed: {chunk_count} chunks, {len(full_response)} chars in {elapsed:.1f}s")
+                                    log_response(request_id, full_response, elapsed)
+                                    return
+                            except json.JSONDecodeError as e:
+                                logger.warning(f"JSON decode error in streaming: {e}")
+                                continue
+                    
+                    # If we get here, the stream ended without a "done" flag
+                    logger.warning(f"⚠️ Stream ended without 'done' flag. Got {chunk_count} chunks.")
+                    if chunk_count == 0:
+                        logger.error("❌ No chunks received from Ollama streaming")
+                        yield "Error: No response chunks received from Ollama"
+                        return
+                else:
+                    error_msg = f"Ollama API error: {response.status_code} - {response.text}"
+                    logger.error(error_msg)
+                    if attempt < retry_count - 1:
+                        logger.info(f"Retrying in 2 seconds... (attempt {attempt+1}/{retry_count})")
+                        time.sleep(2)
+                    else:
+                        log_error(request_id, f"API error: {response.status_code}")
+                        yield f"Error: API returned status {response.status_code}"
+                        return
+                        
+            except requests.exceptions.Timeout:
+                logger.warning(f"Request timeout after {timeout} seconds (attempt {attempt+1}/{retry_count})")
+                if attempt < retry_count - 1:
+                    logger.info(f"Retrying with longer timeout... (attempt {attempt+1}/{retry_count})")
+                    timeout = int(timeout * 1.5)  # Increase timeout for retry
+                    time.sleep(2)
+                else:
+                    log_error(request_id, "Request timeout")
+                    yield "Error: Request timeout"
+                    return
+                    
+            except Exception as e:
+                logger.error(f"Error in streaming request: {str(e)}")
+                if attempt < retry_count - 1:
+                    logger.info(f"Retrying in 2 seconds... (attempt {attempt+1}/{retry_count})")
+                    time.sleep(2)
+                else:
+                    log_error(request_id, str(e))
+                    yield f"Error: {str(e)}"
+                    return
+
     def generate_async(self, prompt: str, system_prompt: Optional[str] = None, 
                       temperature: float = 0.7, max_tokens: int = 500,
                       timeout: int = 60, retry_count: int = 3, **kwargs) -> str:
@@ -570,7 +693,7 @@ class OllamaClient:
             
             # Break down the prompt into chunks
             # Use smaller chunks to ensure they fit within context window
-            chunk_size = 1500  # Reduced from 2000 to 1500 to avoid timeouts
+            chunk_size = 3000  # Increase from 1500 to 3000
             chunks = [prompt[i:i+chunk_size] for i in range(0, len(prompt), chunk_size)]
             
             # Process each chunk
@@ -604,7 +727,7 @@ class OllamaClient:
                 results.append(chunk_result)
                 
                 # Add a small delay between chunks to avoid overloading Ollama
-                time.sleep(2)  # Increased from 1 to 2 seconds
+                time.sleep(1)  # Reduce from 2 to 1 second
             
             # Combine results
             combined_result = self._combine_chunk_results(results, system_prompt, temperature, max_tokens, timeout, **kwargs)
@@ -672,7 +795,7 @@ class OllamaClient:
                 if attempt < retry_count - 1:
                     logger.info(f"Retrying with increased timeout... (attempt {attempt+1}/{retry_count})")
                     # Increase timeout for next attempt
-                    timeout = int(timeout * 1.5)
+                    timeout = int(timeout * 2)  # Increase from 1.5 to 2 for more aggressive timeout increase
                     time.sleep(2)
                 else:
                     return f"Error: Timeout after {timeout} seconds."
@@ -799,4 +922,32 @@ class OllamaClient:
             return summary
         except Exception as e:
             self.logger.error(f"Error generating AI summary: {str(e)}", exc_info=True)
-            return {"error": f"Failed to generate summary: {str(e)}"} 
+            return {"error": f"Failed to generate summary: {str(e)}"}
+
+    def _find_available_model(self):
+        """Find the first available model from the configured model and fallbacks"""
+        models_to_try = [self.model] + self.fallback_models
+        
+        try:
+            # Get list of available models
+            response = requests.get(f"{self.base_url}/api/tags", timeout=5)
+            if response.status_code == 200:
+                available_models = [model['name'] for model in response.json().get('models', [])]
+                
+                for model in models_to_try:
+                    if model in available_models:
+                        if model != self.model:
+                            logger.warning(f"Model {self.model} not found, using fallback: {model}")
+                        return model
+                
+                # If no models found, try to pull the first one
+                logger.warning(f"No suitable models found. Attempting to pull {models_to_try[0]}")
+                self._pull_model(models_to_try[0])
+                return models_to_try[0]
+            else:
+                logger.error(f"Failed to get model list: {response.status_code}")
+                return self.model
+            
+        except Exception as e:
+            logger.error(f"Error checking available models: {e}")
+            return self.model 

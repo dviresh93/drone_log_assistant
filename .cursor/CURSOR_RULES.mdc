@@ -1,0 +1,36 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# Cursor Rules for ulog_parser_webapp
+
+## Backend (Python/FastAPI)
+- Use async/await, Pydantic models, and dependency injection for all route handlers.
+- Organize code by feature (routers, services, schemas, utils, etc.).
+- Use environment variables and config files for all configuration; never commit secrets.
+- Always validate and sanitize input data.
+- Implement structured logging using Python's logging module.
+- Add and maintain a `tests/` directory with pytest-based tests for all major features.
+- Use atomic, conventional commits and feature branches for new work.
+
+## Frontend (React/UX)
+- Use functional components and hooks for all new code; prefer TypeScript for new components.
+- Organize code into components, hooks, services, constants, and config directories.
+- Keep UX minimal, clean, and free of duplicate elements.
+- Minimize frontend processing; delegate logic to the backend where possible.
+- Use Tailwind CSS for styling and follow mobile-first design principles.
+- Replace `console.log` with a simple logging utility that can be disabled in production.
+- Add and maintain tests for key components and behaviors.
+
+### Immediate Action Items
+*update this in the future,this will give better direction to agent, when its coding, espcially on the next steps*
+<!-- - Add a `backend/tests/` directory and start with simple pytest-based tests.
+- Expand frontend tests beyond the default.
+- Replace `console.log` with a logging utility in the frontend.
+- Start using TypeScript for new frontend components.
+- Plan for agentic framework integration if needed. -->
+
+---
+
+*This rules file is a living document. Update it continuously as the project and team grow.*

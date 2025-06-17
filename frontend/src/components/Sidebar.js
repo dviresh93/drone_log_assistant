@@ -53,7 +53,7 @@ const Sidebar = ({
           onClick={onAIAssistClick}
           className={`ai-assist-button ${isAIAssistSelected ? 'active' : ''}`}
         >
-          AI Assist
+          AI Summary
         </button>
       )}
     </div>
