@@ -1,0 +1,39 @@
+{
+  "flight_id": "flight-1751571260794-89561",
+  "processed_results": [
+    {
+      "key": "Error",
+      "value": {
+        "File": "null",
+        "Details": "Corrupted File: Corrupted File: The file null corrupted. Unable to initialize ULog Object"
+      }
+    }
+  ],
+  "summary_status": "completed",
+  "summary_result": {
+    "status": "success",
+    "data": {
+      "summary": "**Drone Flight Log Analysis**\n\nThe provided drone flight log contains several issues, which are extracted and analyzed below:\n\n1. **Invalid FW**: The \"Invalid FW\" or \"Req ulg topics not present\" error indicates an issue with the firmware version or required topics being present in the log.\n2. **Timestamp Sections**:\n   - Hover: Not present\n   - Motion: Present (hover, takeoff, landing)\n   - FastForward: Not present\n3. **Readings Extracted**:\n   - Position/velocity tracking on all axes (X, Y, Z): Not present\n   - Magnetometer norm: Present\n   - RAW Accel data: Not present\n   - Battery current: Not present\n   - Other measurements: Not present\n\n**Key Issues and Recommendations**\n\n- **Invalid FW**: Verify the firmware version to ensure it is compatible with the required topics.\n- **Timestamp Sections**: Ensure that all necessary timestamp sections (hover, motion, fastforward) are included in the log for accurate analysis.\n- **Readings Extracted**: Review the log to identify any missing readings, including position/velocity tracking on all axes and magnetometer norm.",
+      "log_filename": "20250703-193420.txt",
+      "_metadata": {
+        "log_file_path": "logs/ulog_parser_app_report/20250703-193420.txt",
+        "report_type": "concise",
+        "generated_at": "2025-07-03T19:35:23.024210",
+        "agent_id": "workflow_summary",
+        "format": "text"
+      }
+    },
+    "raw_response": "**Drone Flight Log Analysis**\n\nThe provided drone flight log contains several issues, which are extracted and analyzed below:\n\n1. **Invalid FW**: The \"Invalid FW\" or \"Req ulg topics not present\" error indicates an issue with the firmware version or required topics being present in the log.\n2. **Timestamp Sections**:\n   - Hover: Not present\n   - Motion: Present (hover, takeoff, landing)\n   - FastForward: Not present\n3. **Readings Extracted**:\n   - Position/velocity tracking on all axes (X, Y, Z): Not present\n   - Magnetometer norm: Present\n   - RAW Accel data: Not present\n   - Battery current: Not present\n   - Other measurements: Not present\n\n**Key Issues and Recommendations**\n\n- **Invalid FW**: Verify the firmware version to ensure it is compatible with the required topics.\n- **Timestamp Sections**: Ensure that all necessary timestamp sections (hover, motion, fastforward) are included in the log for accurate analysis.\n- **Readings Extracted**: Review the log to identify any missing readings, including position/velocity tracking on all axes and magnetometer norm."
+  },
+  "summary_error": null,
+  "workflow_status": "completed",
+  "chat_messages": [],
+  "chat_context_available": true,
+  "created_timestamp": "2025-07-03T19:35:23.032510",
+  "report_type": "concise",
+  "_metadata": {
+    "flight_id": "flight-1751571260794-89561",
+    "last_updated": "2025-07-03T19:35:23.032673",
+    "version": "1.0"
+  }
+}

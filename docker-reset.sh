@@ -41,11 +41,17 @@ kill_port_process() {
     print_status "Checking processes on port $port..."
     
     # Find and kill processes using the port
-    pid=$(lsof -t -i:$port)
+    pid=$(lsof -t -i:$port 2>/dev/null)
     if [ ! -z "$pid" ]; then
         print_warning "Found process using port $port. Killing PID: $pid"
-        kill -9 $pid
-        check_status "Successfully killed process on port $port" "Failed to kill process on port $port"
+        kill -9 $pid 2>/dev/null
+        sleep 1
+        # Double check if process is still running
+        if kill -0 $pid 2>/dev/null; then
+            print_error "Failed to kill process on port $port"
+        else
+            print_status "Successfully killed process on port $port"
+        fi
     else
         print_status "No processes found on port $port"
     fi
@@ -56,30 +62,32 @@ docker_cleanup() {
     print_status "Starting Docker cleanup process..."
     
     # Get initial disk usage
-    initial_space=$(docker system df -v)
+    print_status "Getting initial disk usage..."
+    initial_space=$(docker system df 2>/dev/null || echo "Unable to get initial disk usage")
     
     # Remove unused images
     print_status "Removing unused Docker images..."
-    docker image prune -af
+    docker image prune -af 2>/dev/null || true
     check_status "Successfully removed unused images" "Failed to remove unused images"
     
     # Clean build cache
     print_status "Cleaning Docker build cache..."
-    docker builder prune -f
+    docker builder prune -f 2>/dev/null || true
     check_status "Successfully cleaned build cache" "Failed to clean build cache"
     
     # Remove unused volumes
     print_status "Removing unused volumes..."
-    docker volume prune -f
+    docker volume prune -f 2>/dev/null || true
     check_status "Successfully removed unused volumes" "Failed to remove volumes"
     
     # Clean entire system (containers, networks, images not in use)
     print_status "Performing system-wide Docker cleanup..."
-    docker system prune -af
+    docker system prune -af 2>/dev/null || true
     check_status "Successfully performed system-wide cleanup" "Failed to perform system-wide cleanup"
     
     # Get final disk usage
-    final_space=$(docker system df -v)
+    print_status "Getting final disk usage..."
+    final_space=$(docker system df 2>/dev/null || echo "Unable to get final disk usage")
     
     print_status "Docker cleanup completed!"
     print_status "Disk space summary:"
@@ -93,38 +101,58 @@ docker_cleanup() {
 docker_reset() {
     print_status "Starting Docker reset process..."
     
+    # Kill processes on common Docker ports FIRST to avoid binding conflicts
+    print_status "Killing processes on common ports..."
+    kill_port_process 3000   # Frontend
+    kill_port_process 5000   # Backend
+    kill_port_process 8080   # Alternative backend
+    kill_port_process 11434  # Ollama
+    
+    # Stop Docker Compose services if docker-compose.yml exists
+    if [ -f "docker-compose.yml" ]; then
+        print_status "Stopping Docker Compose services..."
+        docker-compose down --remove-orphans 2>/dev/null || true
+    fi
+    
     # Stop all running containers
     print_status "Stopping all running containers..."
-    docker stop $(docker ps -aq) 2>/dev/null || true
+    if [ "$(docker ps -q)" ]; then
+        docker stop $(docker ps -aq) 2>/dev/null || true
+    else
+        print_status "No running containers to stop"
+    fi
     
     # Remove all containers
     print_status "Removing all containers..."
-    docker rm $(docker ps -aq) 2>/dev/null || true
+    if [ "$(docker ps -aq)" ]; then
+        docker rm $(docker ps -aq) 2>/dev/null || true
+    else
+        print_status "No containers to remove"
+    fi
     
     # Remove all volumes
     print_status "Removing all volumes..."
-    docker volume rm $(docker volume ls -q) 2>/dev/null || true
+    if [ "$(docker volume ls -q)" ]; then
+        docker volume rm $(docker volume ls -q) 2>/dev/null || true
+    else
+        print_status "No volumes to remove"
+    fi
     
-    # Remove all networks
-    print_status "Removing all networks..."
+    # Remove all networks (except default ones)
+    print_status "Removing all custom networks..."
     docker network prune -f 2>/dev/null || true
     
     # Execute the cleanup function
     docker_cleanup
     
-    # Kill processes on common Docker ports
-    kill_port_process 3000
-    kill_port_process 5000
-    kill_port_process 8080
-    
     # Stop Docker services
     print_status "Stopping Docker services..."
-    systemctl stop docker.socket
-    systemctl stop docker
-    systemctl stop containerd
+    systemctl stop docker.socket 2>/dev/null || true
+    systemctl stop docker 2>/dev/null || true
+    systemctl stop containerd 2>/dev/null || true
     
     # Small delay to ensure services are stopped
-    sleep 2
+    sleep 3
     
     # Start Docker services
     print_status "Starting Docker services..."
@@ -134,11 +162,15 @@ docker_reset() {
     systemctl start docker
     check_status "Docker started" "Failed to start Docker"
     
+    # Wait for Docker to be ready
+    sleep 2
+    
     # Verify Docker is running
     docker ps >/dev/null 2>&1
     check_status "Docker is running properly" "Docker is not running properly"
     
     print_status "Docker reset completed successfully!"
+    print_status "You can now run 'docker-compose up' to start your services"
 }
 
 # Execute the reset function

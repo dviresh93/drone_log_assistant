@@ -59,9 +59,9 @@
   color: #fff;
   border: 1px solid #444;
   border-radius: 3px;
-  padding: 5px 8px;
-  font-size: 13px;
-  height: 30px;
+  padding: 8px 10px;
+  font-size: 14px;
+  height: 36px;
   cursor: pointer;
   transition: border-color 0.2s;
 }
@@ -81,8 +81,9 @@
   color: #4ade80;
   border: 1px solid #4ade80;
   border-radius: 4px;
-  padding: 6px 12px;
-  font-size: 13px;
+  padding: 8px 16px;
+  font-size: 14px;
+  height: 36px;
   cursor: pointer;
   transition: all 0.2s;
   display: flex;
@@ -96,7 +97,7 @@
 }
 
 .regenerate-button:disabled {
-  opacity: 0.5;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -463,6 +464,80 @@
   justify-content: center;
   padding: 3rem;
   text-align: center;
+}
+
+.modern-spinner {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 1.5rem;
+}
+
+.spinner-ring {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  animation: spin 1.5s linear infinite;
+}
+
+.spinner-ring:nth-child(1) {
+  border-top-color: #4ade80;
+  animation-delay: 0s;
+}
+
+.spinner-ring:nth-child(2) {
+  border-top-color: #3498db;
+  animation-delay: -0.5s;
+  width: 80%;
+  height: 80%;
+  top: 10%;
+  left: 10%;
+}
+
+.spinner-ring:nth-child(3) {
+  border-top-color: #e74c3c;
+  animation-delay: -1s;
+  width: 60%;
+  height: 60%;
+  top: 20%;
+  left: 20%;
+}
+
+.loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.loading-progress {
+  width: 200px;
+  height: 4px;
+  background-color: #333;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 1rem;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #4ade80, #3498db);
+  border-radius: 2px;
+  animation: progressMove 2s ease-in-out infinite;
+}
+
+@keyframes progressMove {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 .loading-text {
@@ -1348,4 +1423,38 @@
   border: none;
   padding: 0;
   margin: 0 0 1rem 0;
+}
+
+/* AI Progress Steps */
+.ai-progress-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 20px 0;
+  padding: 15px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  border-left: 3px solid #4ade80;
+}
+
+.step-item {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #888;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-item.active {
+  background: rgba(74, 222, 128, 0.1);
+  color: #4ade80;
+  transform: translateX(5px);
+}
+
+.step-item:not(.active) {
+  opacity: 0.5;
 }

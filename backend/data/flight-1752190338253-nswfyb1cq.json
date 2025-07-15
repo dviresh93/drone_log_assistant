@@ -1,0 +1,23 @@
+{
+  "chat_messages": [
+    {
+      "role": "user",
+      "content": "hey",
+      "timestamp": "2025-07-10T23:33:35.797165",
+      "type": "user"
+    },
+    {
+      "role": "assistant",
+      "content": "It seems like your flight log data is still being analyzed, and the AI is waiting for more context before generating an accurate summary. Don't worry, I'm here patiently for as long as it takes.\n\nPlease go ahead and share the details of your flight log data once you're ready to provide a response. The more information you can give me, the better I'll be able to understand your question and provide a helpful answer when my AI summary is complete.",
+      "timestamp": "2025-07-10T23:33:54.680373",
+      "type": "assistant"
+    }
+  ],
+  "_metadata": {
+    "flight_id": "flight-1752190338253-nswfyb1cq",
+    "last_updated": "2025-07-10T23:33:54.680765",
+    "version": "1.0"
+  },
+  "workflow_status": "completed",
+  "last_chat_timestamp": "2025-07-10T23:33:54.680744"
+}

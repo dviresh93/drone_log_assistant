@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ULog Parser Frontend Debug</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #1a1a1a;
+            color: #00ff00;
+            padding: 20px;
+            margin: 0;
+        }
+        .debug-panel {
+            background: #2a2a2a;
+            border: 1px solid #333;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .debug-section h3 {
+            color: #ffffff;
+            margin-top: 0;
+        }
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            padding: 5px;
+            background: #333;
+            border-radius: 3px;
+        }
+        .status-ok { color: #00ff00; }
+        .status-error { color: #ff0000; }
+        .status-warning { color: #ffff00; }
+        .log-output {
+            background: #000;
+            padding: 10px;
+            border-radius: 3px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+        .test-button {
+            background: #333;
+            color: #00ff00;
+            border: 1px solid #555;
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .test-button:hover {
+            background: #444;
+        }
+        .file-input {
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>ULog Parser Frontend Debug Tool</h1>
+    
+    <div class="debug-panel">
+        <h3>API Connection Status</h3>
+        <div id="api-status">Testing...</div>
+        <button class="test-button" onclick="testAPIConnection()">Test API Connection</button>
+    </div>
+
+    <div class="debug-panel">
+        <h3>Upload Test</h3>
+        <input type="file" id="testFile" accept=".ulg" class="file-input">
+        <button class="test-button" onclick="testFileUpload()">Test File Upload</button>
+        <div id="upload-status"></div>
+    </div>
+
+    <div class="debug-panel">
+        <h3>AI Summary Status Check</h3>
+        <button class="test-button" onclick="testAISummaryStatus()">Check AI Summary Status</button>
+        <div id="ai-summary-status"></div>
+    </div>
+
+    <div class="debug-panel">
+        <h3>Network Monitor</h3>
+        <button class="test-button" onclick="startNetworkMonitor()">Start Network Monitor</button>
+        <button class="test-button" onclick="stopNetworkMonitor()">Stop Network Monitor</button>
+        <div class="log-output" id="network-log"></div>
+    </div>
+
+    <div class="debug-panel">
+        <h3>Console Log Monitor</h3>
+        <button class="test-button" onclick="startConsoleMonitor()">Start Console Monitor</button>
+        <button class="test-button" onclick="stopConsoleMonitor()">Stop Console Monitor</button>
+        <div class="log-output" id="console-log"></div>
+    </div>
+
+    <div class="debug-panel">
+        <h3>Frontend State Debugger</h3>
+        <button class="test-button" onclick="debugFrontendState()">Debug Frontend State</button>
+        <div class="log-output" id="state-debug"></div>
+    </div>
+
+    <script>
+        let networkMonitorActive = false;
+        let consoleMonitorActive = false;
+        let originalFetch = window.fetch;
+        let originalConsole = {};
+
+        // Test API connection
+        async function testAPIConnection() {
+            const statusDiv = document.getElementById('api-status');
+            statusDiv.innerHTML = '<div class="status-item">Testing API connection...</div>';
+            
+            try {
+                // Test basic health check
+                const response = await fetch('/api/health');
+                if (response.ok) {
+                    statusDiv.innerHTML = '<div class="status-item"><span>API Health</span><span class="status-ok">✓ OK</span></div>';
+                } else {
+                    statusDiv.innerHTML = '<div class="status-item"><span>API Health</span><span class="status-error">✗ Failed</span></div>';
+                }
+            } catch (error) {
+                statusDiv.innerHTML = '<div class="status-item"><span>API Health</span><span class="status-error">✗ Error: ' + error.message + '</span></div>';
+            }
+            
+            // Test upload endpoint
+            try {
+                const formData = new FormData();
+                formData.append('test', 'true');
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const statusElement = document.createElement('div');
+                statusElement.className = 'status-item';
+                statusElement.innerHTML = '<span>Upload Endpoint</span><span class="' + (response.ok ? 'status-ok">✓ OK' : 'status-error">✗ Failed') + '</span>';
+                statusDiv.appendChild(statusElement);
+            } catch (error) {
+                const statusElement = document.createElement('div');
+                statusElement.className = 'status-item';
+                statusElement.innerHTML = '<span>Upload Endpoint</span><span class="status-error">✗ Error: ' + error.message + '</span>';
+                statusDiv.appendChild(statusElement);
+            }
+        }
+
+        // Test file upload
+        async function testFileUpload() {
+            const fileInput = document.getElementById('testFile');
+            const statusDiv = document.getElementById('upload-status');
+            
+            if (!fileInput.files.length) {
+                statusDiv.innerHTML = '<div class="status-item"><span class="status-warning">Please select a .ulg file first</span></div>';
+                return;
+            }
+            
+            statusDiv.innerHTML = '<div class="status-item">Uploading file...</div>';
+            
+            try {
+                const formData = new FormData();
+                formData.append('customerLog', fileInput.files[0]);
+                
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    statusDiv.innerHTML = '<div class="status-item"><span>File Upload</span><span class="status-ok">✓ Success</span></div>';
+                    statusDiv.innerHTML += '<div class="log-output">' + JSON.stringify(data, null, 2) + '</div>';
+                } else {
+                    const errorText = await response.text();
+                    statusDiv.innerHTML = '<div class="status-item"><span>File Upload</span><span class="status-error">✗ Failed: ' + response.status + '</span></div>';
+                    statusDiv.innerHTML += '<div class="log-output">' + errorText + '</div>';
+                }
+            } catch (error) {
+                statusDiv.innerHTML = '<div class="status-item"><span>File Upload</span><span class="status-error">✗ Error: ' + error.message + '</span></div>';
+            }
+        }
+
+        // Test AI summary status
+        async function testAISummaryStatus() {
+            const statusDiv = document.getElementById('ai-summary-status');
+            statusDiv.innerHTML = '<div class="status-item">Checking AI summary status...</div>';
+            
+            try {
+                const response = await fetch('/get_ai_summary_status');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    statusDiv.innerHTML = '<div class="status-item"><span>AI Summary Status</span><span class="status-ok">✓ OK</span></div>';
+                    statusDiv.innerHTML += '<div class="log-output">' + JSON.stringify(data, null, 2) + '</div>';
+                } else {
+                    statusDiv.innerHTML = '<div class="status-item"><span>AI Summary Status</span><span class="status-error">✗ Failed</span></div>';
+                    statusDiv.innerHTML += '<div class="log-output">' + JSON.stringify(data, null, 2) + '</div>';
+                }
+            } catch (error) {
+                statusDiv.innerHTML = '<div class="status-item"><span>AI Summary Status</span><span class="status-error">✗ Error: ' + error.message + '</span></div>';
+            }
+        }
+
+        // Network monitor
+        function startNetworkMonitor() {
+            if (networkMonitorActive) return;
+            
+            networkMonitorActive = true;
+            const logDiv = document.getElementById('network-log');
+            logDiv.innerHTML = 'Network monitoring started...\n';
+            
+            // Override fetch to monitor network requests
+            window.fetch = async (...args) => {
+                const startTime = Date.now();
+                const url = args[0];
+                const options = args[1] || {};
+                
+                logDiv.innerHTML += `[${new Date().toISOString()}] REQUEST: ${options.method || 'GET'} ${url}\n`;
+                logDiv.scrollTop = logDiv.scrollHeight;
+                
+                try {
+                    const response = await originalFetch(...args);
+                    const endTime = Date.now();
+                    logDiv.innerHTML += `[${new Date().toISOString()}] RESPONSE: ${response.status} ${url} (${endTime - startTime}ms)\n`;
+                    logDiv.scrollTop = logDiv.scrollHeight;
+                    return response;
+                } catch (error) {
+                    const endTime = Date.now();
+                    logDiv.innerHTML += `[${new Date().toISOString()}] ERROR: ${error.message} ${url} (${endTime - startTime}ms)\n`;
+                    logDiv.scrollTop = logDiv.scrollHeight;
+                    throw error;
+                }
+            };
+        }
+
+        function stopNetworkMonitor() {
+            if (!networkMonitorActive) return;
+            
+            networkMonitorActive = false;
+            window.fetch = originalFetch;
+            
+            const logDiv = document.getElementById('network-log');
+            logDiv.innerHTML += 'Network monitoring stopped.\n';
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        // Console monitor
+        function startConsoleMonitor() {
+            if (consoleMonitorActive) return;
+            
+            consoleMonitorActive = true;
+            const logDiv = document.getElementById('console-log');
+            logDiv.innerHTML = 'Console monitoring started...\n';
+            
+            // Store original console methods
+            originalConsole = {
+                log: console.log,
+                error: console.error,
+                warn: console.warn,
+                info: console.info
+            };
+            
+            // Override console methods
+            ['log', 'error', 'warn', 'info'].forEach(method => {
+                console[method] = (...args) => {
+                    originalConsole[method](...args);
+                    logDiv.innerHTML += `[${new Date().toISOString()}] ${method.toUpperCase()}: ${args.join(' ')}\n`;
+                    logDiv.scrollTop = logDiv.scrollHeight;
+                };
+            });
+        }
+
+        function stopConsoleMonitor() {
+            if (!consoleMonitorActive) return;
+            
+            consoleMonitorActive = false;
+            
+            // Restore original console methods
+            Object.keys(originalConsole).forEach(method => {
+                console[method] = originalConsole[method];
+            });
+            
+            const logDiv = document.getElementById('console-log');
+            logDiv.innerHTML += 'Console monitoring stopped.\n';
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        // Debug frontend state
+        function debugFrontendState() {
+            const debugDiv = document.getElementById('state-debug');
+            
+            // This will be injected from the main app if available
+            const debugInfo = {
+                timestamp: new Date().toISOString(),
+                url: window.location.href,
+                userAgent: navigator.userAgent,
+                // Add any React app state debugging here
+                reactDevtools: !!window.__REACT_DEVTOOLS_GLOBAL_HOOK__,
+                localStorageKeys: Object.keys(localStorage),
+                sessionStorageKeys: Object.keys(sessionStorage),
+                cookieCount: document.cookie.split(';').length
+            };
+            
+            debugDiv.innerHTML = JSON.stringify(debugInfo, null, 2);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            testAPIConnection();
+        });
+
+        // Add CSS for better styling
+        const style = document.createElement('style');
+        style.textContent = `
+            .status-item {
+                font-family: monospace;
+                font-size: 14px;
+            }
+            .log-output {
+                font-family: monospace;
+                font-size: 12px;
+                line-height: 1.4;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

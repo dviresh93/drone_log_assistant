@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import './App.css';
 import Loader from './components/Loader';
 import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
@@ -11,6 +11,7 @@ import { getContentKeysForTab } from './config/appConfig';
 import { useTabData } from './hooks/useTabData';
 import Sidebar from './components/Sidebar';
 import ChatInterface from './components/ChatInterface';
+// Debug components temporarily disabled
 
 // Generic download function
 const handleDownloadFile = async (endpoint, defaultFilename) => {
@@ -60,6 +61,7 @@ function App() {
   const [lastHealthCheckKey, setLastHealthCheckKey] = useState('Validate FW version');
   const [lastAnalyzeKey, setLastAnalyzeKey] = useState('accel_spikes');
   const [hasShownAIAssist, setHasShownAIAssist] = useState(false);
+  const [userHasInteracted, setUserHasInteracted] = useState(false);
   // Removed viewMode state - no longer needed
   const [flightId, setFlightId] = useState('');
   const [summary, setSummary] = useState('');
@@ -78,11 +80,15 @@ function App() {
     if (!event.target.files || event.target.files.length === 0) return;
     
     const formData = new FormData();
+    console.log('[App] Starting file upload process');
+    console.log('[App] Starting file upload for:', fileName);
+    
     setLoading(true);
     setProcessingState('uploading');
     setAiSummaryState('idle');
     setIsAIAssistSelected(false);
     setHasShownAIAssist(false);
+    setUserHasInteracted(false);
   
     try {
       if (isBatchMode) {
@@ -93,6 +99,7 @@ function App() {
         if (files.length === 0) {
           alert('No .ulg files found in the selected directory');
           setLoading(false);
+          setProcessingState('idle');
           return;
         }
   
@@ -109,14 +116,30 @@ function App() {
   
       setProcessingState('processing');
       
+      console.log('[App] Sending request to backend');
       const response = await fetch('/upload', {
         method: 'POST',
         body: formData,
+        signal: AbortSignal.timeout(300000), // 5 minute timeout for complex processing
       });
-  
+
       if (!response.ok) throw new Error('Network response was not ok.');
-  
+
+      console.log('[App] Processing response from backend');
       const data = await response.json();
+      
+      // Extract orchestration metadata if present
+      let orchestrationMetadata = null;
+      let processedResults = data;
+      
+      if (Array.isArray(data)) {
+        const metadataIndex = data.findIndex(item => item.key === '_orchestration_metadata');
+        if (metadataIndex !== -1) {
+          orchestrationMetadata = data[metadataIndex].value;
+          processedResults = data.filter(item => item.key !== '_orchestration_metadata');
+        }
+      }
+      
       if (isBatchMode) {
         const batchResults = [{
           key: 'Batch processing Complete!',
@@ -129,23 +152,41 @@ function App() {
         }];
         setResults(batchResults);
       } else {
-        setResults(data);
+        setResults(processedResults);
       }
+      
+      console.log('[App] Setting processing state to completed');
       setProcessingState('completed');
-      setAiSummaryState('generating'); // Start AI summary generation
+      console.log('[App] AI summary will be triggered automatically');
+      setAiSummaryState('idle'); // Will be updated by AISummary component
       setIsFileUploaded(true);
       setSelectedContentKey('Validate FW version');
+      
+      // Stop the main loader since processing is complete and AI is ready for user interaction
+      setLoading(false);
+      
+      // Use flight ID from orchestration metadata if available, otherwise generate one
+      let newFlightId;
+      if (orchestrationMetadata && orchestrationMetadata.flight_id) {
+        newFlightId = orchestrationMetadata.flight_id;
+        console.log('Using orchestration flight ID:', newFlightId);
+      } else {
+        const timestamp = Date.now();
+        const randomId = Math.random().toString(36).substr(2, 9);
+        newFlightId = `flight-${timestamp}-${randomId}`;
+        console.log('Generated flight ID:', newFlightId);
+      }
+      setFlightId(newFlightId);
       
       // Clear the summary cache when a new file is uploaded
       summaryCache.data = null;
       summaryCache.timestamp = null;
       summaryCache.reportType = null;
     } catch (error) {
-      console.error('Error uploading file:', error);
+      console.error('[App] Error uploading file:', error);
       alert('Error processing files. Please try again.');
       setProcessingState('idle');
       setAiSummaryState('idle');
-    } finally {
       setLoading(false);
     }
   };
@@ -156,12 +197,17 @@ function App() {
 
   const handleButtonClick = (contentKey) => {
     console.log('App - handleButtonClick called with:', contentKey);
+    console.log('App - isAIAssistSelected before:', isAIAssistSelected);
     
     // Always set the selected content key
     setSelectedContentKey(contentKey);
     
+    // Mark that user has interacted
+    setUserHasInteracted(true);
+    
     // Turn off AI Assist when a button is clicked
     if (isAIAssistSelected) {
+      console.log('App - Turning off AI Assist due to button click');
       setIsAIAssistSelected(false);
     }
     
@@ -420,14 +466,15 @@ function App() {
   }, []);
 
   useEffect(() => {
-    // Auto-show AI Assist only once after file upload
-    if (isFileUploaded && results.length > 0 && !hasShownAIAssist) {
-      console.log('[App] Auto-showing AI Summary after file upload');
+    // Auto-show AI Assist immediately when processing completes
+    // Only if user hasn't manually interacted with the interface
+    if (isFileUploaded && results.length > 0 && !hasShownAIAssist && processingState === 'completed' && !userHasInteracted) {
+      console.log('[App] Auto-showing AI Summary after processing completed');
       setIsAIAssistSelected(true);
       setActiveMainTab('healthCheck');
       setHasShownAIAssist(true);
     }
-  }, [isFileUploaded, results, hasShownAIAssist]);
+  }, [isFileUploaded, results, hasShownAIAssist, processingState, userHasInteracted]);
 
   // When content key changes, update the appropriate "last" variable
   useEffect(() => {
@@ -444,24 +491,27 @@ function App() {
   }, [selectedContentKey]);
 
   const handleAIAssistClick = () => {
-    console.log('AI Assist button clicked');
-    console.log('Current results:', results);
+    console.log('[App] AI Assist button clicked');
+    console.log('[App] isAIAssistSelected before:', isAIAssistSelected);
     setIsAIAssistSelected(true);
     setHasShownAIAssist(true);
+  };
+
+  // Callback to update AI summary state from AISummary component
+  const handleAISummaryStateChange = (newState) => {
+    console.log('[App] AI Summary state changed to:', newState);
+    console.log('[App] AI Summary callback:', newState);
+    setAiSummaryState(newState);
     
-    // // Force a fetch of AI summary if we have batch results
-    // if (results.some(item => item.key === "Batch processing Complete!")) {
-    //   console.log("Forcing AI summary fetch for batch results");
-    //   fetch('/get_ai_summary')
-    //     .then(response => response.json())
-    //     .then(data => {
-    //       console.log("Manual AI summary fetch:", data);
-    //       // You could update a context or state here if needed
-    //     })
-    //     .catch(error => {
-    //       console.error("Error fetching AI summary:", error);
-    //     });
-    // }
+    // Stop the main loader when AI analysis completes, fails, or goes idle
+    // Keep loader running when AI is generating
+    if (newState === 'completed' || newState === 'failed' || newState === 'idle') {
+      console.log('[App] Stopping main loader because AI analysis state:', newState);
+      setLoading(false);
+    } else if (newState === 'generating') {
+      console.log('[App] Keeping loader running - AI is generating');
+      // Don't stop loading here - loader will show "AI analyzing data" message
+    }
   };
 
   // Removed unused handleChatClick function
@@ -491,9 +541,62 @@ function App() {
     console.log('[App] flightId changed:', flightId);
   }, [flightId]);
 
+  // Safety timeout to prevent stuck loaders
+  useEffect(() => {
+    if (aiSummaryState === 'generating') {
+      console.log('[App] AI summary generating, setting safety timeout');
+      const timeout = setTimeout(() => {
+        console.log('[App] Safety timeout: AI summary took too long, forcing completion');
+        setAiSummaryState('failed');
+        setLoading(false);
+      }, 60000); // 60 seconds timeout
+      
+      return () => {
+        console.log('[App] Clearing AI summary safety timeout');
+        clearTimeout(timeout);
+      };
+    }
+  }, [aiSummaryState]);
+
+  // Centralized loader state management
+  const shouldShowLoader = useMemo(() => {
+    const shouldShow = loading || 
+           processingState === 'uploading' || 
+           processingState === 'processing' || 
+           (aiSummaryState === 'generating' && processingState === 'completed' && !isAIAssistSelected);
+    
+    console.log('[App] Loader state check:', { loading, processingState, aiSummaryState, isAIAssistSelected, shouldShow });
+    
+    return shouldShow;
+  }, [loading, processingState, aiSummaryState, isAIAssistSelected]);
+
+  // Helper function to get loader message based on state
+  const getLoaderMessage = () => {
+    if (processingState === 'uploading') {
+      return {
+        message: 'Uploading file...',
+        subMessage: 'Please wait while your file is being uploaded'
+      };
+    } else if (processingState === 'processing') {
+      return {
+        message: 'Processing log file...',
+        subMessage: 'This may take 1-2 minutes for complex analysis. Please be patient.'
+      };
+    } else if (aiSummaryState === 'generating' && processingState === 'completed') {
+      return {
+        message: 'AI analyzing data...',
+        subMessage: 'Generating intelligent insights from your flight data'
+      };
+    }
+    return {
+      message: 'Loading...',
+      subMessage: null
+    };
+  };
+
   return (
     <div className="App">
-      {loading && <Loader />}
+      {shouldShowLoader && <Loader {...getLoaderMessage()} />}
       <ResizableGridLayout isAIAssistSelected={isAIAssistSelected}>
         <div slot="top" className="top-section">
           <div className="header-container">
@@ -630,11 +733,15 @@ function App() {
               <div className="center-content">
                 {isAIAssistSelected ? (
                   <div className="ai-analysis-panel">
+                    {console.log('[App] Rendering AISummary component, isAIAssistSelected:', isAIAssistSelected)}
                     <AISummary
                       results={results}
                       timestamps={timestamps}
                       isAIAssistSelected={isAIAssistSelected}
                       setIsAIAssistSelected={setIsAIAssistSelected}
+                      processingState={processingState}
+                      aiSummaryState={aiSummaryState}
+                      onAISummaryStateChange={handleAISummaryStateChange}
                     />
                   </div>
                 ) : activeMainTab === 'healthCheck' ? (
@@ -746,6 +853,8 @@ function App() {
       >
         Test API
       </button>
+      
+      {/* Debug Panel temporarily disabled */}
     </div>
   );
 }

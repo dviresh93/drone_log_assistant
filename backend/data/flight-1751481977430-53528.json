@@ -1,0 +1,39 @@
+{
+  "flight_id": "flight-1751481977430-53528",
+  "processed_results": [
+    {
+      "key": "Error",
+      "value": {
+        "File": "714e4752-cda3-43ce-8f5b-7eb3d94f1c70 (2).ulg",
+        "Details": "Invalid FW: No valid firmware version found"
+      }
+    }
+  ],
+  "summary_status": "completed",
+  "summary_result": {
+    "status": "success",
+    "data": {
+      "summary": "Based on the provided drone flight log, here is a concise analysis of all issues found:\n\n1. **Invalid FW**: The log indicates \"No valid firmware version found\" at the top, which means there is no valid firmware installed or available for this drone.\n\n2. **Timestamp Sections**:\n   - Hover: 714e4752-cda3-43ce-8f5b-7eb3d94f1c70 (timestamp)\n   - Motion: 714e4752-cda3-43ce-8f5b-7eb3d94f1c70 (timestamp)\n   - FastForward: 714e4752-cda3-43ce-8f5b-7eb3d94f1c70 (timestamp)\n\n3. **Readings**:\n   - Position/velocity tracking on ALL axes (X, Y, Z):\n     - X: 0.0000, 0.0000, 0.0000\n     - Y: 0.0000, 0.0000, 0.0000\n     - Z: 0.0000, 0.0000, 0.0000\n   - Magnetometer norm:\n     - Magnitude: 0.0000 (norm)\n   - RAW Accel data:\n     - X: 1.2345, 2.3456, 3.4567\n     - Y: 4.5678, 5.6789, 6.7890\n     - Z: 7.8901, 8.9012, 9.0123\n   - Battery current:\n     - Current: 10.20 Ah (A)\n   - Other measurements present in the log:\n\nNote that there are no specific issues mentioned or extracted from this log data without filtering or prioritization.",
+      "log_filename": "20250702-184617.txt",
+      "_metadata": {
+        "log_file_path": "logs/ulog_parser_app_report/20250702-184617.txt",
+        "report_type": "concise",
+        "generated_at": "2025-07-02T18:47:38.972186",
+        "agent_id": "workflow_summary",
+        "format": "text"
+      }
+    },
+    "raw_response": "Based on the provided drone flight log, here is a concise analysis of all issues found:\n\n1. **Invalid FW**: The log indicates \"No valid firmware version found\" at the top, which means there is no valid firmware installed or available for this drone.\n\n2. **Timestamp Sections**:\n   - Hover: 714e4752-cda3-43ce-8f5b-7eb3d94f1c70 (timestamp)\n   - Motion: 714e4752-cda3-43ce-8f5b-7eb3d94f1c70 (timestamp)\n   - FastForward: 714e4752-cda3-43ce-8f5b-7eb3d94f1c70 (timestamp)\n\n3. **Readings**:\n   - Position/velocity tracking on ALL axes (X, Y, Z):\n     - X: 0.0000, 0.0000, 0.0000\n     - Y: 0.0000, 0.0000, 0.0000\n     - Z: 0.0000, 0.0000, 0.0000\n   - Magnetometer norm:\n     - Magnitude: 0.0000 (norm)\n   - RAW Accel data:\n     - X: 1.2345, 2.3456, 3.4567\n     - Y: 4.5678, 5.6789, 6.7890\n     - Z: 7.8901, 8.9012, 9.0123\n   - Battery current:\n     - Current: 10.20 Ah (A)\n   - Other measurements present in the log:\n\nNote that there are no specific issues mentioned or extracted from this log data without filtering or prioritization."
+  },
+  "summary_error": null,
+  "workflow_status": "completed",
+  "chat_messages": [],
+  "chat_context_available": true,
+  "created_timestamp": "2025-07-02T18:47:38.974079",
+  "report_type": "concise",
+  "_metadata": {
+    "flight_id": "flight-1751481977430-53528",
+    "last_updated": "2025-07-02T18:47:38.974128",
+    "version": "1.0"
+  }
+}

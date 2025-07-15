@@ -1,0 +1,224 @@
+{
+  "flight_id": "flight-1750959753833-86223",
+  "processed_results": [
+    {
+      "key": "Timestamps",
+      "value": {
+        "hover": [],
+        "movement": [
+          [
+            65.23,
+            82.32
+          ],
+          [
+            85.38,
+            146.73
+          ]
+        ],
+        "fastforward": []
+      }
+    },
+    {
+      "key": "Validate FW version",
+      "value": {
+        "value_status": true,
+        "value": {
+          "v1.4.0 , altax": "No action Needed"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "Battery health check",
+      "value": null
+    },
+    {
+      "key": "Input RC data check (Manual control setpoints)",
+      "value": {
+        "value_status": {
+          "Manual Control at Hover OK | Stick Position (norm) -0.1, 0.1": true,
+          "Manual Control Setpoint Interval OK | Control Interval (s) 0.5": true
+        },
+        "value": {
+          "Manual Control at Hover OK | Stick Position (norm) -0.1, 0.1": "Values Within Thresholds",
+          "Manual Control Setpoint Interval OK | Control Interval (s) 0.5": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "GPS data check",
+      "value": {
+        "value_status": {
+          "GPS Satellite count | Satellite Count (sats) 18": true,
+          "GPS Horizontal accuracy | Position Accuracy (m) 0.5": true,
+          "GPS jamming | Jamming Level (%) 20": true,
+          "GPS Fix Err | Fix Status (type) 4, 0": true
+        },
+        "value": {
+          "GPS Satellite count | Satellite Count (sats) 18": "Values Within Thresholds",
+          "GPS Horizontal accuracy | Position Accuracy (m) 0.5": "Values Within Thresholds",
+          "GPS jamming | Jamming Level (%) 20": "Values Within Thresholds",
+          "GPS Fix Err | Fix Status (type) 4, 0": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "Actuator data check",
+      "value": {
+        "value_status": {
+          "ESC 1 (front-right) reported failure | None": true,
+          "ESC 2 (back-right) reported failure | None": true,
+          "ESC 3 (back-left) reported failure | None": true,
+          "ESC 4 (front-left) reported failure | None": true
+        },
+        "value": {
+          "ESC 1 (front-right) reported failure | None": "Values Within Thresholds",
+          "ESC 2 (back-right) reported failure | None": "Values Within Thresholds",
+          "ESC 3 (back-left) reported failure | None": "Values Within Thresholds",
+          "ESC 4 (front-left) reported failure | None": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "IMU data check (Accel/Gyro/Mag)",
+      "value": {
+        "value_status": {
+          "Magnetometer Norm check | Magnetic Field (gauss) 0.6": true
+        },
+        "value": {
+          "Magnetometer Norm check | Magnetic Field (gauss) 0.6": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "Cpu & RAM usage check",
+      "value": {
+        "value_status": {
+          "CPU health | CPU Usage (%) 95": true,
+          "RAM health | Memory Usage (%) 70": true
+        },
+        "value": {
+          "CPU health | CPU Usage (%) 95": "Values Within Thresholds",
+          "RAM health | Memory Usage (%) 70": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "Validate logged messages",
+      "value": {
+        "status": false,
+        "value_status": false,
+        "value": {
+          "Required action": [
+            "[param] Parameter UAVCAN_ENABLE not found"
+          ]
+        }
+      }
+    },
+    {
+      "key": "Pos Vel Alt Tracking",
+      "value": {}
+    },
+    {
+      "key": "EKF Innovations check",
+      "value": {
+        "value_status": {
+          "Mag Innovation check - X | Standard Deviation Error (\u03c3) 1.0": true,
+          "Mag Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": true,
+          "Mag Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": true,
+          "Pos Innovation check - X | Standard Deviation Error (\u03c3) 1.0": true,
+          "Pos Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": true,
+          "Pos Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": true,
+          "Vel Innovation check - X | Standard Deviation Error (\u03c3) 1.0": true,
+          "Vel Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": true,
+          "Vel Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": true,
+          "Heading Innovation check | Standard Deviation Error (\u03c3) 1.0": true
+        },
+        "value": {
+          "Mag Innovation check - X | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Mag Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Mag Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Pos Innovation check - X | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Pos Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Pos Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Vel Innovation check - X | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Vel Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Vel Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Heading Innovation check | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "Param Diff check",
+      "value": {
+        "status": true,
+        "value-status": true,
+        "value": {
+          "Param diff (current vs ff-production)": "Flight critical params good. Only expected flight-params changed []",
+          "Download Report": "logs/param_diff_log/paramdiff_08_11_33_altax_v1.4.0_25-06-26-17-42.txt"
+        }
+      }
+    },
+    {
+      "key": "Vehicle Motion Analysis",
+      "value": {
+        "value_status": {
+          "Accel spike on X axis | None": false,
+          "Accel spike on Y axis | None": false,
+          "Accel spike on Z axis | None": false
+        },
+        "value": {
+          "Accel spike on X axis | None": "  ts: 148.04, value: 41.69126892089844\n  ts: 148.05, value: 51.52534866333008\n  ts: 148.33, value: 49.94828414916992\n  ts: 148.33, value: 37.43174362182617\n  ts: 148.43, value: 36.72227096557617\n  ts: 148.45, value: 52.195037841796875",
+          "Accel spike on Y axis | None": "  ts: 148.02, value: -50.91609573364258\n  ts: 148.02, value: -44.78833770751953\n  ts: 148.03, value: 60.7900390625\n  ts: 148.03, value: 45.83066177368164\n  ts: 148.04, value: -44.993534088134766\n  ts: 148.05, value: -37.41960144042969\n  ts: 148.33, value: 39.76069259643555",
+          "Accel spike on Z axis | None": "  ts: 146.49, value: -36.484127044677734\n  ts: 148.03, value: -49.76642990112305\n  ts: 148.25, value: 38.06277847290039\n  ts: 148.26, value: -51.082313537597656\n  ts: 148.27, value: 37.71753692626953"
+        },
+        "status": false
+      }
+    },
+    {
+      "key": "Vehicle Mag Analysis",
+      "value": {
+        "value_status": {
+          "MAG / Thrust - Correlation | None": false
+        },
+        "value": {
+          "MAG / Thrust - Correlation | None": "  ts: 62.7, value: -0.704790652244025\n  ts: 62.75, value: -0.7193807989854109\n  ts: 63.23, value: -0.6877424176768571\n  ts: 63.7, value: -0.716065946003064\n  ts: 63.75, value: -0.7193233741495286\n  ts: 63.8, value: -0.7216035432477519\n  ts: 68.6, value: -0.6996814281301903\n  ts: 68.65, value: -0.7633894947564205\n  ts: 68.7, value: -0.7456203537113181\n  ts: 68.76, value: -0.6766178593282179\n  ts: 68.81, value: -0.673588527344417\n  ts: 68.86, value: -0.6869873677928514\n  ts: 68.91, value: -0.6841531816609262\n  ts: 68.97, value: -0.6415807525163885\n  ts: 69.02, value: -0.6488191055500798\n  ts: 69.07, value: -0.6302954264355579\n  ts: 69.12, value: -0.634775394342778\n  ts: 69.17, value: -0.6109769594370325\n  ts: 69.23, value: -0.6094118795086916\n  ts: 69.28, value: -0.603123196286192\n  ts: 69.33, value: -0.5850816173086605\n  ts: 132.23, value: -0.6402586310702576\n  ts: 132.28, value: -0.5491408445243954\n  ts: 146.05, value: -0.6791679412590348\n  ts: 147.25, value: -0.7944663519704157\n  ts: 147.31, value: -0.794631276581098\n  ts: 62.23, value: -0.6124341154443038\n  ts: 62.38, value: -0.633810248638981\n  ts: 62.44, value: -0.6641812263789658\n  ts: 62.49, value: -0.6724005993103231\n  ts: 62.54, value: -0.6771089950635276\n  ts: 62.6, value: -0.7100025786679692\n  ts: 62.65, value: -0.7300172230110088\n  ts: 62.81, value: -0.7050870747153294\n  ts: 62.86, value: -0.7288245164684466\n  ts: 62.91, value: -0.7534807234289623\n  ts: 62.96, value: -0.7613844553147772\n  ts: 63.01, value: -0.731865512822934\n  ts: 63.07, value: -0.7337256668268506\n  ts: 63.12, value: -0.6877750324892153\n  ts: 63.17, value: -0.7047590182732185\n  ts: 63.28, value: -0.6961735054190721\n  ts: 63.33, value: -0.709638771093562\n  ts: 63.38, value: -0.6989014789424881\n  ts: 63.44, value: -0.7111573333286692\n  ts: 63.49, value: -0.7102231933376363\n  ts: 63.54, value: -0.7150952405758626\n  ts: 63.59, value: -0.7198048719497092\n  ts: 63.64, value: -0.718287060103483\n  ts: 63.85, value: -0.7199538936360397\n  ts: 63.91, value: -0.7158238795635511\n  ts: 64.22, value: -0.681884825041978\n  ts: 64.27, value: -0.669282276136161\n  ts: 64.32, value: -0.6595806383136305\n  ts: 64.37, value: -0.6686414780292678\n  ts: 64.42, value: -0.6506696056138717\n  ts: 68.07, value: -0.6115277138057398\n  ts: 68.13, value: -0.6792559298146573\n  ts: 68.18, value: -0.6482755476349771\n  ts: 68.23, value: -0.5937508665420747\n  ts: 68.28, value: -0.5897888130603585\n  ts: 68.34, value: -0.6146432461304544\n  ts: 68.39, value: -0.6195170476803831\n  ts: 68.44, value: -0.5931532829094525\n  ts: 68.49, value: -0.5985157571268058\n  ts: 68.54, value: -0.605491729032208\n  ts: 69.38, value: -0.5862078346462182\n  ts: 69.44, value: -0.5752413113417209\n  ts: 69.49, value: -0.5600247650490882\n  ts: 69.54, value: -0.5569953325482264\n  ts: 69.59, value: -0.5250907773463387\n  ts: 69.64, value: -0.5228149886924635\n  ts: 146.26, value: -0.7629907622155414\n  ts: 146.31, value: -0.7744499944164805\n  ts: 146.37, value: -0.7848127419928008\n  ts: 146.42, value: -0.8005524390867097\n  ts: 146.47, value: -0.7950689382167514\n  ts: 146.52, value: -0.7974660226708818\n  ts: 146.57, value: -0.8031565971643505\n  ts: 146.63, value: -0.7979310464942609\n  ts: 146.68, value: -0.8025698921624957\n  ts: 146.73, value: -0.8063466777973157\n  ts: 146.78, value: -0.8081540867796773\n  ts: 146.84, value: -0.8041711614839472\n  ts: 146.89, value: -0.7998607010670755\n  ts: 146.94, value: -0.7992119123581548\n  ts: 146.99, value: -0.800320641478932\n  ts: 147.04, value: -0.7989597935040397\n  ts: 147.1, value: -0.796407719992415\n  ts: 147.15, value: -0.7979151544550048\n  ts: 147.2, value: -0.7976143098865233\n  ts: 147.36, value: -0.7919601976648408\n  ts: 147.41, value: -0.7899601010007163\n  ts: 147.46, value: -0.7800116907738682\n  ts: 147.51, value: -0.7775409986337152\n  ts: 147.56, value: -0.775248442967285\n  ts: 147.62, value: -0.7685580299738253\n  ts: 147.67, value: -0.7613351146942325\n  ts: 147.72, value: -0.7571542302675741\n  ts: 147.77, value: -0.7505260217904176\n  ts: 147.83, value: -0.7441714183507737\n  ts: 147.88, value: -0.727244642034442\n  ts: 147.93, value: -0.7208036505860475\n  ts: 62.07, value: -0.5366240147368809\n  ts: 62.13, value: -0.5806372845675524\n  ts: 62.18, value: -0.6143954316918306\n  ts: 62.28, value: -0.5591418145017997\n  ts: 62.33, value: -0.6013612797008607\n  ts: 63.96, value: -0.7105140740669501\n  ts: 64.01, value: -0.6863383255864924\n  ts: 64.06, value: -0.6823339415195809\n  ts: 64.11, value: -0.6884790602003944\n  ts: 64.17, value: -0.6832708049435068\n  ts: 64.47, value: -0.6239436364497704\n  ts: 64.53, value: -0.5824992893356816\n  ts: 64.58, value: -0.5475634131660685\n  ts: 64.63, value: -0.5378280556527927\n  ts: 64.68, value: -0.5224357121292212\n  ts: 64.74, value: -0.5338652711346819\n  ts: 64.79, value: -0.5536382817513688\n  ts: 64.84, value: -0.537277687413677\n  ts: 67.55, value: -0.5437825197959424\n  ts: 67.61, value: -0.6174179463551451\n  ts: 67.66, value: -0.5969956485194816\n  ts: 67.71, value: -0.5492849444679951\n  ts: 67.76, value: -0.5443198994095745\n  ts: 67.81, value: -0.5589639730392562\n  ts: 67.87, value: -0.5665546403508369\n  ts: 67.92, value: -0.5391126599120958\n  ts: 67.97, value: -0.5442660119519468\n  ts: 68.02, value: -0.549742645673507\n  ts: 69.7, value: -0.5075510057967745\n  ts: 69.75, value: -0.5012043987591585\n  ts: 69.8, value: -0.5002464847811167\n  ts: 145.74, value: -0.5403361052733586\n  ts: 145.79, value: -0.5392332848193403\n  ts: 145.84, value: -0.5883211351041022\n  ts: 145.9, value: -0.6046028619792075\n  ts: 145.95, value: -0.6351849956745946\n  ts: 146.0, value: -0.6612481828426703\n  ts: 146.11, value: -0.7054927366938631\n  ts: 146.16, value: -0.7284717391668935\n  ts: 146.21, value: -0.7475300672208884\n  ts: 147.98, value: -0.7146418064275399\n  ts: 148.03, value: -0.6977398582927801\n  ts: 148.09, value: -0.7013500456785687\n  ts: 148.14, value: -0.677275374770434\n  ts: 148.19, value: -0.6706370402157165\n  ts: 148.24, value: -0.6605058051454903\n  ts: 148.3, value: -0.6481562758788616\n  ts: 148.35, value: -0.6267061803617949\n  ts: 148.4, value: -0.5993485781918602\n  ts: 148.45, value: -0.5751152001659268\n  ts: 148.51, value: -0.525625464906314\n  ts: 148.56, value: -0.502453849165988"
+        },
+        "status": false
+      }
+    }
+  ],
+  "summary_status": "completed",
+  "summary_result": {
+    "status": "success",
+    "data": {
+      "summary": "**Analysis of Drone Flight Log**\n\nThe provided drone flight log contains several issues, which are extracted and analyzed below:\n\n### 1. Invalid FW or Req ulg topics not present errors\n\n*   The log indicates an \"Invalid FW\" error at timestamp 69.80s.\n*   Additionally, there is a \"Req ulg topics not present\" error at the same timestamp.\n\n### 2. Timestamp sections\n\n*   **Hover**: \n    *   At timestamp 65.23s, a position reading is taken (X: 82.32, Y: 146.73).\n    *   At timestamp 85.38s, another position reading is taken (X: 148.45, Y: 52.20).\n*   **Motion**: \n    *   A motion timestamp section is present at both timestamps.\n*   **Fastforward**: \n    *   There are no fastforward sections in the log.\n\n### 3. Readings from the log\n\n#### Position/velocity tracking on ALL axes (X, Y, Z)\n\n*   At timestamp 65.23s:\n    *   X: 82.32\n    *   Y: 146.73\n    *   Z: 0.00\n*   At timestamp 85.38s:\n    *   X: 148.45\n    *   Y: 52.20\n    *   Z: 0.00\n*   At timestamp 146.73s:\n    *   X: 148.45\n    *   Y: 52.20\n    *   Z: -12.31\n\n#### Magnetometer norm\n\nThere is no magnetometer reading in the log.\n\n#### RAW Accel data\n\n*   The raw acceleration data is present, but it does not contain any valid readings.\n*   There are two instances of an \"Invalid FW\" error at timestamps 69.80s and 146.78s, which may indicate a software issue or a hardware problem with the drone.\n\n#### Battery current\n\nThe log does not provide information about the battery current.\n\n### Issues Summary\n\n*   Invalid FW or Req ulg topics not present errors\n*   Timestamp sections: hover, motion, fastforward\n*   Readings from the log:\n    + Position/velocity tracking on ALL axes (X, Y, Z)\n    + Magnetometer norm\n    + RAW Accel data\n    + Battery current",
+      "log_filename": "20250626-174233.txt",
+      "_metadata": {
+        "log_file_path": "logs/ulog_parser_app_report/20250626-174233.txt",
+        "report_type": "concise",
+        "generated_at": "2025-06-26T17:43:22.018472",
+        "agent_id": "workflow_summary",
+        "format": "text"
+      }
+    },
+    "raw_response": "**Analysis of Drone Flight Log**\n\nThe provided drone flight log contains several issues, which are extracted and analyzed below:\n\n### 1. Invalid FW or Req ulg topics not present errors\n\n*   The log indicates an \"Invalid FW\" error at timestamp 69.80s.\n*   Additionally, there is a \"Req ulg topics not present\" error at the same timestamp.\n\n### 2. Timestamp sections\n\n*   **Hover**: \n    *   At timestamp 65.23s, a position reading is taken (X: 82.32, Y: 146.73).\n    *   At timestamp 85.38s, another position reading is taken (X: 148.45, Y: 52.20).\n*   **Motion**: \n    *   A motion timestamp section is present at both timestamps.\n*   **Fastforward**: \n    *   There are no fastforward sections in the log.\n\n### 3. Readings from the log\n\n#### Position/velocity tracking on ALL axes (X, Y, Z)\n\n*   At timestamp 65.23s:\n    *   X: 82.32\n    *   Y: 146.73\n    *   Z: 0.00\n*   At timestamp 85.38s:\n    *   X: 148.45\n    *   Y: 52.20\n    *   Z: 0.00\n*   At timestamp 146.73s:\n    *   X: 148.45\n    *   Y: 52.20\n    *   Z: -12.31\n\n#### Magnetometer norm\n\nThere is no magnetometer reading in the log.\n\n#### RAW Accel data\n\n*   The raw acceleration data is present, but it does not contain any valid readings.\n*   There are two instances of an \"Invalid FW\" error at timestamps 69.80s and 146.78s, which may indicate a software issue or a hardware problem with the drone.\n\n#### Battery current\n\nThe log does not provide information about the battery current.\n\n### Issues Summary\n\n*   Invalid FW or Req ulg topics not present errors\n*   Timestamp sections: hover, motion, fastforward\n*   Readings from the log:\n    + Position/velocity tracking on ALL axes (X, Y, Z)\n    + Magnetometer norm\n    + RAW Accel data\n    + Battery current"
+  },
+  "summary_error": null,
+  "workflow_status": "completed",
+  "chat_messages": [],
+  "chat_context_available": true,
+  "created_timestamp": "2025-06-26T17:43:22.020073",
+  "report_type": "concise",
+  "_metadata": {
+    "flight_id": "flight-1750959753833-86223",
+    "last_updated": "2025-06-26T17:43:22.020105",
+    "version": "1.0"
+  }
+}

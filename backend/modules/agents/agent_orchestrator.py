@@ -63,11 +63,21 @@ class AgentOrchestrator:
                 base_log_parser_module=self.base_log_parser_module
             )
             
-            # Create chat agent with reference to summary agent
+            # Create chat agent with reference to summary agent and base module
             self.chat_agent = ChatAgent(
                 agent_id=f"chat_{session_id}",
                 summary_agent=self.summary_agent
             )
+            
+            # Inject base_log_parser_module and processed_results into chat agent
+            if self.base_log_parser_module:
+                self.chat_agent.base_log_parser_module = self.base_log_parser_module
+                # If processed_results are available, inject them too
+                if hasattr(self.base_log_parser_module, 'processed_results'):
+                    self.chat_agent.processed_results = self.base_log_parser_module.processed_results
+                elif hasattr(self, 'processed_results'):
+                    # Fallback to orchestrator's processed_results if available
+                    self.chat_agent.processed_results = self.processed_results
             
             # Register agents with the manager
             self.agent_manager.register_agent(self.summary_agent)
@@ -159,29 +169,178 @@ class AgentOrchestrator:
         Returns:
             Dict containing the chat response
         """
-        if not self.chat_agent or not self.chat_agent.is_running():
+        self.logger.info(f"[ORCHESTRATOR_CHAT] Starting chat message processing for flight_id: {flight_id}")
+        self.logger.info(f"[ORCHESTRATOR_CHAT] User message: {user_message[:100]}...")
+        
+        if not self.chat_agent:
+            self.logger.error(f"[ORCHESTRATOR_CHAT] Chat agent is not initialized")
             return {
                 "status": "error",
-                "message": "Chat agent is not running",
+                "message": "Chat agent is not initialized",
                 "response": "Chat service is not available. Please try again later."
             }
         
+        # Log chat agent status
+        agent_status = self.chat_agent.get_status()
+        self.logger.info(f"[ORCHESTRATOR_CHAT] Chat agent status: {agent_status}")
+        
+        # Check if this is chat-only mode
+        is_chat_only = self._is_chat_only_mode()
+        self.logger.info(f"[ORCHESTRATOR_CHAT] Chat-only mode: {is_chat_only}")
+        
+        # For chat-only orchestrations, the agent doesn't need to be "running"
+        # It just needs to be initialized and ready to process messages
+        # Only check if agent is running when NOT in chat-only mode
+        if not is_chat_only and not self.chat_agent.is_running():
+            # In full orchestrations, also accept COMPLETED status as valid
+            if agent_status != AgentStatus.COMPLETED:
+                self.logger.warning(f"[ORCHESTRATOR_CHAT] Chat agent is not running (status: {agent_status}) and not in chat-only mode")
+                return {
+                    "status": "error",
+                    "message": "Chat agent is not running",
+                    "response": "Chat service is not available. Please try again later."
+                }
+            else:
+                self.logger.info(f"[ORCHESTRATOR_CHAT] Chat agent is COMPLETED, allowing chat in full orchestration")
+        
+        # Additional check: if in chat-only mode, ensure the agent is at least initialized
+        if is_chat_only:
+            self.logger.info(f"[ORCHESTRATOR_CHAT] Chat-only mode detected, agent status: {agent_status}")
+            # In chat-only mode, we accept IDLE, RUNNING, or COMPLETED status
+            if agent_status == AgentStatus.ERROR:
+                self.logger.error(f"[ORCHESTRATOR_CHAT] Chat agent is in error state in chat-only mode")
+                return {
+                    "status": "error",
+                    "message": "Chat agent is in error state",
+                    "response": "Chat service encountered an error. Please try again later."
+                }
+        
         try:
+            self.logger.info(f"[ORCHESTRATOR_CHAT] Calling chat agent process_message")
             response = self.chat_agent.process_message(
                 user_message, 
                 flight_id or self._current_session_id
             )
             
-            self.logger.info(f"Processed chat message, status: {response.get('status')}")
+            self.logger.info(f"[ORCHESTRATOR_CHAT] Chat agent returned response with status: {response.get('status')}")
+            self.logger.info(f"[ORCHESTRATOR_CHAT] Response preview: {response.get('response', '')[:200]}...")
+            
             return response
             
         except Exception as e:
-            self.logger.error(f"Error processing chat message: {str(e)}", exc_info=True)
+            self.logger.error(f"[ORCHESTRATOR_CHAT] Error processing chat message: {str(e)}", exc_info=True)
             return {
                 "status": "error",
                 "message": f"Error processing message: {str(e)}",
                 "response": "I encountered an error processing your message. Please try again."
             }
+    
+    def process_chat_message_stream(self, user_message: str, flight_id: Optional[str] = None):
+        """
+        Process a chat message through the chat agent with streaming response.
+        
+        Args:
+            user_message: The user's message
+            flight_id: Optional flight ID
+            
+        Yields:
+            Dict containing streaming response chunks
+        """
+        self.logger.info(f"[ORCHESTRATOR_CHAT_STREAM] Starting streaming chat message processing for flight_id: {flight_id}")
+        self.logger.info(f"[ORCHESTRATOR_CHAT_STREAM] User message: {user_message[:100]}...")
+        
+        if not self.chat_agent:
+            self.logger.error(f"[ORCHESTRATOR_CHAT_STREAM] Chat agent is not initialized")
+            yield {
+                "error": True,
+                "message": "Chat agent is not initialized",
+                "chunk": "Chat service is not available. Please try again later."
+            }
+            return
+        
+        # Log chat agent status
+        agent_status = self.chat_agent.get_status()
+        self.logger.info(f"[ORCHESTRATOR_CHAT_STREAM] Chat agent status: {agent_status}")
+        
+        # Check if this is chat-only mode
+        is_chat_only = self._is_chat_only_mode()
+        self.logger.info(f"[ORCHESTRATOR_CHAT_STREAM] Chat-only mode: {is_chat_only}")
+        
+        # For chat-only orchestrations, the agent doesn't need to be "running"
+        # It just needs to be initialized and ready to process messages
+        # Only check if agent is running when NOT in chat-only mode
+        if not is_chat_only and not self.chat_agent.is_running():
+            # In full orchestrations, also accept COMPLETED status as valid
+            if agent_status != AgentStatus.COMPLETED:
+                self.logger.warning(f"[ORCHESTRATOR_CHAT_STREAM] Chat agent is not running (status: {agent_status}) and not in chat-only mode")
+                yield {
+                    "error": True,
+                    "message": "Chat agent is not running",
+                    "chunk": "Chat service is not available. Please try again later."
+                }
+                return
+            else:
+                self.logger.info(f"[ORCHESTRATOR_CHAT_STREAM] Chat agent is COMPLETED, allowing chat in full orchestration")
+        
+        # Additional check: if in chat-only mode, ensure the agent is at least initialized
+        if is_chat_only:
+            self.logger.info(f"[ORCHESTRATOR_CHAT_STREAM] Chat-only mode detected, agent status: {agent_status}")
+            # In chat-only mode, we accept IDLE, RUNNING, or COMPLETED status
+            if agent_status == AgentStatus.ERROR:
+                self.logger.error(f"[ORCHESTRATOR_CHAT_STREAM] Chat agent is in error state in chat-only mode")
+                yield {
+                    "error": True,
+                    "message": "Chat agent is in error state",
+                    "chunk": "Chat service encountered an error. Please try again later."
+                }
+                return
+        
+        try:
+            self.logger.info(f"[ORCHESTRATOR_CHAT_STREAM] Calling chat agent process_message_stream")
+            
+            chunk_count = 0
+            # Stream the response through the chat agent
+            for chunk_data in self.chat_agent.process_message_stream(
+                user_message, 
+                flight_id or self._current_session_id
+            ):
+                chunk_count += 1
+                if chunk_count == 1:
+                    self.logger.info(f"[ORCHESTRATOR_CHAT_STREAM] First chunk received: {chunk_data}")
+                yield chunk_data
+            
+            self.logger.info(f"[ORCHESTRATOR_CHAT_STREAM] Streaming completed with {chunk_count} chunks")
+            
+        except Exception as e:
+            self.logger.error(f"[ORCHESTRATOR_CHAT_STREAM] Error processing streaming chat message: {str(e)}", exc_info=True)
+            yield {
+                "error": True,
+                "message": f"Error processing message: {str(e)}",
+                "chunk": "I encountered an error processing your message. Please try again."
+            }
+    
+    def _is_chat_only_mode(self) -> bool:
+        """
+        Check if this orchestrator is in chat-only mode (no file processing).
+        
+        Returns:
+            bool: True if in chat-only mode
+        """
+        return self.base_log_parser_module is None
+    
+    def inject_processed_results(self, processed_results: Dict[str, Any]):
+        """
+        Inject processed results into the orchestrator and chat agent.
+        
+        Args:
+            processed_results: Results from log processing
+        """
+        self.processed_results = processed_results
+        
+        # Update chat agent with processed results if it exists
+        if self.chat_agent:
+            self.chat_agent.processed_results = processed_results
+            self.logger.info(f"Injected processed results into chat agent: {len(processed_results) if isinstance(processed_results, list) else 'dict'} items")
     
     def get_summary_result(self) -> Optional[Dict[str, Any]]:
         """

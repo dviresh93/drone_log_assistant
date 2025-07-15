@@ -70,45 +70,37 @@ class SummarizeUlogAgent():
         # Remove global blocking - different report types should be independent requests
         
         try:
-            logger.info(f"🚀 Starting AI summary generation with report_type: {report_type}")
-            logger.info(f"🤖 Using LLM model: {getattr(self.llm_client, 'model', 'unknown')}")
+            logger.info(f"Starting AI summary generation with report_type: {report_type}")
             
             # Get the log file and content
-            logger.info("📁 Step 1: Getting latest log file...")
             log_file_path = self._get_latest_log_file()
             if not log_file_path:
-                logger.error("❌ No log file found")
+                logger.error("No log file found")
                 return {"status": "error", "message": "No log file available"}
                 
-            logger.info(f"📄 Step 2: Reading log file: {log_file_path}")
             log_content = self._read_log_file(log_file_path)
-            logger.info(f"📊 Log content length: {len(log_content) if log_content else 0} chars")
             
             if not log_content or log_content.startswith("Error"):
-                logger.error("❌ Failed to read log content")
+                logger.error("Failed to read log content")
                 return {"status": "error", "message": "Failed to read log content"}
             
             # Build the prompt using the appropriate template
-            logger.info("🔨 Step 3: Building prompt...")
             prompt_text = self._prepare_prompt(log_content, report_type)
-            logger.info(f"💭 Prompt length: {len(prompt_text) if prompt_text else 0} chars")
             
             if not prompt_text or prompt_text.startswith("Error"):
-                logger.error("❌ Failed to build prompt")
+                logger.error("Failed to build prompt")
                 return {"status": "error", "message": "Failed to build prompt"}
             
             # Call the LLM
-            logger.info("🤖 Step 4: Calling LLM...")
             import time
             start_time = time.time()
             result = self._improved_llm_call(prompt_text)
             elapsed = time.time() - start_time
-            logger.info(f"✅ LLM Response received in {elapsed:.1f}s")
+            logger.info(f"LLM Response received in {elapsed:.1f}s")
             
             # Process the LLM result
-            logger.info("🔄 Step 5: Processing result...")
             processed_result = self._process_llm_result(result, log_file_path)
-            logger.info("🎉 Summary generation completed")
+            logger.info("Summary generation completed")
             
             return processed_result
         except Exception as e:
@@ -129,39 +121,32 @@ class SummarizeUlogAgent():
             Streaming chunks of the summary generation process
         """
         try:
-            logger.info(f"🚀 Starting streaming AI summary generation with report_type: {report_type}")
+            logger.info(f"Starting streaming AI summary generation with report_type: {report_type}")
             
             # Get the log file and content
-            logger.info("📁 Step 1: Getting latest log file...")
             log_file_path = self._get_latest_log_file()
             if not log_file_path:
-                logger.error("❌ No log file found")
+                logger.error("No log file found")
                 yield {"error": "No log file available"}
                 return
                 
-            logger.info(f"📄 Step 2: Reading log file: {log_file_path}")
             log_content = self._read_log_file(log_file_path)
-            logger.info(f"📊 Log content length: {len(log_content) if log_content else 0} chars")
             
             if not log_content or log_content.startswith("Error"):
-                logger.error("❌ Failed to read log content")
+                logger.error("Failed to read log content")
                 yield {"error": "Failed to read log content"}
                 return
             
             # Build the prompt using the appropriate template
-            logger.info("🔨 Step 3: Building prompt...")
             prompt_text = self._prepare_prompt(log_content, report_type)
-            logger.info(f"💭 Prompt length: {len(prompt_text) if prompt_text else 0} chars")
             
             if not prompt_text or prompt_text.startswith("Error"):
-                logger.error("❌ Failed to build prompt")
+                logger.error("Failed to build prompt")
                 yield {"error": "Failed to build prompt"}
                 return
             
             # Stream the LLM response
-            logger.info("🤖 Step 4: Starting streaming LLM call...")
             if LLM_PROVIDER == "ollama":
-                logger.info("🚀 Starting Ollama streaming directly...")
                 accumulated_text = ""
                 chunk_count = 0
                 for chunk in self._call_ollama_stream(prompt_text):
@@ -173,7 +158,6 @@ class SummarizeUlogAgent():
                     yield {"chunk": chunk, "accumulated": accumulated_text}
                 
                 # Process the final result
-                logger.info(f"🔄 Step 5: Processing final result with {chunk_count} chunks, {len(accumulated_text)} chars")
                 processed_result = self._process_llm_result(accumulated_text, log_file_path)
                 yield {"final": processed_result}
             else:
@@ -186,7 +170,7 @@ class SummarizeUlogAgent():
             logger.error(f"Error in generate_summary_stream: {str(e)}", exc_info=True)
             yield {"error": f"Error processing log: {str(e)}"}
         finally:
-            logger.info("🎉 Streaming summary generation completed")
+            logger.info("Streaming summary generation completed")
     
     def _get_latest_log_file(self):
         """Get the latest log file from the logs directory."""
@@ -333,10 +317,6 @@ class SummarizeUlogAgent():
     def _call_ollama_stream(self, prompt, system_prompt=None):
         """Call Ollama with streaming response using our existing client."""
         try:
-            logger.info("🔄 Using existing OllamaClient for streaming...")
-            logger.info(f"📝 Prompt length: {len(prompt)} chars")
-            logger.info(f"🎯 Model: {self.llm_client.model}")
-            
             # Use our existing OllamaClient.generate_stream method that was working
             stream_generator = self.llm_client.generate_stream(
                 prompt=prompt,
@@ -347,19 +327,11 @@ class SummarizeUlogAgent():
                 retry_count=3
             )
             
-            logger.info("✅ Stream generator created successfully")
-            logger.info("🔄 Starting to iterate over stream...")
-            
-            chunk_count = 0
             for chunk in stream_generator:
-                chunk_count += 1
-                logger.info(f"📦 Yielding chunk {chunk_count}: {len(chunk) if chunk else 0} chars")
                 yield chunk
-                
-            logger.info(f"🏁 Stream iteration completed with {chunk_count} chunks")
             
         except Exception as e:
-            logger.error(f"❌ Error calling Ollama stream: {str(e)}", exc_info=True)
+            logger.error(f"Error calling Ollama stream: {str(e)}", exc_info=True)
             yield f"Error: {str(e)}"
     
     def _call_openai(self, prompt_text: str) -> Optional[str]:

@@ -1,0 +1,39 @@
+{
+  "flight_id": "flight-1751311090295-40257",
+  "processed_results": [
+    {
+      "key": "Error",
+      "value": {
+        "File": "08_35_00.ulg",
+        "Details": "Missing Topics: Required topics not found: vehicle_local_position_setpoint\nMissing Required Topics: Required topics missing: vehicle_command, open_drone_id_system, vehicle_local_position_setpoint, trajectory_setpoint, position_setpoint_triplet"
+      }
+    }
+  ],
+  "summary_status": "completed",
+  "summary_result": {
+    "status": "success",
+    "data": {
+      "summary": "Based on the provided drone flight log, here is a concise analysis of every issue found:\n\n1. **Invalid FW** or **Req ulg topics not present**: The log indicates an error with the firmware version (FW) and missing required topics.\n\n2. **Missing Topics**: The following required topics are missing from the log:\n   - `vehicle_local_position_setpoint`\n   - `trajectory_setpoint`\n   - `position_setpoint_triplet`\n\n3. **Timestamp Issues**:\n   - Hover: Not present\n   - Motion: Not present\n   - Fastforward: Not present\n\n4. **Reading Issues**:\n   - Position/velocity tracking on ALL axes (X, Y, Z): Present\n   - Magnetometer norm: Present\n   - RAW Accel data: Present\n   - Battery current: Present\n   - Other measurements: Present",
+      "log_filename": "20250630-191810.txt",
+      "_metadata": {
+        "log_file_path": "logs/ulog_parser_app_report/20250630-191810.txt",
+        "report_type": "concise",
+        "generated_at": "2025-06-30T19:18:39.993000",
+        "agent_id": "workflow_summary",
+        "format": "text"
+      }
+    },
+    "raw_response": "Based on the provided drone flight log, here is a concise analysis of every issue found:\n\n1. **Invalid FW** or **Req ulg topics not present**: The log indicates an error with the firmware version (FW) and missing required topics.\n\n2. **Missing Topics**: The following required topics are missing from the log:\n   - `vehicle_local_position_setpoint`\n   - `trajectory_setpoint`\n   - `position_setpoint_triplet`\n\n3. **Timestamp Issues**:\n   - Hover: Not present\n   - Motion: Not present\n   - Fastforward: Not present\n\n4. **Reading Issues**:\n   - Position/velocity tracking on ALL axes (X, Y, Z): Present\n   - Magnetometer norm: Present\n   - RAW Accel data: Present\n   - Battery current: Present\n   - Other measurements: Present"
+  },
+  "summary_error": null,
+  "workflow_status": "completed",
+  "chat_messages": [],
+  "chat_context_available": true,
+  "created_timestamp": "2025-06-30T19:18:39.994960",
+  "report_type": "concise",
+  "_metadata": {
+    "flight_id": "flight-1751311090295-40257",
+    "last_updated": "2025-06-30T19:18:39.995007",
+    "version": "1.0"
+  }
+}

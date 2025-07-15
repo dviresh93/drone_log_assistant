@@ -33,6 +33,17 @@ except ImportError:
     DEFAULT_OLLAMA_MODEL = "mock"
     OLLAMA_BASE_URL = "mock"
 
+# Fallback for testing without LLM dependencies
+class MockLLMClient:
+    def __init__(self, *args, **kwargs):
+        pass
+    def generate_response(self, prompt):
+        return "Mock response for testing"
+    def invoke(self, prompt):
+        class MockResponse:
+            content = "Mock response for testing"
+        return MockResponse()
+
 # Import LLM clients based on provider - with fallback
 try:
     if LLM_PROVIDER == "ollama":
@@ -41,17 +52,6 @@ try:
         from langchain_openai import ChatOpenAI
         from config.llm.llm_settings import DEFAULT_OPENAI_MODEL, DEFAULT_TEMPERATURE
 except ImportError:
-    # Fallback for testing without LLM dependencies
-    class MockLLMClient:
-        def __init__(self, *args, **kwargs):
-            pass
-        def generate_response(self, prompt):
-            return "Mock response for testing"
-        def invoke(self, prompt):
-            class MockResponse:
-                content = "Mock response for testing"
-            return MockResponse()
-    
     OllamaClient = MockLLMClient
     ChatOpenAI = MockLLMClient
     DEFAULT_OPENAI_MODEL = "mock"
@@ -73,6 +73,9 @@ class SummaryAgent(BaseAgent):
         """
         super().__init__(agent_id, "SummaryAgent")
         
+        self.logger.info(f"[SUMMARY_AGENT] Initializing with agent_id: {agent_id}")
+        self.logger.info(f"[SUMMARY_AGENT] Base log parser module: {base_log_parser_module}")
+        
         self.base_log_parser_module = base_log_parser_module
         self.template_manager = TemplateManager()
         
@@ -84,17 +87,20 @@ class SummaryAgent(BaseAgent):
         self.max_retries = 3
         self.retry_delay = 2
         
-        self.logger.info("SummaryAgent initialized successfully")
+        self.logger.info(f"[SUMMARY_AGENT] Initialized successfully with status: {self.get_status()}")
+        self.logger.info(f"[SUMMARY_AGENT] Is running: {self.is_running()}")
+        self.logger.info(f"[SUMMARY_AGENT] Is completed: {self.is_completed()}")
     
     def _init_llm_client(self):
-        """Initialize the appropriate LLM client"""
+        """Initialize the appropriate LLM client for summary generation"""
         try:
             if LLM_PROVIDER == "ollama":
+                # Create dedicated summary instance
                 self.llm_client = OllamaClient(
                     base_url=OLLAMA_BASE_URL,
-                    model=DEFAULT_OLLAMA_MODEL
+                    instance_name="summary"  # Dedicated summary instance
                 )
-                self.logger.info(f"Using Ollama LLM provider with model {DEFAULT_OLLAMA_MODEL}")
+                self.logger.info(f"Summary agent using dedicated Ollama instance")
             else:
                 # Default to OpenAI
                 self.llm_client = ChatOpenAI(
@@ -198,14 +204,15 @@ class SummaryAgent(BaseAgent):
             return f"Error reading log file: {str(e)}"
     
     def _call_llm_with_retry(self, prompt: str) -> str:
-        """Call the LLM with retry logic"""
+        """Call the LLM with retry logic - standardized approach"""
         last_error = None
         
         for attempt in range(self.max_retries):
             try:
                 self.logger.debug(f"LLM call attempt {attempt + 1}/{self.max_retries}")
                 
-                if hasattr(self.llm_client, 'generate_response'):
+                # Simplified detection: check for LLM_PROVIDER instead of method introspection
+                if LLM_PROVIDER == "ollama":
                     response = self._call_ollama(prompt)
                 else:
                     response = self._call_openai(prompt)
@@ -228,9 +235,14 @@ class SummaryAgent(BaseAgent):
         return f"Error: LLM call failed after {self.max_retries} attempts: {last_error}"
     
     def _call_ollama(self, prompt: str) -> str:
-        """Call Ollama LLM"""
+        """Call Ollama LLM using the standardized interface"""
         try:
-            response = self.llm_client.generate_response(prompt)
+            response = self.llm_client.generate_response(
+                prompt=prompt,
+                temperature=0.3,  # Lower temperature for analysis
+                max_tokens=1000,
+                timeout=120
+            )
             return response if response else "Error: Empty response from Ollama"
         except Exception as e:
             return f"Error calling Ollama: {str(e)}"

@@ -10,41 +10,36 @@ import hashlib
 
 logger = logging.getLogger(__name__)
 
-# Add at the top of the file
-_ollama_client_instance = None
-
 class OllamaClient:
     """
     Optimized client for interacting with the Ollama API for local LLM inference.
+    Supports multiple instances for different use cases (chat vs summary).
     """
-    def __new__(cls, *args, **kwargs):
-        """
-        Implement singleton pattern to ensure only one client instance exists.
-        """
-        global _ollama_client_instance
-        if _ollama_client_instance is None:
-            _ollama_client_instance = super(OllamaClient, cls).__new__(cls)
-            _ollama_client_instance._initialized = False
-        return _ollama_client_instance
         
-    def __init__(self, base_url="http://ollama:11434", model=None):
+    def __init__(self, base_url="http://ollama:11434", model=None, instance_name="default"):
         """
         Initialize the Ollama client.
         
         Args:
             base_url: Base URL for the Ollama API
             model: Model name to use for generation
+            instance_name: Name of this instance ("chat", "summary", "default")
         """
-        # Skip initialization if already initialized
-        if hasattr(self, '_initialized') and self._initialized:
-            return
-            
         self.base_url = base_url
+        self.instance_name = instance_name
         
-        # Force 1B model to avoid memory issues
-        force_1b_model = "llama3.2:1b"
-        logger.info(f"🔧 Forcing 1B model: {force_1b_model} (to avoid GPU memory issues)")
-        self.model = force_1b_model
+        # Choose model based on instance type - using available model
+        if model:
+            self.model = model
+        elif instance_name == "chat":
+            self.model = "llama3.2:1b"  # Fast for chat interactions
+            logger.info(f"🗨️ Chat instance using fast model: {self.model}")
+        elif instance_name == "summary":
+            self.model = "llama3.2:1b"  # Use available model for analysis
+            logger.info(f"📊 Summary instance using available model: {self.model}")
+        else:
+            self.model = "llama3.2:1b"  # Default fallback
+            logger.info(f"🔧 Default instance using model: {self.model}")
         
         self.api_endpoint = f"{base_url}/api/generate"
         self.chat_endpoint = f"{base_url}/api/chat"
@@ -63,22 +58,16 @@ class OllamaClient:
         # Verify model availability with a definitive check
         self._verify_model_availability()
         
-        logger.info(f"Initialized Ollama client with model {self.model} at {base_url}")
+        logger.info(f"Initialized Ollama client [{instance_name}] with model {self.model} at {base_url}")
         logger.info(f"Using context size: {self.num_ctx}, threads: {self.num_thread}, GPUs: {self.num_gpu}")
         
         self.max_prompt_size = 8000  # Increase from default
         
-        self.fallback_models = [
-            "llama3.2:3b",
-            "llama3.1:8b", 
-            "llama:8b",
-            "llama2:7b"
-        ]
+        # Set fallback models based on available models
+        self.fallback_models = ["llama3.2:1b"]  # Only use available model
         
         # Try to find an available model
         self.active_model = self._find_available_model()
-        
-        self._initialized = True
     
     def _check_model_exists(self, model_name):
         """
@@ -106,21 +95,27 @@ class OllamaClient:
     def _verify_model_availability(self):
         """
         Verify that the model is available and usable.
-        If not, try to pull the model.
+        Skip heavy verification if basic API is responsive.
         """
-        # First check if the model is actually usable with a test request
+        # Quick check if Ollama API is responsive and model exists
+        try:
+            response = requests.get(f"{self.base_url}/api/tags", timeout=5)
+            if response.status_code == 200:
+                models = response.json().get("models", [])
+                model_names = [model.get("name") for model in models]
+                if self.model in model_names:
+                    logger.info(f"Model '{self.model}' found in model list - assuming available")
+                    return
+        except Exception as e:
+            logger.warning(f"Quick model check failed: {str(e)}")
+        
+        # Only do expensive usability check if quick check failed
+        logger.info(f"Attempting usability test for model '{self.model}'")
         if self._is_model_usable(self.model):
             logger.info(f"Model '{self.model}' is available and usable")
             return
         
-        logger.warning(f"Model '{self.model}' not usable, attempting to pull it")
-        
-        # Check again after pulling
-        if self._is_model_usable(self.model):
-            logger.info(f"Model '{self.model}' is now available after pulling")
-            return
-        
-        logger.error("Model could not be pulled or used, will attempt to use it anyway")
+        logger.warning(f"Model '{self.model}' verification failed - will attempt to use anyway")
     
     def _is_model_usable(self, model_name):
         """
@@ -145,7 +140,7 @@ class OllamaClient:
             response = requests.post(
                 self.api_endpoint,
                 json=payload,
-                timeout=30  # Longer timeout for model readiness check
+                timeout=10  # Reduced timeout - if it takes longer, assume busy but working
             )
             
             if response.status_code == 200:
@@ -950,4 +945,23 @@ class OllamaClient:
             
         except Exception as e:
             logger.error(f"Error checking available models: {e}")
-            return self.model 
+            return self.model
+    
+    def generate_response(self, prompt: str, system_prompt: Optional[str] = None, **kwargs) -> str:
+        """
+        Standardized method for generating responses.
+        This provides compatibility with the agent interface expectations.
+        
+        Args:
+            prompt: User prompt
+            system_prompt: Optional system prompt
+            **kwargs: Additional parameters
+            
+        Returns:
+            Generated response text
+        """
+        return self.generate(
+            prompt=prompt,
+            system_prompt=system_prompt,
+            **kwargs
+        ) 

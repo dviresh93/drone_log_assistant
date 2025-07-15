@@ -33,10 +33,10 @@ services:
       python ulog_api_gateway.py"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 30s  # Increased start period to allow for optimization
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 300s  # 5 minutes to allow for model download
 
   frontend:
     build: ./frontend
@@ -44,7 +44,7 @@ services:
       - "3000:3000"
     environment:
       - CHOKIDAR_USEPOLLING=true
-      - REACT_APP_API_URL=http://localhost:5000
+      - REACT_APP_API_URL=http://backend:5000
     depends_on:
       backend:
         condition: service_healthy
@@ -69,25 +69,25 @@ services:
       fi &&
       echo 'Model ready, waiting for server...' &&
       wait"
-    # GPU configuration for Ollama
-    deploy:
-      resources:
-        limits:
-          memory: 8G  # Limit memory usage
-          cpus: '4'   # Limit CPU usage
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all  # Use all available GPUs, or specify count: 1
-              capabilities: [gpu]
+    # GPU configuration for Ollama (disabled due to driver mismatch)
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 8G  # Limit memory usage
+    #       cpus: '4'   # Limit CPU usage
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all  # Use all available GPUs, or specify count: 1
+    #           capabilities: [gpu]
     environment:
       - OLLAMA_MODELS=/root/.ollama/models
       # Add performance tuning environment variables
       - OLLAMA_HOST=0.0.0.0
       - OLLAMA_KEEP_ALIVE=5m
-      # GPU-specific environment variables
-      - NVIDIA_VISIBLE_DEVICES=all  # Make all GPUs visible
-      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      # GPU-specific environment variables (disabled due to driver mismatch)
+      # - NVIDIA_VISIBLE_DEVICES=all  # Make all GPUs visible
+      # - NVIDIA_DRIVER_CAPABILITIES=compute,utility
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:11434/api/version"]
       interval: 10s

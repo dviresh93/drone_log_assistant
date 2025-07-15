@@ -13,7 +13,10 @@ const AISummary = ({
   results, 
   timestamps, 
   isAIAssistSelected,
-  setIsAIAssistSelected
+  setIsAIAssistSelected,
+  processingState,
+  aiSummaryState,
+  onAISummaryStateChange
 }) => {
   // Safe helper function to handle undefined values
   const safeNumber = (value, defaultValue = 0) => {
@@ -29,7 +32,12 @@ const AISummary = ({
   const [error, setError] = useState(null);
   const [reportType, setReportType] = useState(summaryCache.reportType || 'concise');
   const [modelInfo, setModelInfo] = useState(null);
+  const [isWaitingForAI, setIsWaitingForAI] = useState(false);
   const abortControllerRef = useRef(null);
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
+  const [hasInitialized, setHasInitialized] = useState(false);
+  const [isStreamingActive, setIsStreamingActive] = useState(false);
+  const hasNotifiedParent = useRef(false);
 
   // Simple helper function to update cache
   const updateCache = (newSummary, newReportType) => {
@@ -58,7 +66,7 @@ const AISummary = ({
   };
 
 
-  // Streaming AI summary fetch function
+  // Real-time streaming AI summary fetch function (based on working commit)
   const fetchAISummaryStream = async (type = reportType, forceRefresh = false) => {
     console.log('🚀 fetchAISummaryStream called with type:', type, 'forceRefresh:', forceRefresh);
     log.info('🚀 Fetching streaming AI summary', { type, forceRefresh });
@@ -69,6 +77,7 @@ const AISummary = ({
       log.info('✅ Using cached data');
       setSummary(summaryCache.data);
       setReportType(summaryCache.reportType);
+      setIsWaitingForAI(false);
       return;
     }
 
@@ -80,15 +89,33 @@ const AISummary = ({
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
     
-    setLoading(true);
-    setError(null);
-    setSummary(null); // Clear existing summary for streaming
+    // Set loading states for both manual and auto-trigger
+    if (forceRefresh) {
+      setLoading(true);
+      setIsWaitingForAI(true);
+      setError(null);
+      setSummary(null);
+      
+      // Notify main app that AI analysis is starting
+      if (onAISummaryStateChange) {
+        onAISummaryStateChange('generating');
+      }
+    } else {
+      // For auto-trigger, states should already be set, but ensure they're correct
+      setLoading(true);
+      setIsWaitingForAI(true);
+    }
     
     try {
-      log.info(`⏳ Starting streaming call for ${type} summary`);
-      // Use direct backend URL for streaming to bypass React proxy buffering
-      const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
-      const streamUrl = `${backendUrl}/get_ai_summary_stream?report_type=${type}`;
+      log.info(`⏳ Starting real-time streaming for ${type} summary`);
+      // For streaming, we'll try two approaches:
+      // 1. First try relative URL (works with Docker proxy)
+      // 2. If needed, can fall back to direct backend URL
+      console.log('🔧 Environment REACT_APP_API_URL:', process.env.REACT_APP_API_URL);
+      console.log('🔧 Current hostname:', window.location.hostname);
+      
+      // Use relative URL by default - this should work with Docker proxy
+      let streamUrl = `/get_ai_summary_stream?report_type=${type}`;
       console.log('🌐 Making streaming request to:', streamUrl);
       
       const response = await fetch(streamUrl, {
@@ -104,13 +131,23 @@ const AISummary = ({
       const decoder = new TextDecoder();
       let buffer = '';
       let streamingText = '';
+      let hasReceivedData = false;
       console.log('🔄 Starting to read stream...');
+      
+      // Set a timeout to detect if streaming isn't working
+      const streamTimeout = setTimeout(() => {
+        if (!hasReceivedData) {
+          console.log('⚠️ No streaming data received, might be buffering issue');
+          // Could implement fallback to polling here if needed
+        }
+      }, 5000);
       
       while (true) {
         const { done, value } = await reader.read();
         
         if (done) {
           console.log('🏁 Stream ended');
+          clearTimeout(streamTimeout);
           break;
         }
         
@@ -137,19 +174,31 @@ const AISummary = ({
                 console.log('❌ Error in stream:', data.error);
                 setError(data.error === true ? data.message : data.error);
                 setLoading(false);
+                setIsWaitingForAI(false);
+                
+                if (onAISummaryStateChange) {
+                  onAISummaryStateChange('failed');
+                }
                 return;
               }
               
               if (data.chunk) {
                 console.log('📦 CHUNK RECEIVED! Content:', JSON.stringify(data.chunk));
+                hasReceivedData = true;
+                clearTimeout(streamTimeout);
                 streamingText += data.chunk;
                 console.log('📈 Total streaming text length now:', streamingText.length);
                 
                 // Hide spinner as soon as first chunk arrives
                 console.log('⏹️ FORCING SPINNER OFF - first chunk received, current loading:', loading);
                 setLoading(false);
+                setIsWaitingForAI(false);
                 
-                // Update UI with streaming text
+                if (onAISummaryStateChange) {
+                  onAISummaryStateChange('streaming');
+                }
+                
+                // Update UI with streaming text (could show partial content)
                 const newSummary = {
                   streaming: true,
                   partial_content: streamingText,
@@ -158,7 +207,7 @@ const AISummary = ({
                   firmware_version: "Processing...",
                   flight_duration: 0,
                   flight_summary: streamingText,
-                  _timestamp: Date.now()
+                  _timestamp: Date.now() // Force React to see this as a new object
                 };
                 console.log('🔄 Setting new summary:', newSummary);
                 setSummary(prevSummary => {
@@ -172,13 +221,17 @@ const AISummary = ({
               
               if (data.final) {
                 console.log('🏁 Final result received:', data.final);
-                // Add a brief transition effect before showing final result
-                setTimeout(() => {
-                  setSummary(data.final);
-                  updateCache(data.final, type);
-                  setLoading(false);
-                  log.info('✅ Streaming summary completed');
-                }, 300); // 300ms delay for smooth transition
+                // Final processed result
+                setSummary(data.final);
+                updateCache(data.final, type);
+                setLoading(false);
+                setIsWaitingForAI(false);
+                
+                if (onAISummaryStateChange) {
+                  onAISummaryStateChange('completed');
+                }
+                
+                log.info('✅ Streaming summary completed');
                 return;
               }
             } catch (parseError) {
@@ -193,79 +246,27 @@ const AISummary = ({
     } catch (err) {
       if (err.name === 'AbortError') {
         log.debug('Streaming request cancelled');
+        setIsWaitingForAI(false);
+        
+        // Notify main app that AI analysis was cancelled
+        if (onAISummaryStateChange) {
+          onAISummaryStateChange('idle');
+        }
+        
         return;
       }
       log.error('❌ Streaming fetch error', err.message);
       setError(`Error: ${err.message}`);
       setLoading(false);
+      setIsWaitingForAI(false);
+      
+      // Notify main app that AI analysis failed
+      if (onAISummaryStateChange) {
+        onAISummaryStateChange('failed');
+      }
     }
   };
 
-  // Simple AI summary fetch function
-  const fetchAISummary = async (type = reportType, forceRefresh = false) => {
-    log.info('🚀 Fetching AI summary', { type, forceRefresh });
-
-    // Check cache first (unless force refresh)
-    if (!forceRefresh && summaryCache.data && summaryCache.reportType === type) {
-      log.info('✅ Using cached data');
-      setSummary(summaryCache.data);
-      setReportType(summaryCache.reportType);
-      return;
-    }
-
-    // Cancel any existing request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    
-    const abortController = new AbortController();
-    abortControllerRef.current = abortController;
-    
-    setLoading(true);
-    setError(null);
-    
-    try {
-      log.info(`⏳ Calling backend for ${type} summary`);
-      const response = await fetch(`/get_ai_summary?report_type=${type}`, {
-        signal: abortController.signal
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Server error: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      log.info('📦 Received response', { hasError: !!data.error, keys: Object.keys(data) });
-      
-      if (data.error) {
-        setError(data.message || 'Failed to generate summary');
-        setLoading(false); // Stop spinner on error
-      } else if (data.status === 'in_progress') {
-        // If still processing, keep spinner active and poll again
-        log.info('⏳ Summary still processing, will retry in 3 seconds');
-        setTimeout(() => {
-          fetchAISummary(type, forceRefresh);
-        }, 3000);
-        // Don't call setLoading(false) - keep spinner active
-        return;
-      } else {
-        // Backend returns summary data directly (no wrapper)
-        setSummary(data);
-        updateCache(data, type);
-        log.info('✅ Summary set successfully');
-        setLoading(false); // Only stop spinner on success
-      }
-    } catch (err) {
-      if (err.name === 'AbortError') {
-        log.debug('Request cancelled');
-        return;
-      }
-      log.error('❌ Fetch error', err.message);
-      setError(`Error: ${err.message}`);
-      setLoading(false); // Stop spinner on error
-    }
-    // Remove finally block - we handle setLoading(false) explicitly
-  };
 
   const handleReportTypeChange = (e) => {
     const newType = e.target.value;
@@ -286,36 +287,122 @@ const AISummary = ({
     // Clear current summary to show loading state immediately
     setSummary(null);
     setError(null);
+    setIsWaitingForAI(false); // Reset waiting state
     // Force refresh when generate button is clicked - use streaming
     fetchAISummaryStream(reportType, true);
   };
 
   // Fetch model info when component mounts
   useEffect(() => {
-    log.info('Component mounted, fetching model info');
+    log.info('🔄 AISummary component MOUNTED');
     fetchModelInfo();
+    
+    return () => {
+      log.info('🔥 AISummary component UNMOUNTED');
+    };
   }, []);
 
-  // Fetch AI summary when results are available
+  // Reset initialization flag when results change (new file uploaded)
   useEffect(() => {
-    console.log('🔍 useEffect triggered - results:', results?.length, 'reportType:', reportType);
-    if (results && results.length > 0) {
-      console.log('✅ Results available, checking cache...');
-      // Check if we have cached data for current report type
-      if (summaryCache.data && summaryCache.reportType === reportType) {
-        console.log('📋 Cache hit - using cached summary');
-        log.info('📋 Using cached summary');
-        setSummary(summaryCache.data);
-        setReportType(summaryCache.reportType);
-      } else {
-        console.log('🔄 Cache miss - fetching new streaming summary');
-        log.info('🔄 No cache found, fetching new streaming summary');
-        fetchAISummaryStream(reportType, false);
-      }
-    } else {
-      console.log('⚠️ No results available yet');
-    }
+    log.info('Results changed - resetting hasNotifiedParent flag');
+    setHasInitialized(false);
+    hasNotifiedParent.current = false; // Reset notification flag for new file
   }, [results]);
+
+  // Auto-fetch AI summary with infinite loop prevention
+  useEffect(() => {
+    if (results && results.length > 0 && processingState === 'completed') {
+      log.info('Results available and processing completed');
+      log.info('hasNotifiedParent.current:', hasNotifiedParent.current);
+      
+      // Only notify parent and trigger actions once per file upload
+      if (!hasNotifiedParent.current) {
+        // Check if we have cached data for current report type
+        if (summaryCache.data && summaryCache.reportType === reportType) {
+          log.info('Using cached summary');
+          setSummary(summaryCache.data);
+          setReportType(summaryCache.reportType);
+          setIsWaitingForAI(false);
+          
+          // Notify main app that AI analysis is completed (using cached data)
+          if (onAISummaryStateChange) {
+            log.info('Notifying main app: AI analysis completed (cached)');
+            onAISummaryStateChange('completed');
+          }
+        } else {
+          log.info('No cache found - auto-starting AI generation');
+          
+          // Set states immediately to show loading UI
+          setIsWaitingForAI(true);
+          setLoading(true);
+          setError(null);
+          setSummary(null);
+          
+          // Notify main app that AI analysis is starting
+          if (onAISummaryStateChange) {
+            log.info('Notifying main app: AI analysis starting (auto-trigger)');
+            onAISummaryStateChange('generating');
+          }
+          
+          // Auto-trigger the AI generation
+          fetchAISummaryStream(reportType, false);
+        }
+        
+        // Mark that we've notified the parent for this processing cycle
+        log.info('Setting hasNotifiedParent = true');
+        hasNotifiedParent.current = true;
+      } else {
+        log.info('Skipping auto-trigger - hasNotifiedParent is already true');
+      }
+    } else if (results && results.length > 0 && processingState !== 'completed') {
+      log.info('Results available but processing not completed yet', { processingState });
+      setIsWaitingForAI(false);
+      
+      // Only notify if we haven't already for this cycle
+      if (!hasNotifiedParent.current && onAISummaryStateChange) {
+        log.info('Notifying main app: AI analysis idle');
+        onAISummaryStateChange('idle');
+        hasNotifiedParent.current = true;
+      }
+    }
+  }, [results, processingState]); // Simplified dependencies
+
+  // Check AI summary status - now only used for manual generation
+  const checkAISummaryStatus = async () => {
+    // Prevent multiple simultaneous status checks
+    if (isCheckingStatus) {
+      log.info('Status check already in progress, skipping');
+      return;
+    }
+
+    try {
+      setIsCheckingStatus(true);
+      log.info('Checking AI summary status via API');
+      const response = await fetch('/get_ai_summary_status');
+      const statusData = await response.json();
+      
+      log.info('AI summary status check result:', statusData);
+      
+      if (statusData.status === 'completed' && statusData.result) {
+        log.info('AI summary already completed, using result');
+        setSummary(statusData.result);
+        updateCache(statusData.result, reportType);
+        setIsWaitingForAI(false);
+        
+        if (onAISummaryStateChange) {
+          onAISummaryStateChange('completed');
+        }
+      } else {
+        log.info('AI summary not ready, starting streaming fetch');
+        fetchAISummaryStream(reportType, true);
+      }
+    } catch (error) {
+      log.error('Error checking AI summary status:', error);
+      fetchAISummaryStream(reportType, true);
+    } finally {
+      setIsCheckingStatus(false);
+    }
+  };
 
   // Cleanup: Cancel any pending requests on unmount
   useEffect(() => {
@@ -570,16 +657,118 @@ const AISummary = ({
     summary.log_summaries !== undefined
   );
 
-  // Debug render state
-  console.log('🎬 RENDER - loading:', loading, 'summary:', summary?.streaming, 'partial_content length:', summary?.partial_content?.length);
-  
   // Force show streaming content if we have streaming data, regardless of loading state
   const isStreaming = summary?.streaming && summary?.partial_content?.length > 0;
-  console.log('🎯 STREAMING CHECK - isStreaming:', isStreaming, 'loading:', loading);
+  
+  // Debug logging to understand current state
+  log.info('Render state check:', {
+    isWaitingForAI,
+    processingState,
+    isStreaming,
+    hasSummary: !!summary,
+    summaryStreaming: summary?.streaming,
+    partialContentLength: summary?.partial_content?.length || 0,
+    loading,
+    error: !!error,
+    resultsLength: results?.length || 0
+  });
+  
+  // Debug the isStreaming calculation
+  if (summary) {
+    log.info('Summary exists - checking isStreaming calculation:', {
+      'summary.streaming': summary.streaming,
+      'summary.partial_content?.length': summary.partial_content?.length,
+      'isStreaming': isStreaming
+    });
+  }
+  
+  // Priority: Show streaming content if available
+  if (isStreaming && summary) {
+    log.info('Showing streaming content - taking priority over loading screen');
+    return (
+      <div className="ai-analysis-content">
+        <div className="ai-summary-content">
+          <div className="summary-view">
+            <SingleLogDisplay summary={summary} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
+  // Show "Generate AI Summary" button when auto-trigger fails or as manual retry
+  if (isWaitingForAI && processingState === 'completed' && !isStreaming && !summary && !loading) {
+    console.log('[AISummary] Showing manual Generate button as fallback');
+    return (
+      <div className="ai-analysis-content">
+        <div className="ai-summary-ready">
+          <div className="ready-content">
+            <h3>🤖 AI Analysis Ready</h3>
+            <p>Your flight data has been processed and is ready for AI analysis.</p>
+            <p className="model-info">
+              Ready to analyze with {modelInfo?.display_name || 'AI Model'}
+            </p>
+            
+            <div className="generate-section">
+              <div className="report-type-selector">
+                <label>Report Type:</label>
+                <select 
+                  value={reportType} 
+                  onChange={handleReportTypeChange}
+                  className="report-type-dropdown"
+                >
+                  <option value="concise">Concise</option>
+                  <option value="detailed">Detailed</option>
+                  <option value="summary">Summary</option>
+                </select>
+              </div>
+              
+              <button 
+                className="generate-button large" 
+                onClick={handleGenerateClick}
+              >
+                🚀 Generate AI Summary
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
+  // Show loading state when actively generating (but not when streaming)
+  if (loading && !isStreaming && !summary) {
+    return (
+      <div className="ai-analysis-content">
+        <div className="ai-summary-loading">
+          <div className="modern-spinner">
+            <div className="spinner-ring"></div>
+            <div className="spinner-ring"></div>
+            <div className="spinner-ring"></div>
+          </div>
+          <div className="loading-content">
+            <p className="loading-text">
+              🤖 AI analyzing data...
+            </p>
+            <p className="loading-subtext">
+              {modelInfo?.display_name || 'AI Model'} is processing your flight data
+            </p>
+            <div className="ai-progress-steps">
+              <div className="step-item active">📊 Reading flight data</div>
+              <div className="step-item active">🔍 Analyzing patterns</div>
+              <div className="step-item">📝 Generating insights</div>
+            </div>
+            <div className="loading-progress">
+              <div className="progress-bar"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   
   // Render different states
   if (loading && !isStreaming) {
-    console.log('🎬 RENDERING LOADING STATE');
     return (
       <div className="ai-analysis-content">
         <div className="ai-summary-loading">
@@ -635,7 +824,7 @@ const AISummary = ({
   }
 
   if (summary) {
-    console.log('🎬 RENDERING SUMMARY STATE - streaming:', summary.streaming, 'isBatchAnalysis:', isBatchAnalysis);
+    log.info('Rendering summary component, isStreaming:', isStreaming, 'summary.streaming:', summary.streaming);
     return (
       <div className="ai-analysis-content">
         <div className="ai-summary-content">
@@ -696,8 +885,27 @@ const AISummary = ({
     );
   }
 
-  // Default fallback - should not reach here
-  return null;
+  // Default fallback - show debug info if we reach here
+  log.warn('Reached fallback render - no conditions matched');
+  return (
+    <div className="ai-analysis-content">
+      <div className="ai-summary-debug">
+        <h3>Debug: AI Summary State</h3>
+        <pre>{JSON.stringify({
+          isWaitingForAI,
+          processingState,
+          isStreaming,
+          hasSummary: !!summary,
+          loading,
+          error: error?.toString(),
+          resultsCount: results?.length || 0
+        }, null, 2)}</pre>
+        <button onClick={handleGenerateClick} className="generate-button">
+          Manual Generate
+        </button>
+      </div>
+    </div>
+  );
 };
 
 export default AISummary;

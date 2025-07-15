@@ -1,0 +1,306 @@
+{
+  "flight_id": "flight-1750894727277-48299",
+  "processed_results": [
+    {
+      "key": "Timestamps",
+      "value": {
+        "hover": [
+          [
+            196.23,
+            196.23
+          ],
+          [
+            222.58,
+            234.59
+          ]
+        ],
+        "movement": [
+          [
+            154.46,
+            221.57
+          ],
+          [
+            236.62,
+            276.26
+          ]
+        ],
+        "fastforward": [
+          [
+            241.71,
+            245.7
+          ],
+          [
+            249.78,
+            253.85
+          ]
+        ]
+      }
+    },
+    {
+      "key": "Validate FW version",
+      "value": {
+        "value_status": true,
+        "value": {
+          "v1.4.0 , altax": "No action Needed"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "Battery health check",
+      "value": {
+        "value_status": {
+          "Batteries voltages present | Voltage Status (V) bool": true,
+          "Batteries current present | Current Status (A) bool": true,
+          "Batteries current check at hover | Hover Current (A) 30, 50": false,
+          "Batteries SOC present | Charge Status (%) bool": true,
+          "Battery 5V check | 5V Rail Status (V) 4.65": false
+        },
+        "value": {
+          "Batteries voltages present | Voltage Status (V) bool": "Values Within Thresholds",
+          "Batteries current present | Current Status (A) bool": "Values Within Thresholds",
+          "Batteries current check at hover | Hover Current (A) 30, 50": "  ts: 100.0, value: 0.6255047917366028",
+          "Batteries SOC present | Charge Status (%) bool": "Values Within Thresholds",
+          "Battery 5V check | 5V Rail Status (V) 4.65": "  ts: 154.49, value: 4.648681640625\n  ts: 155.5, value: 4.647070407867432\n  ts: 156.51, value: 4.648681640625\n  ts: 158.01, value: 4.642236232757568\n  ts: 159.52, value: 4.634179592132568\n  ts: 160.53, value: 4.614843845367432\n  ts: 161.03, value: 4.619677543640137\n  ts: 163.04, value: 4.648681640625\n  ts: 164.04, value: 4.643847465515137\n  ts: 165.04, value: 4.642236232757568\n  ts: 176.57, value: 4.632568359375\n  ts: 178.58, value: 4.648681640625\n  ts: 180.08, value: 4.639013767242432\n  ts: 182.58, value: 4.647070407867432\n  ts: 241.73, value: 4.647070407867432\n  ts: 242.74, value: 4.627734184265137\n  ts: 247.25, value: 4.648681640625"
+        },
+        "status": false
+      }
+    },
+    {
+      "key": "Input RC data check (Manual control setpoints)",
+      "value": {
+        "value_status": {
+          "Manual Control at Hover OK | Stick Position (norm) -0.1, 0.1": true,
+          "Manual Control Setpoint Interval OK | Control Interval (s) 0.5": true
+        },
+        "value": {
+          "Manual Control at Hover OK | Stick Position (norm) -0.1, 0.1": "Values Within Thresholds",
+          "Manual Control Setpoint Interval OK | Control Interval (s) 0.5": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "GPS data check",
+      "value": {
+        "value_status": {
+          "GPS Satellite count | Satellite Count (sats) 18": true,
+          "GPS Horizontal accuracy | Position Accuracy (m) 0.5": true,
+          "GPS jamming | Jamming Level (%) 20": true,
+          "GPS Fix Err | Fix Status (type) 4, 0": true
+        },
+        "value": {
+          "GPS Satellite count | Satellite Count (sats) 18": "Values Within Thresholds",
+          "GPS Horizontal accuracy | Position Accuracy (m) 0.5": "Values Within Thresholds",
+          "GPS jamming | Jamming Level (%) 20": "Values Within Thresholds",
+          "GPS Fix Err | Fix Status (type) 4, 0": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "Actuator data check",
+      "value": {
+        "value_status": {
+          "ESC 1 (front-right) reported failure | None": true,
+          "ESC 2 (back-right) reported failure | None": true,
+          "ESC 3 (back-left) reported failure | None": true,
+          "ESC 4 (front-left) reported failure | None": true,
+          "Actuator Thrust 0.5 at hover | Hover Thrust (%) 0.3, 0.6": true,
+          "Actuator controls mean of yaw at hover | Yaw Balance (norm) 0.025, -0.04": true
+        },
+        "value": {
+          "ESC 1 (front-right) reported failure | None": "Values Within Thresholds",
+          "ESC 2 (back-right) reported failure | None": "Values Within Thresholds",
+          "ESC 3 (back-left) reported failure | None": "Values Within Thresholds",
+          "ESC 4 (front-left) reported failure | None": "Values Within Thresholds",
+          "Actuator Thrust 0.5 at hover | Hover Thrust (%) 0.3, 0.6": "Values Within Thresholds",
+          "Actuator controls mean of yaw at hover | Yaw Balance (norm) 0.025, -0.04": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "IMU data check (Accel/Gyro/Mag)",
+      "value": {
+        "value_status": {
+          "Magnetometer Norm check | Magnetic Field (gauss) 0.6": true,
+          "RAW Accel Data - Hover | Hover Acceleration (m/s\u00b2) -25, 25": true,
+          "RAW Gyro Data - Hover | Hover Rotation (deg/s) -50, 50": true
+        },
+        "value": {
+          "Magnetometer Norm check | Magnetic Field (gauss) 0.6": "Values Within Thresholds",
+          "RAW Accel Data - Hover | Hover Acceleration (m/s\u00b2) -25, 25": "Values Within Thresholds",
+          "RAW Gyro Data - Hover | Hover Rotation (deg/s) -50, 50": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "Cpu & RAM usage check",
+      "value": {
+        "value_status": {
+          "CPU health | CPU Usage (%) 95": true,
+          "RAM health | Memory Usage (%) 70": true
+        },
+        "value": {
+          "CPU health | CPU Usage (%) 95": "Values Within Thresholds",
+          "RAM health | Memory Usage (%) 70": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "Validate logged messages",
+      "value": {
+        "status": false,
+        "value_status": false,
+        "value": {
+          "Required action": [
+            "[param] Parameter UAVCAN_ENABLE not found"
+          ]
+        }
+      }
+    },
+    {
+      "key": "Pos Vel Alt Tracking",
+      "value": {
+        "value_status": {
+          "Position setpoint tracking on X | Position Error (m) 1.5": false,
+          "Position setpoint tracking on Y | Position Error (m) 1.5": false,
+          "Position setpoint tracking on Z | Position Error (m) 1.5": false,
+          "Velocity setpoint tracking on X | Speed Error (m/s) 1.5": false,
+          "Velocity setpoint tracking on Y | Speed Error (m/s) 1.5": false,
+          "Velocity setpoint tracking on Z | Speed Error (m/s) 1.5": false,
+          "Roll tracking | Error (deg) 5.0": true,
+          "Pitch tracking | Error (deg) 5.0": true,
+          "Yaw tracking | Error (deg) 5.0": true,
+          "Fused vs GPS - alt tracking | GPS Position Drift (m) 60.0": true
+        },
+        "value": {
+          "Position setpoint tracking on X | Position Error (m) 1.5": "  ts: 162.52, value: 1.6282755136489868\n  ts: 163.54, value: 2.068942070007324\n  ts: 164.56, value: 1.6430333852767944",
+          "Position setpoint tracking on Y | Position Error (m) 1.5": "  ts: 161.5, value: 3.7095937728881836\n  ts: 165.57, value: 1.662240982055664",
+          "Position setpoint tracking on Z | Position Error (m) 1.5": "  ts: 165.97, value: -1.8647079467773438\n  ts: 166.08, value: -2.219890594482422\n  ts: 166.28, value: -2.6590003967285156",
+          "Velocity setpoint tracking on X | Speed Error (m/s) 1.5": "  ts: 161.5, value: 1.7896736860275269\n  ts: 162.52, value: 1.8291504383087158",
+          "Velocity setpoint tracking on Y | Speed Error (m/s) 1.5": "  ts: 235.61, value: -3.102656602859497\n  ts: 159.46, value: -3.3402137756347656\n  ts: 160.48, value: -4.626497745513916\n  ts: 164.56, value: -1.7593631744384766\n  ts: 174.02, value: -3.0470786094665527\n  ts: 175.04, value: -1.9685163497924805\n  ts: 176.06, value: 1.5552606582641602\n  ts: 187.16, value: 2.109985828399658\n  ts: 189.19, value: -3.072004556655884\n  ts: 192.25, value: 2.1665759086608887\n  ts: 193.16, value: 2.8883395195007324\n  ts: 212.52, value: 1.9099664688110352\n  ts: 213.53, value: -1.7758054733276367\n  ts: 214.55, value: -2.8813979625701904\n  ts: 215.57, value: -1.9018537998199463\n  ts: 215.68, value: -1.5221002101898193\n  ts: 236.62, value: -2.393059730529785\n  ts: 241.71, value: -4.370570182800293\n  ts: 242.73, value: -1.5563297271728516\n  ts: 243.75, value: 3.210134506225586\n  ts: 244.77, value: 3.160658836364746\n  ts: 245.7, value: 5.398094654083252\n  ts: 246.72, value: 5.284004211425781\n  ts: 247.74, value: 3.8863918781280518\n  ts: 248.76, value: 4.341629981994629\n  ts: 249.78, value: 1.5747756958007812\n  ts: 250.8, value: -3.9726266860961914\n  ts: 255.88, value: -3.4385852813720703\n  ts: 259.86, value: -2.714507818222046\n  ts: 266.89, value: -2.2565102577209473",
+          "Velocity setpoint tracking on Z | Speed Error (m/s) 1.5": "  ts: 165.97, value: -5.5992841720581055\n  ts: 166.08, value: -5.250297546386719\n  ts: 166.28, value: -4.467617034912109",
+          "Roll tracking | Error (deg) 5.0": "Values Within Thresholds",
+          "Pitch tracking | Error (deg) 5.0": "Values Within Thresholds",
+          "Yaw tracking | Error (deg) 5.0": "Values Within Thresholds",
+          "Fused vs GPS - alt tracking | GPS Position Drift (m) 60.0": "Values Within Thresholds"
+        },
+        "status": false
+      }
+    },
+    {
+      "key": "EKF Innovations check",
+      "value": {
+        "value_status": {
+          "Mag Innovation check - X | Standard Deviation Error (\u03c3) 1.0": true,
+          "Mag Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": true,
+          "Mag Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": true,
+          "Pos Innovation check - X | Standard Deviation Error (\u03c3) 1.0": true,
+          "Pos Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": true,
+          "Pos Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": true,
+          "Vel Innovation check - X | Standard Deviation Error (\u03c3) 1.0": true,
+          "Vel Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": true,
+          "Vel Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": true,
+          "Heading Innovation check | Standard Deviation Error (\u03c3) 1.0": true
+        },
+        "value": {
+          "Mag Innovation check - X | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Mag Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Mag Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Pos Innovation check - X | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Pos Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Pos Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Vel Innovation check - X | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Vel Innovation check - Y | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Vel Innovation check - Z | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds",
+          "Heading Innovation check | Standard Deviation Error (\u03c3) 1.0": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "Param Diff check",
+      "value": {
+        "status": false,
+        "value-status": false,
+        "value": {
+          "Param diff (current vs ff-production)": "Flight critical params changed! Please review params in detail [{'NAV_TRAFF_AVOID': [0, 1]}]",
+          "Download Report": "logs/param_diff_log/paramdiff_08_35_48_altax_v1.4.0_25-06-25-23-38.txt"
+        }
+      }
+    },
+    {
+      "key": "Vehicle Motion Analysis",
+      "value": {
+        "value_status": {
+          "Accel spike on X axis | None": true,
+          "Accel spike on Y axis | None": true,
+          "Accel spike on Z axis | None": true
+        },
+        "value": {
+          "Accel spike on X axis | None": "Values Within Thresholds",
+          "Accel spike on Y axis | None": "Values Within Thresholds",
+          "Accel spike on Z axis | None": "Values Within Thresholds"
+        },
+        "status": true
+      }
+    },
+    {
+      "key": "Vehicle Mag Analysis",
+      "value": {
+        "value_status": {
+          "MAG / Thrust - Correlation | None": false
+        },
+        "value": {
+          "MAG / Thrust - Correlation | None": "  ts: 152.83, value: 0.7393691252543029\n  ts: 152.88, value: 0.7364669961452212\n  ts: 152.94, value: 0.7402599410907793\n  ts: 152.99, value: 0.7456344360268932\n  ts: 153.04, value: 0.7705781125800518\n  ts: 153.09, value: 0.7858835685148917\n  ts: 153.14, value: 0.7925693878938214\n  ts: 153.2, value: 0.8028345465489487\n  ts: 153.25, value: 0.8089506436152243\n  ts: 153.3, value: 0.7627360624865291\n  ts: 153.35, value: 0.7731192320308645\n  ts: 153.41, value: 0.7563634552443739\n  ts: 153.46, value: 0.6998821948929225\n  ts: 153.51, value: 0.7231382366561865\n  ts: 153.56, value: 0.717293801486621\n  ts: 153.61, value: 0.7130248593392461\n  ts: 153.67, value: 0.711702473865616\n  ts: 153.72, value: 0.7295573050641113\n  ts: 153.77, value: 0.7276649859312333\n  ts: 153.82, value: 0.6578847544456093\n  ts: 153.87, value: 0.6767652654850027\n  ts: 153.93, value: 0.6566648300065\n  ts: 153.98, value: 0.6346620107279727\n  ts: 156.8, value: 0.5438701152885216\n  ts: 156.85, value: 0.5341435840884223\n  ts: 159.99, value: 0.8801617418277071\n  ts: 160.04, value: 0.8679208564566953\n  ts: 160.09, value: 0.8773811756726727\n  ts: 160.14, value: 0.8892646438891278\n  ts: 160.35, value: 0.9086136217505552\n  ts: 160.4, value: 0.9118684625211249\n  ts: 160.46, value: 0.9137507754897549\n  ts: 160.51, value: 0.912163095119545\n  ts: 160.56, value: 0.9140198546469936\n  ts: 160.61, value: 0.9128203452854936\n  ts: 160.66, value: 0.9103331695796243\n  ts: 161.02, value: 0.9345988947539858\n  ts: 161.08, value: 0.9382301795712273\n  ts: 161.13, value: 0.9433573171190132\n  ts: 161.18, value: 0.9439997970177201\n  ts: 161.23, value: 0.9441946563847002\n  ts: 161.28, value: 0.9407440149454814\n  ts: 161.33, value: 0.9382502641716176\n  ts: 161.38, value: 0.9339095913197833\n  ts: 161.44, value: 0.9351323128397264\n  ts: 161.49, value: 0.9365394957957407\n  ts: 161.54, value: 0.9340797403691328\n  ts: 161.59, value: 0.9393781137040349\n  ts: 161.64, value: 0.9307414442593924\n  ts: 161.7, value: 0.9251329613079365\n  ts: 161.75, value: 0.9384066430143566\n  ts: 161.81, value: 0.9156049402662234\n  ts: 161.86, value: 0.9011732974976059\n  ts: 161.91, value: 0.9001895087518803\n  ts: 165.2, value: 0.78402007880513\n  ts: 165.25, value: 0.7913616014420964\n  ts: 165.3, value: 0.804821766266256\n  ts: 165.35, value: 0.8292985744769824\n  ts: 165.4, value: 0.8405152568604227\n  ts: 165.46, value: 0.8504102118761719\n  ts: 165.51, value: 0.8571143104480634\n  ts: 165.56, value: 0.8607652082031222\n  ts: 165.61, value: 0.8768044364686925\n  ts: 165.66, value: 0.8739001964578552\n  ts: 165.72, value: 0.8685379656617511\n  ts: 165.77, value: 0.8333634449725664\n  ts: 165.83, value: 0.8247655324968646\n  ts: 165.88, value: 0.8257292262954291\n  ts: 165.93, value: 0.8017674523106688\n  ts: 165.98, value: 0.7648141063028997\n  ts: 166.03, value: 0.7583589299475281\n  ts: 166.08, value: 0.7365843925933294\n  ts: 166.14, value: 0.8018043959582725\n  ts: 166.19, value: 0.8645882081390028\n  ts: 166.24, value: 0.7691471432826011\n  ts: 166.29, value: 0.7771722262733771\n  ts: 166.35, value: 0.7534798045104907\n  ts: 166.4, value: 0.7578986481807846\n  ts: 166.45, value: 0.7186950557692436\n  ts: 166.5, value: 0.5562107810414254\n  ts: 166.56, value: 0.5632461500081879\n  ts: 167.24, value: 0.5016975851015787\n  ts: 167.3, value: 0.5693828569838307\n  ts: 167.35, value: 0.6877415782961489\n  ts: 167.4, value: 0.7672926771775432\n  ts: 167.46, value: 0.8564443225601963\n  ts: 167.51, value: 0.8705742827138172\n  ts: 167.56, value: 0.8615194405816802\n  ts: 167.62, value: 0.8458783937120464\n  ts: 174.27, value: 0.9122476031324785\n  ts: 174.32, value: 0.8855940873723768\n  ts: 174.37, value: 0.8765217161259282\n  ts: 174.43, value: 0.863187381074399\n  ts: 174.48, value: 0.8677051452983826\n  ts: 174.53, value: 0.8482648305971744\n  ts: 174.58, value: 0.8441136128912273\n  ts: 174.63, value: 0.8524616977529105\n  ts: 174.69, value: 0.8453887038751424\n  ts: 174.74, value: 0.8418501532937832\n  ts: 174.79, value: 0.8331127538427726\n  ts: 174.84, value: 0.828665547187571\n  ts: 174.9, value: 0.8145172422773799\n  ts: 174.95, value: 0.7784609150105277\n  ts: 175.0, value: 0.7904180841367301\n  ts: 175.05, value: 0.7201737367059504\n  ts: 175.11, value: 0.6668584152593848\n  ts: 175.16, value: 0.6223448879348887\n  ts: 175.21, value: 0.6109019930519973\n  ts: 175.26, value: 0.5468694163007827\n  ts: 181.37, value: 0.5604032115281323\n  ts: 181.42, value: 0.6372579864351242\n  ts: 181.47, value: 0.6706249630729031\n  ts: 181.52, value: 0.6981185810516419\n  ts: 181.58, value: 0.7147498325152715\n  ts: 181.63, value: 0.7293255004846945\n  ts: 181.68, value: 0.728938930352279\n  ts: 181.73, value: 0.7202682678322627\n  ts: 181.78, value: 0.865968668444476\n  ts: 181.84, value: 0.7252387186239058\n  ts: 181.89, value: 0.6014203337899062\n  ts: 181.94, value: 0.563237861936999\n  ts: 186.08, value: 0.5605884867750108\n  ts: 186.13, value: 0.5424576696056447\n  ts: 186.18, value: 0.5768571043635752\n  ts: 186.23, value: 0.5779828717565113\n  ts: 186.28, value: 0.548147045949205\n  ts: 186.34, value: 0.5405542161083695\n  ts: 187.64, value: 0.5297997291270257\n  ts: 187.69, value: 0.5443035801989946\n  ts: 187.75, value: 0.5114111058029392\n  ts: 191.93, value: 0.8839591440669452\n  ts: 191.98, value: 0.8816432491991527\n  ts: 192.04, value: 0.877199046035274\n  ts: 192.09, value: 0.8753273064647898\n  ts: 192.14, value: 0.8739306525698807\n  ts: 192.2, value: 0.8700817923319754\n  ts: 214.73, value: 0.7132160655368214\n  ts: 214.79, value: 0.701527772895569\n  ts: 214.84, value: 0.7094710640102151\n  ts: 214.89, value: 0.7537643598332435\n  ts: 214.94, value: 0.7403761101056385\n  ts: 214.99, value: 0.7151616966661518\n  ts: 215.05, value: 0.608639909812897\n  ts: 215.1, value: 0.5994984180253554\n  ts: 215.15, value: 0.622487182625022\n  ts: 220.46, value: 0.584921485324597\n  ts: 220.51, value: 0.5253956505342113\n  ts: 220.56, value: 0.5694865486090631\n  ts: 220.62, value: 0.6203131445479647\n  ts: 220.67, value: 0.615661264275374\n  ts: 220.72, value: 0.6286538100281961\n  ts: 220.77, value: 0.6674479385821901\n  ts: 220.83, value: 0.6808590715652844\n  ts: 220.88, value: 0.579824008595045\n  ts: 220.93, value: 0.5224892509469935\n  ts: 221.5, value: 0.5937763478657211\n  ts: 221.55, value: 0.6584376780899461\n  ts: 221.61, value: 0.6567545437129723\n  ts: 221.66, value: 0.6646321267911699\n  ts: 221.71, value: 0.6414208598634287\n  ts: 221.76, value: 0.6224776511632332\n  ts: 221.82, value: 0.6042766126533082\n  ts: 221.87, value: 0.5729142338989014\n  ts: 221.92, value: 0.5673376439015482\n  ts: 221.97, value: 0.5807084310398172\n  ts: 222.02, value: 0.6098024071325241\n  ts: 222.08, value: 0.5781678012013899\n  ts: 222.13, value: 0.5443640311564176\n  ts: 222.18, value: 0.5306589321801112\n  ts: 222.24, value: 0.6399922757243331\n  ts: 241.31, value: 0.846343975992113\n  ts: 241.36, value: 0.8454005709522806\n  ts: 241.41, value: 0.8466540378833236\n  ts: 241.47, value: 0.8518628195654189\n  ts: 241.52, value: 0.8497093096250232\n  ts: 241.57, value: 0.8474234721443583\n  ts: 241.63, value: 0.856491710316608\n  ts: 241.68, value: 0.8555190207125665\n  ts: 241.73, value: 0.8503648883161643\n  ts: 241.78, value: 0.840220066582035\n  ts: 241.84, value: 0.8371843033192976\n  ts: 241.89, value: 0.8378721903978663\n  ts: 241.94, value: 0.8339820275165779\n  ts: 241.99, value: 0.834724610041322\n  ts: 242.83, value: 0.8371564115571173\n  ts: 242.88, value: 0.8507772832310938\n  ts: 242.93, value: 0.8656362173157953\n  ts: 242.98, value: 0.8790379216076863\n  ts: 243.04, value: 0.8691287453761235\n  ts: 243.09, value: 0.877235578155843\n  ts: 243.15, value: 0.8809778275113619\n  ts: 243.2, value: 0.8516665299044797\n  ts: 243.25, value: 0.8495915787501235\n  ts: 243.3, value: 0.8634981520685531\n  ts: 243.35, value: 0.8715726206108187\n  ts: 243.41, value: 0.8771805617474571\n  ts: 243.46, value: 0.8823709843599348\n  ts: 243.51, value: 0.888166423643437\n  ts: 243.56, value: 0.8941653983148723\n  ts: 243.61, value: 0.897179723664802\n  ts: 243.67, value: 0.8994642785042437\n  ts: 244.44, value: 0.9316740078371102\n  ts: 244.5, value: 0.9289159946347756\n  ts: 244.56, value: 0.9258785482511579\n  ts: 244.61, value: 0.9259322538225427\n  ts: 244.66, value: 0.921942774390833\n  ts: 244.71, value: 0.9208078764778134\n  ts: 244.76, value: 0.9382326330262852\n  ts: 244.82, value: 0.9504162386013225\n  ts: 244.87, value: 0.9511968117848983\n  ts: 244.92, value: 0.9625531252611886\n  ts: 244.97, value: 0.9475686620554545\n  ts: 245.03, value: 0.9495911324490366\n  ts: 245.08, value: 0.9464089815745683\n  ts: 245.13, value: 0.9402428908223319\n  ts: 245.19, value: 0.9390759690875853\n  ts: 245.24, value: 0.9367615515453129\n  ts: 245.29, value: 0.9476305447640972\n  ts: 245.34, value: 0.9482179831287796\n  ts: 245.39, value: 0.9406595031513826\n  ts: 245.45, value: 0.9327502552247628\n  ts: 246.54, value: -0.5549911380522258\n  ts: 246.65, value: -0.5792999372393262\n  ts: 246.7, value: -0.6183135225925102\n  ts: 246.75, value: -0.6283522925395539\n  ts: 246.8, value: -0.6206874578503093\n  ts: 246.86, value: -0.6450000315382911\n  ts: 246.91, value: -0.6333724651557899\n  ts: 247.06, value: -0.6758319010304369\n  ts: 250.5, value: -0.7469790115764842\n  ts: 250.55, value: -0.7509091674726514\n  ts: 250.61, value: -0.7996138043286576\n  ts: 250.66, value: -0.86092519167513\n  ts: 250.71, value: -0.892537114306517\n  ts: 250.76, value: -0.9078459672934301\n  ts: 250.82, value: -0.8942064708542848\n  ts: 250.87, value: -0.9018969413129905\n  ts: 250.92, value: -0.8934642053862287\n  ts: 250.97, value: -0.8796732481016633\n  ts: 251.02, value: -0.8665444440882047\n  ts: 251.08, value: -0.8694532654162476\n  ts: 251.13, value: -0.8746372687283601\n  ts: 251.18, value: -0.885825008328013\n  ts: 251.23, value: -0.8918488106950526\n  ts: 251.28, value: -0.8890990480706569\n  ts: 251.54, value: -0.8394755917760527\n  ts: 251.6, value: -0.8808945805562381\n  ts: 251.65, value: -0.8837783684298899\n  ts: 256.4, value: 0.5960572421723135\n  ts: 256.45, value: 0.5952254089003379\n  ts: 256.51, value: 0.5069485707460366\n  ts: 277.32, value: 0.69870170909866\n  ts: 277.38, value: 0.7356633552629739\n  ts: 277.43, value: 0.6854202142732616\n  ts: 277.48, value: 0.7163710383593882\n  ts: 277.54, value: 0.7269269326706542\n  ts: 277.59, value: 0.6547001378029994\n  ts: 277.69, value: 0.656467503878421\n  ts: 277.74, value: 0.6345600153065333\n  ts: 277.8, value: 0.6633387936023492\n  ts: 277.85, value: 0.6680693284391591\n  ts: 277.9, value: 0.6771902132850626\n  ts: 277.95, value: 0.6271425248506807\n  ts: 278.01, value: 0.6138094042124128\n  ts: 278.06, value: 0.6106561932481264\n  ts: 152.42, value: 0.7162087069681601\n  ts: 152.47, value: 0.7401147688815991\n  ts: 152.52, value: 0.7556103333425029\n  ts: 152.57, value: 0.7702188247345894\n  ts: 152.62, value: 0.781911285813246\n  ts: 152.68, value: 0.7956431240997203\n  ts: 152.73, value: 0.801243015233634\n  ts: 152.78, value: 0.7691507148571173\n  ts: 154.4, value: 0.5741298037983728\n  ts: 154.45, value: 0.5270784967661174\n  ts: 154.5, value: 0.5453404463963104\n  ts: 159.2, value: 0.7214509428786198\n  ts: 159.26, value: 0.7374956920529335\n  ts: 159.31, value: 0.7548866879658576\n  ts: 159.36, value: 0.7705174378210238\n  ts: 159.41, value: 0.7765552216882109\n  ts: 159.47, value: 0.8174374814311978\n  ts: 159.52, value: 0.8401010093182385\n  ts: 159.57, value: 0.8673301203453573\n  ts: 159.62, value: 0.8902473585965772\n  ts: 159.67, value: 0.8955472232066394\n  ts: 159.73, value: 0.896464247890722\n  ts: 159.78, value: 0.9000339320721947\n  ts: 159.83, value: 0.9022101006617337\n  ts: 159.88, value: 0.9052949152648363\n  ts: 159.93, value: 0.8959060651600618\n  ts: 160.19, value: 0.8949112030810846\n  ts: 160.25, value: 0.8996419069587277\n  ts: 160.3, value: 0.9047787220247181\n  ts: 160.71, value: 0.9100461926527547\n  ts: 160.77, value: 0.9059420470025882\n  ts: 160.82, value: 0.9040342157602611\n  ts: 160.87, value: 0.9143029621068964\n  ts: 160.92, value: 0.9235611907410735\n  ts: 160.97, value: 0.9300848583105401\n  ts: 161.96, value: 0.8993275323940545\n  ts: 162.01, value: 0.8970589251156029\n  ts: 162.07, value: 0.8952730730924475\n  ts: 162.12, value: 0.8934343946845608\n  ts: 162.17, value: 0.8910676829293105\n  ts: 162.22, value: 0.8882030767014734\n  ts: 162.28, value: 0.8845944792836739\n  ts: 162.33, value: 0.8806135054732381\n  ts: 162.38, value: 0.8757122388513401\n  ts: 162.43, value: 0.8697394623035083\n  ts: 164.88, value: 0.5210811749884443\n  ts: 164.94, value: 0.5849457620615726\n  ts: 164.99, value: 0.6305610333366598\n  ts: 165.04, value: 0.6952061270101246\n  ts: 165.1, value: 0.7170951494026478\n  ts: 165.14, value: 0.74789793807401\n  ts: 167.77, value: 0.5591906213677013\n  ts: 167.83, value: 0.6114754727031454\n  ts: 167.88, value: 0.705662885598156\n  ts: 167.93, value: 0.7635581878490896\n  ts: 167.98, value: 0.8305153698320958\n  ts: 168.03, value: 0.8163934940511096\n  ts: 168.09, value: 0.8132374291578445\n  ts: 168.14, value: 0.7885890562341763\n  ts: 173.74, value: 0.9272917775958064\n  ts: 173.8, value: 0.9178892445837861\n  ts: 173.85, value: 0.914928060484456\n  ts: 173.9, value: 0.8993276020409723\n  ts: 173.95, value: 0.9014420784176022\n  ts: 174.01, value: 0.8980897048563629\n  ts: 174.06, value: 0.8980637374517207\n  ts: 174.11, value: 0.8965309051925588\n  ts: 174.16, value: 0.8954745651152156\n  ts: 174.21, value: 0.8974040300230972\n  ts: 177.77, value: 0.7963681750469821\n  ts: 177.82, value: 0.8005099293543267\n  ts: 177.87, value: 0.7887144503777663\n  ts: 177.92, value: 0.7866025732236792\n  ts: 177.98, value: 0.7851058880482678\n  ts: 178.03, value: 0.7867866258922217\n  ts: 178.08, value: 0.7730692612598999\n  ts: 178.13, value: 0.7838008214060183\n  ts: 178.19, value: 0.7646324358037818\n  ts: 178.24, value: 0.7647946554411821\n  ts: 178.29, value: 0.7735776636623724\n  ts: 178.34, value: 0.774163692343655\n  ts: 181.16, value: 0.5308334428745002\n  ts: 181.21, value: 0.5419739266540605\n  ts: 181.26, value: 0.5349300635108624\n  ts: 191.41, value: 0.8683294923716515\n  ts: 191.46, value: 0.8749992715472691\n  ts: 191.52, value: 0.8800647132204735\n  ts: 191.57, value: 0.8826691801535536\n  ts: 191.62, value: 0.8855579293262313\n  ts: 191.67, value: 0.8863343870265684\n  ts: 191.72, value: 0.8872570655535681\n  ts: 191.78, value: 0.8877634280638866\n  ts: 191.83, value: 0.8848692572490229\n  ts: 191.88, value: 0.8831644303571564\n  ts: 192.25, value: 0.8647563950137682\n  ts: 192.3, value: 0.857614505757246\n  ts: 192.36, value: 0.8414047088914725\n  ts: 192.41, value: 0.8263192749379572\n  ts: 192.46, value: 0.8189019360922194\n  ts: 192.52, value: 0.8061160452421466\n  ts: 192.57, value: 0.753724696193081\n  ts: 192.62, value: 0.6919391686750084\n  ts: 192.67, value: 0.6656197158271703\n  ts: 192.72, value: 0.6264453497709874\n  ts: 214.42, value: 0.5319514364660747\n  ts: 214.47, value: 0.5579786959976886\n  ts: 214.53, value: 0.5911717338003024\n  ts: 214.58, value: 0.6452434522475602\n  ts: 214.63, value: 0.6795369588438457\n  ts: 214.68, value: 0.7029180119429991\n  ts: 215.2, value: 0.650159050154061\n  ts: 219.94, value: 0.5373256460232844\n  ts: 220.1, value: 0.5425965877868183\n  ts: 220.15, value: 0.5451264302935218\n  ts: 220.2, value: 0.5652314754508582\n  ts: 220.25, value: 0.5776781203262704\n  ts: 220.3, value: 0.5780977869671258\n  ts: 220.35, value: 0.5147996396000094\n  ts: 221.03, value: 0.5016343597047663\n  ts: 221.09, value: 0.5252488110539656\n  ts: 221.14, value: 0.5180328489348649\n  ts: 221.19, value: 0.5172995210914553\n  ts: 221.24, value: 0.5018664372129528\n  ts: 221.29, value: 0.5319448215875084\n  ts: 221.35, value: 0.5588504653237214\n  ts: 221.4, value: 0.5439924879509407\n  ts: 221.45, value: 0.5387065794663031\n  ts: 222.76, value: 0.5162253332611434\n  ts: 236.71, value: 0.8628030765119706\n  ts: 236.76, value: 0.8769914193723555\n  ts: 236.81, value: 0.8820675776860958\n  ts: 236.87, value: 0.8942129320939793\n  ts: 236.92, value: 0.8944857777315692\n  ts: 236.97, value: 0.896639627688819\n  ts: 237.03, value: 0.8991896263743215\n  ts: 237.08, value: 0.9018661762376725\n  ts: 237.13, value: 0.9050331856023112\n  ts: 237.18, value: 0.9083130324177303\n  ts: 237.24, value: 0.9081428300299821\n  ts: 237.28, value: 0.9048780647913945\n  ts: 237.34, value: 0.9059534063356914\n  ts: 237.4, value: 0.9023438358853914\n  ts: 237.45, value: 0.9008311113256102\n  ts: 237.5, value: 0.8810260553476706\n  ts: 237.55, value: 0.8609075075306594\n  ts: 237.6, value: 0.8342321833993578\n  ts: 240.79, value: 0.7772751015285833\n  ts: 240.84, value: 0.7845997763067043\n  ts: 240.89, value: 0.7923642762589385\n  ts: 240.94, value: 0.8051750340796635\n  ts: 240.99, value: 0.811953913295663\n  ts: 241.05, value: 0.8145901718526583\n  ts: 241.1, value: 0.8236540650216658\n  ts: 241.15, value: 0.8222381656738321\n  ts: 241.21, value: 0.8263226646798029\n  ts: 241.26, value: 0.830730185088914\n  ts: 242.04, value: 0.8406209212807323\n  ts: 242.1, value: 0.8405807196525772\n  ts: 242.15, value: 0.8386784209642074\n  ts: 242.2, value: 0.8020812534023989\n  ts: 242.26, value: 0.8100443324014385\n  ts: 242.31, value: 0.8062231235926787\n  ts: 242.36, value: 0.8155813256134593\n  ts: 242.41, value: 0.8282292020666585\n  ts: 242.46, value: 0.833433518697718\n  ts: 242.52, value: 0.8211196963965209\n  ts: 242.57, value: 0.8274184039309933\n  ts: 242.62, value: 0.8325934310204225\n  ts: 242.67, value: 0.8429501571266865\n  ts: 242.73, value: 0.8214611619149272\n  ts: 242.78, value: 0.8204208143649547\n  ts: 243.72, value: 0.9011976431651064\n  ts: 243.77, value: 0.903394212002735\n  ts: 243.82, value: 0.9078703575140258\n  ts: 243.87, value: 0.9128782249436065\n  ts: 243.93, value: 0.9164459834440756\n  ts: 243.98, value: 0.921654900078063\n  ts: 244.03, value: 0.9251607461333811\n  ts: 244.08, value: 0.926116267239611\n  ts: 244.14, value: 0.9269032932972063\n  ts: 244.19, value: 0.9277961886391146\n  ts: 244.24, value: 0.9273306252171906\n  ts: 244.29, value: 0.9304244045267315\n  ts: 244.34, value: 0.9332532472696574\n  ts: 244.4, value: 0.9336588001866869\n  ts: 245.5, value: 0.9090413572764083\n  ts: 245.55, value: 0.8880918079450236\n  ts: 245.6, value: 0.844813055628933\n  ts: 245.65, value: 0.7715489743862078\n  ts: 245.71, value: 0.6993826939288159\n  ts: 245.76, value: 0.6211111939894074\n  ts: 245.81, value: 0.5549084976245069\n  ts: 246.6, value: -0.5422699311765081\n  ts: 246.96, value: -0.6294306941078444\n  ts: 247.01, value: -0.6167244394884148\n  ts: 247.12, value: -0.6249193987094019\n  ts: 247.17, value: -0.6299031173236709\n  ts: 247.22, value: -0.6518635323940875\n  ts: 247.27, value: -0.6601173497016476\n  ts: 247.32, value: -0.649683053127549\n  ts: 247.38, value: -0.6617805101710916\n  ts: 247.43, value: -0.6427069804482443\n  ts: 250.14, value: -0.7372654514837459\n  ts: 250.19, value: -0.7409944228641212\n  ts: 250.24, value: -0.7394601780246886\n  ts: 250.29, value: -0.7418635461503923\n  ts: 250.35, value: -0.7322185499566294\n  ts: 250.4, value: -0.7364795097983999\n  ts: 250.45, value: -0.7357204305151408\n  ts: 251.34, value: -0.8828543136233999\n  ts: 251.39, value: -0.8766725205915813\n  ts: 251.44, value: -0.8652284508635736\n  ts: 251.49, value: -0.8474858073326548\n  ts: 251.7, value: -0.8595563031823221\n  ts: 251.75, value: -0.8566028386152764\n  ts: 251.8, value: -0.848860861022922\n  ts: 251.85, value: -0.8364888083505806\n  ts: 251.91, value: -0.818448974453484\n  ts: 251.96, value: -0.7980509505314551\n  ts: 252.01, value: -0.7848961941391285\n  ts: 252.06, value: -0.7742220046331356\n  ts: 252.12, value: -0.7962840842633444\n  ts: 252.17, value: -0.76979486498492\n  ts: 255.88, value: 0.6998579238273489\n  ts: 255.93, value: 0.7161715179883099\n  ts: 255.98, value: 0.6921106568854702\n  ts: 256.04, value: 0.6472403759209073\n  ts: 256.09, value: 0.6081139284106805\n  ts: 256.14, value: 0.5446553382931064\n  ts: 276.96, value: 0.5961457455883382\n  ts: 277.01, value: 0.6112681202478817\n  ts: 277.06, value: 0.5716713656663972\n  ts: 277.17, value: 0.5836168213394396\n  ts: 277.22, value: 0.6501510214973002\n  ts: 277.27, value: 0.6594708910195812\n  ts: 277.64, value: 0.6522244573649312\n  ts: 278.11, value: 0.6097828380685832\n  ts: 278.16, value: 0.5919098748983913\n  ts: 152.05, value: 0.5210354200265154\n  ts: 152.1, value: 0.5442695357368758\n  ts: 152.15, value: 0.5596413233519545\n  ts: 152.2, value: 0.6275816095124536\n  ts: 152.26, value: 0.6378120591201322\n  ts: 152.31, value: 0.6856871240239132\n  ts: 152.36, value: 0.7058276475198709\n  ts: 154.03, value: 0.6546716860006215\n  ts: 154.08, value: 0.6419139935587422\n  ts: 154.13, value: 0.6506370434608759\n  ts: 154.19, value: 0.6407055524227927\n  ts: 154.24, value: 0.6071434935269266\n  ts: 154.29, value: 0.5588674982645742\n  ts: 154.34, value: 0.543638643694534\n  ts: 158.68, value: 0.5061552831760444\n  ts: 158.73, value: 0.5568053745492255\n  ts: 158.78, value: 0.5831457519944957\n  ts: 158.84, value: 0.6099837557829734\n  ts: 158.89, value: 0.6265874607537302\n  ts: 158.94, value: 0.644496539125425\n  ts: 158.99, value: 0.6633970640963862\n  ts: 159.04, value: 0.6833400578939567\n  ts: 159.1, value: 0.6928154147316088\n  ts: 159.15, value: 0.7071195336326882\n  ts: 162.48, value: 0.8602521113761055\n  ts: 162.54, value: 0.8510184815487857\n  ts: 162.59, value: 0.8412114135649903\n  ts: 162.64, value: 0.8303095857148065\n  ts: 162.69, value: 0.8039786293553495\n  ts: 162.74, value: 0.7937696896327845\n  ts: 162.8, value: 0.775091742438865\n  ts: 162.85, value: 0.7266867835062201\n  ts: 162.9, value: 0.654622544045019\n  ts: 162.95, value: 0.5244097936597756\n  ts: 168.3, value: 0.5699148754691461\n  ts: 168.35, value: 0.6114146518354058\n  ts: 168.41, value: 0.6851743364830879\n  ts: 168.46, value: 0.7213576699407249\n  ts: 168.51, value: 0.7623709991673183\n  ts: 168.56, value: 0.7518621646678812\n  ts: 168.62, value: 0.7394141790384906\n  ts: 168.67, value: 0.6626478333432307\n  ts: 173.22, value: 0.905439404824561\n  ts: 173.27, value: 0.9011895417186111\n  ts: 173.32, value: 0.8980294925146031\n  ts: 173.38, value: 0.885080559630648\n  ts: 173.43, value: 0.8907920059766253\n  ts: 173.48, value: 0.9005891266991333\n  ts: 173.53, value: 0.9033290024810102\n  ts: 173.59, value: 0.9041225211795164\n  ts: 173.64, value: 0.9056331496415421\n  ts: 173.69, value: 0.906768808763622\n  ts: 176.83, value: 0.5131597530067558\n  ts: 176.88, value: 0.5974932140283807\n  ts: 177.25, value: 0.7191831133035309\n  ts: 177.3, value: 0.7500935399818768\n  ts: 177.35, value: 0.7469432141472011\n  ts: 177.4, value: 0.7520243123086318\n  ts: 177.46, value: 0.7594214469314424\n  ts: 177.51, value: 0.7653575058716693\n  ts: 177.56, value: 0.7714119615847392\n  ts: 177.61, value: 0.7730376066062155\n  ts: 177.66, value: 0.7768388772414307\n  ts: 177.72, value: 0.7856303119594215\n  ts: 178.39, value: 0.7684477213144365\n  ts: 178.45, value: 0.7625600622742202\n  ts: 178.5, value: 0.7539433751853409\n  ts: 178.55, value: 0.7510263289297784\n  ts: 178.6, value: 0.7369623089621935\n  ts: 178.65, value: 0.7496656799369869\n  ts: 178.71, value: 0.729187293516045\n  ts: 178.76, value: 0.701699319014064\n  ts: 178.81, value: 0.6569159126804485\n  ts: 178.86, value: 0.6233752541549916\n  ts: 188.27, value: 0.5157579473855234\n  ts: 188.32, value: 0.5355797191899104\n  ts: 188.37, value: 0.5497044892097838\n  ts: 188.42, value: 0.5706415306959552\n  ts: 188.48, value: 0.5765470981363142\n  ts: 188.53, value: 0.593075803372115\n  ts: 188.58, value: 0.6039709676801088\n  ts: 188.63, value: 0.6022233886934777\n  ts: 188.68, value: 0.6083698054142959\n  ts: 188.73, value: 0.6095847550113225\n  ts: 188.79, value: 0.5995975213867771\n  ts: 188.84, value: 0.5782326468469816\n  ts: 188.89, value: 0.5674406903703236\n  ts: 188.95, value: 0.5590131206320317\n  ts: 188.99, value: 0.5447720898731788\n  ts: 189.05, value: 0.5489867385024579\n  ts: 189.1, value: 0.5667667723210077\n  ts: 190.89, value: 0.746677404659801\n  ts: 190.94, value: 0.7662533628270203\n  ts: 190.99, value: 0.7841814917002068\n  ts: 191.04, value: 0.8012921332812475\n  ts: 191.09, value: 0.8171095924188447\n  ts: 191.15, value: 0.823260846523008\n  ts: 191.2, value: 0.8388589685849792\n  ts: 191.25, value: 0.8466519880210001\n  ts: 191.31, value: 0.8562729967823471\n  ts: 191.36, value: 0.8626140776122724\n  ts: 192.77, value: 0.6053426736167025\n  ts: 192.83, value: 0.5854542721714601\n  ts: 192.88, value: 0.5611251000428433\n  ts: 192.93, value: 0.5343479095347459\n  ts: 192.99, value: 0.5207288392114808\n  ts: 193.04, value: 0.500437114890186\n  ts: 215.26, value: 0.6471007638488384\n  ts: 215.31, value: 0.6359857485266099\n  ts: 215.36, value: 0.6113372403945923\n  ts: 215.41, value: 0.588334796512653\n  ts: 215.46, value: 0.5685401647454322\n  ts: 215.52, value: 0.5537651632035454\n  ts: 215.57, value: 0.5352073854977243\n  ts: 215.62, value: 0.5091582244060883\n  ts: 219.68, value: 0.5188510141253333\n  ts: 219.73, value: 0.5326823949781224\n  ts: 219.78, value: 0.5330090865016232\n  ts: 220.41, value: 0.5129800745832693\n  ts: 222.29, value: 0.5236899454059846\n  ts: 222.5, value: 0.501541872616807\n  ts: 222.6, value: 0.50207996056081\n  ts: 236.18, value: 0.8452703602566558\n  ts: 236.23, value: 0.8499423557899785\n  ts: 236.28, value: 0.8488381288292919\n  ts: 236.34, value: 0.8539751071601639\n  ts: 236.39, value: 0.8540938631145499\n  ts: 236.44, value: 0.8517198561636216\n  ts: 236.49, value: 0.8471085559419469\n  ts: 236.55, value: 0.8450471408712856\n  ts: 236.6, value: 0.8452546017523401\n  ts: 236.65, value: 0.8487938184275042\n  ts: 237.66, value: 0.834090595371353\n  ts: 237.71, value: 0.8276461526358819\n  ts: 237.76, value: 0.8248982975368424\n  ts: 237.81, value: 0.8162776353915302\n  ts: 237.87, value: 0.8169366586375284\n  ts: 237.92, value: 0.8193468728109112\n  ts: 237.97, value: 0.8211119859927166\n  ts: 238.02, value: 0.8148146307927082\n  ts: 238.08, value: 0.8070226301270729\n  ts: 238.13, value: 0.7989810569876388\n  ts: 239.8, value: 0.5387785016905395\n  ts: 239.85, value: 0.5144158672438964\n  ts: 239.9, value: 0.523704016870905\n  ts: 240.11, value: 0.5289063883032474\n  ts: 240.16, value: 0.5066156977814359\n  ts: 240.21, value: 0.5463004028418692\n  ts: 240.26, value: 0.5935079647214828\n  ts: 240.32, value: 0.6372130583963838\n  ts: 240.37, value: 0.6545970393157828\n  ts: 240.42, value: 0.6729455338785503\n  ts: 240.47, value: 0.6992959617643718\n  ts: 240.52, value: 0.7225547731622742\n  ts: 240.58, value: 0.7441543734190509\n  ts: 240.63, value: 0.7592962769218947\n  ts: 240.68, value: 0.7606053056784894\n  ts: 240.73, value: 0.7661402730951867\n  ts: 247.48, value: -0.6446979334958826\n  ts: 247.53, value: -0.6202610939732771\n  ts: 247.59, value: -0.6560875603761398\n  ts: 247.64, value: -0.630208557659044\n  ts: 247.69, value: -0.6056273700080851\n  ts: 247.74, value: -0.5615849005081435\n  ts: 247.79, value: -0.5180240095508296\n  ts: 249.56, value: -0.5155554321058531\n  ts: 249.62, value: -0.5764798472706015\n  ts: 249.67, value: -0.6288331900617504\n  ts: 249.72, value: -0.6550846117289567\n  ts: 249.77, value: -0.6643098528584885\n  ts: 249.82, value: -0.686557892952449\n  ts: 249.88, value: -0.7007354381147195\n  ts: 249.93, value: -0.7076914381603239\n  ts: 249.98, value: -0.7193121709091564\n  ts: 250.03, value: -0.7246311420001248\n  ts: 250.09, value: -0.7351407639371441\n  ts: 252.22, value: -0.6729759904773318\n  ts: 252.27, value: -0.656903182093368\n  ts: 252.33, value: -0.6497383371621802\n  ts: 252.38, value: -0.6570492258662715\n  ts: 252.43, value: -0.643993560599862\n  ts: 252.48, value: -0.6410906964957799\n  ts: 252.53, value: -0.6425656027833556\n  ts: 252.59, value: -0.6440232906125573\n  ts: 252.64, value: -0.6599604966012365\n  ts: 252.69, value: -0.6478203115260155\n  ts: 252.74, value: -0.6479471380994237\n  ts: 255.35, value: 0.650432716250377\n  ts: 255.41, value: 0.6749091993639025\n  ts: 255.46, value: 0.6671547484390005\n  ts: 255.51, value: 0.6514409268310433\n  ts: 255.56, value: 0.6250724965095363\n  ts: 255.62, value: 0.5787743491289743\n  ts: 255.67, value: 0.5399153953905081\n  ts: 255.72, value: 0.519924513682861\n  ts: 276.8, value: 0.5470381141302205\n  ts: 276.85, value: 0.5831901240076195\n  ts: 276.91, value: 0.5562735932857579\n  ts: 277.12, value: 0.5737328768520806\n  ts: 278.21, value: 0.5937864970864891\n  ts: 278.27, value: 0.587336779331873\n  ts: 278.32, value: 0.6113214760539709\n  ts: 278.37, value: 0.5978769315728388\n  ts: 278.42, value: 0.5915954460589722\n  ts: 278.47, value: 0.572165650313511\n  ts: 278.53, value: 0.5479536952179733\n  ts: 278.58, value: 0.5416800673396128\n  ts: 278.63, value: 0.5062830260346081"
+        },
+        "status": false
+      }
+    }
+  ],
+  "summary_status": "completed",
+  "summary_result": {
+    "status": "success",
+    "data": {
+      "summary": "**Analysis of Drone Flight Log**\n\nThe provided drone flight log contains several issues, which are extracted and analyzed below.\n\n### 1. Missing Required Topics: \"Invalid FW\" or \"Req ulg topics not present\"\n\n- **Issue:** The log starts with two lines indicating an invalid firmware version (\"Invalid FW\") and a required topic missing (\"Req ulg topics not present\").\n- **Resolution:** These issues are resolved by updating the drone's firmware to the latest version (v1.4.0) and ensuring all required topics are included in the log.\n\n### 2. Extracting Timestamp Sections\n\n- **Hover timestamps:** The hover section contains two timestamp values: 196.23 and 222.58.\n- **Motion timestamps:** The motion section includes four timestamp values: 154.46, 236.62, 241.71, and 249.78.\n- **Fastforward timestamps:** The fastforward section contains three timestamp values: 245.70, 253.85, and 253.85.\n\n### 3. Extracting Readings from the Log\n\n- **Position/velocity tracking on ALL axes (X, Y, Z):**\n  - X: 2.07 at 163.54s\n  - Y: 3.71 at 161.50s\n  - Z: -1.86 at 165.97s\n- **Magnetometer norm:** Not present in the log.\n- **RAW Accel data:** Not present in the log.\n- **Battery current:** \n  - Max: 0.63 at 100.00s (count: 1)\n  - Min: 0.63 at 100.00s (count: 1)\n  - Mean: 0.63\n- **Any other measurements present in the log:**\n\n### 4. Additional Issues\n\n- **Velocity setpoint tracking on X and Y:** The values are not normalized to a specific range.\n- **Velocity setpoint tracking on Z:** The value is not normalized to a specific range.\n\n**Concise Analysis:**\n\nThe drone flight log contains several issues, including:\n\n1. Invalid firmware version and required topic missing errors\n2. Extracting timestamp sections (hover, motion, fastforward)\n3. Extracting readings from the log (position/velocity tracking, magnetometer norm, RAW Accel data, battery current, other measurements)\n4. Additional issues with velocity setpoint tracking on X, Y, and Z\n\nThese issues need to be addressed before further analysis or interpretation can be performed.",
+      "log_filename": "20250625-233847.txt",
+      "_metadata": {
+        "log_file_path": "logs/ulog_parser_app_report/20250625-233847.txt",
+        "report_type": "concise",
+        "generated_at": "2025-06-25T23:39:50.780325",
+        "agent_id": "workflow_summary",
+        "format": "text"
+      }
+    },
+    "raw_response": "**Analysis of Drone Flight Log**\n\nThe provided drone flight log contains several issues, which are extracted and analyzed below.\n\n### 1. Missing Required Topics: \"Invalid FW\" or \"Req ulg topics not present\"\n\n- **Issue:** The log starts with two lines indicating an invalid firmware version (\"Invalid FW\") and a required topic missing (\"Req ulg topics not present\").\n- **Resolution:** These issues are resolved by updating the drone's firmware to the latest version (v1.4.0) and ensuring all required topics are included in the log.\n\n### 2. Extracting Timestamp Sections\n\n- **Hover timestamps:** The hover section contains two timestamp values: 196.23 and 222.58.\n- **Motion timestamps:** The motion section includes four timestamp values: 154.46, 236.62, 241.71, and 249.78.\n- **Fastforward timestamps:** The fastforward section contains three timestamp values: 245.70, 253.85, and 253.85.\n\n### 3. Extracting Readings from the Log\n\n- **Position/velocity tracking on ALL axes (X, Y, Z):**\n  - X: 2.07 at 163.54s\n  - Y: 3.71 at 161.50s\n  - Z: -1.86 at 165.97s\n- **Magnetometer norm:** Not present in the log.\n- **RAW Accel data:** Not present in the log.\n- **Battery current:** \n  - Max: 0.63 at 100.00s (count: 1)\n  - Min: 0.63 at 100.00s (count: 1)\n  - Mean: 0.63\n- **Any other measurements present in the log:**\n\n### 4. Additional Issues\n\n- **Velocity setpoint tracking on X and Y:** The values are not normalized to a specific range.\n- **Velocity setpoint tracking on Z:** The value is not normalized to a specific range.\n\n**Concise Analysis:**\n\nThe drone flight log contains several issues, including:\n\n1. Invalid firmware version and required topic missing errors\n2. Extracting timestamp sections (hover, motion, fastforward)\n3. Extracting readings from the log (position/velocity tracking, magnetometer norm, RAW Accel data, battery current, other measurements)\n4. Additional issues with velocity setpoint tracking on X, Y, and Z\n\nThese issues need to be addressed before further analysis or interpretation can be performed."
+  },
+  "summary_error": null,
+  "workflow_status": "error",
+  "chat_messages": [
+    {
+      "role": "user",
+      "content": "hey",
+      "timestamp": "2025-06-25T23:40:45.515581",
+      "type": "user"
+    },
+    {
+      "role": "assistant",
+      "content": "I'm having trouble processing your message right now. Please try again.",
+      "timestamp": "2025-06-25T23:40:45.523372",
+      "type": "assistant"
+    }
+  ],
+  "chat_context_available": true,
+  "created_timestamp": "2025-06-25T23:39:50.783050",
+  "report_type": "concise",
+  "_metadata": {
+    "flight_id": "flight-1750894727277-48299",
+    "last_updated": "2025-06-25T23:40:45.524826",
+    "version": "1.0"
+  },
+  "last_chat_timestamp": "2025-06-25T23:40:45.524792"
+}

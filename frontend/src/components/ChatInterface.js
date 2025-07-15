@@ -9,7 +9,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   const messagesEndRef = useRef(null);
   const [modelReady, setModelReady] = useState(true);  // Optimistically assume it's ready
   // Removed unused pendingTasks state
-  const [pollingIntervals, setPollingIntervals] = useState({});
+  // Simplified chat without polling
   const [regenerating, setRegenerating] = useState(false);
   
   const fetchChatHistory = useCallback(async () => {
@@ -68,13 +68,52 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
     setInputText(e.target.value);
   };
   
-  const sendMessageAsync = async (message) => {
+  const sendMessage = async (message) => {
+    console.log('[ChatInterface] sendMessage called with:', message);
+    console.log('[ChatInterface] Flight ID:', flightId);
+    
     setLoading(true);
-    setMessages([...messages, { role: 'user', content: message }]);
+    const userMessage = { 
+      role: 'user', 
+      content: message, 
+      timestamp: new Date().toISOString(),
+      id: Date.now()
+    };
+    
+    console.log('[ChatInterface] Adding user message to state:', userMessage);
+    setMessages(prev => [...prev, userMessage]);
     
     try {
-      // Send the message to the async endpoint
-      const response = await fetch(`/api/chat/${flightId}/message/async`, {
+      // Try streaming first, then fall back to regular chat
+      const streamingSuccess = await tryStreamingResponse(message);
+      if (!streamingSuccess) {
+        await tryRegularResponse(message);
+      }
+      
+    } catch (error) {
+      console.error('[ChatInterface] Error in sendMessage:', error);
+      
+      const errorMessage = {
+        role: 'assistant',
+        content: 'I encountered an error processing your message. Please try again.',
+        timestamp: new Date().toISOString(),
+        id: Date.now() + 1,
+        isError: true
+      };
+      
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
+      setLoading(false);
+    }
+  };
+  
+  const tryStreamingResponse = async (message) => {
+    try {
+      console.log('[ChatInterface] Trying streaming response...');
+      
+      const streamEndpoint = `/api/chat/${flightId}/stream`;
+      
+      const response = await fetch(streamEndpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -83,163 +122,204 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       });
       
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        console.log('[ChatInterface] Streaming endpoint failed:', response.status);
+        return false;
       }
       
-      const data = await response.json();
-      const taskId = data.task_id;
+      console.log('[ChatInterface] Streaming response started');
       
-      // Task tracking removed for simplicity
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
       
-      // Start polling for the task status
-      startPollingTaskStatus(taskId, 'message');
+      let streamingMessage = {
+        role: 'assistant',
+        content: '',
+        timestamp: new Date().toISOString(),
+        id: Date.now() + 1,
+        isStreaming: true
+      };
       
-    } catch (error) {
-      console.error('Error sending message:', error);
-      setMessages([
-        ...messages,
-        { role: 'user', content: message },
-        { role: 'assistant', content: 'Error: Failed to send message. Please try again.' },
-      ]);
-      setLoading(false);
-    }
-  };
-  
-  const regenerateResponseAsync = async () => {
-    setRegenerating(true);
-    
-    try {
-      // Send the regenerate request to the async endpoint
-      const response = await fetch(`/api/regenerate/${flightId}/async`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
+      // Add the streaming message to state
+      setMessages(prev => [...prev, streamingMessage]);
       
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+      let buffer = '';
+      let messageIndex = -1;
       
-      const data = await response.json();
-      const taskId = data.task_id;
-      
-      // Task tracking removed for simplicity
-      
-      // Start polling for the task status
-      startPollingTaskStatus(taskId, 'regenerate');
-      
-    } catch (error) {
-      console.error('Error regenerating response:', error);
-      setRegenerating(false);
-    }
-  };
-  
-  const startPollingTaskStatus = (taskId, type) => {
-    // Clear any existing interval for this task
-    if (pollingIntervals[taskId]) {
-      clearInterval(pollingIntervals[taskId]);
-    }
-    
-    // Create a new interval
-    const intervalId = setInterval(async () => {
-      try {
-        let endpoint;
-        if (type === 'message') {
-          endpoint = `/api/chat/${flightId}/message/status/${taskId}`;
-        } else {
-          endpoint = `/api/regenerate/${flightId}/status/${taskId}`;
+      while (true) {
+        const { done, value } = await reader.read();
+        
+        if (done) {
+          console.log('[ChatInterface] Streaming completed');
+          break;
         }
         
-        const response = await fetch(endpoint);
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
         
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        
-        const data = await response.json();
-        
-        // If the task is completed or failed, stop polling
-        if (data.status === 'completed' || data.status === 'failed') {
-          clearInterval(pollingIntervals[taskId]);
-          setPollingIntervals(prev => {
-            const newIntervals = { ...prev };
-            delete newIntervals[taskId];
-            return newIntervals;
-          });
-          
-          // Task tracking removed for simplicity
-          
-          // Update UI based on task type
-          if (type === 'message') {
-            setLoading(false);
-            if (data.status === 'completed') {
-              setMessages(data.chat_history);
-            } else {
-              setMessages([
-                ...messages,
-                { role: 'assistant', content: 'Error: Failed to generate response. Please try again.' },
-              ]);
-            }
-          } else {
-            setRegenerating(false);
-            if (data.status === 'completed') {
-              setMessages(data.chat_history);
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const data = JSON.parse(line.slice(6));
+              console.log('[ChatInterface] Received streaming data:', data);
+              
+              if (data.error) {
+                console.error('[ChatInterface] Streaming error:', data.message);
+                return false;
+              }
+              
+              if (data.chunk) {
+                // Update the streaming message content
+                setMessages(prev => {
+                  const newMessages = [...prev];
+                  if (messageIndex === -1) {
+                    messageIndex = newMessages.length - 1;
+                  }
+                  
+                  if (newMessages[messageIndex]) {
+                    newMessages[messageIndex] = {
+                      ...newMessages[messageIndex],
+                      content: newMessages[messageIndex].content + data.chunk,
+                      isStreaming: !data.complete
+                    };
+                  }
+                  
+                  return newMessages;
+                });
+              }
+              
+              if (data.complete || data.type === 'complete') {
+                console.log('[ChatInterface] Streaming response completed');
+                // Mark message as complete
+                setMessages(prev => {
+                  const newMessages = [...prev];
+                  if (messageIndex !== -1 && newMessages[messageIndex]) {
+                    newMessages[messageIndex] = {
+                      ...newMessages[messageIndex],
+                      isStreaming: false
+                    };
+                  }
+                  return newMessages;
+                });
+                break;
+              }
+              
+            } catch (parseError) {
+              console.error('[ChatInterface] Error parsing streaming data:', parseError);
             }
           }
         }
-      } catch (error) {
-        console.error('Error polling task status:', error);
-        
-        // Stop polling on error
-        clearInterval(pollingIntervals[taskId]);
-        setPollingIntervals(prev => {
-          const newIntervals = { ...prev };
-          delete newIntervals[taskId];
-          return newIntervals;
-        });
-        
-        // Task tracking removed for simplicity
-        
-        // Update UI based on task type
-        if (type === 'message') {
-          setLoading(false);
-          setMessages([
-            ...messages,
-            { role: 'assistant', content: 'Error: Failed to generate response. Please try again.' },
-          ]);
-        } else {
-          setRegenerating(false);
+      }
+      
+      return true;
+      
+    } catch (error) {
+      console.error('[ChatInterface] Streaming error:', error);
+      return false;
+    }
+  };
+  
+  const tryRegularResponse = async (message) => {
+    try {
+      // Try multiple possible endpoints
+      const endpoints = [
+        `/api/chat/${flightId}/message`,
+        `/chat/${flightId}`,
+        `/chat`,
+        `/api/chat`
+      ];
+      
+      let response = null;
+      let lastError = null;
+      
+      for (const endpoint of endpoints) {
+        try {
+          console.log(`[ChatInterface] Trying endpoint: ${endpoint}`);
+          
+          response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ 
+              message,
+              user_input: message,
+              flight_id: flightId || 'default'
+            }),
+          });
+          
+          if (response.ok) {
+            console.log(`[ChatInterface] Success with endpoint: ${endpoint}`);
+            break;
+          } else {
+            response = null;
+          }
+        } catch (error) {
+          lastError = error;
+          response = null;
         }
       }
-    }, 1000); // Poll every second
-    
-    // Save the interval ID
-    setPollingIntervals(prev => ({
-      ...prev,
-      [taskId]: intervalId
-    }));
+      
+      if (response && response.ok) {
+        const data = await response.json();
+        console.log('[ChatInterface] Chat response data:', data);
+        
+        // Handle different response formats
+        let responseContent = '';
+        if (data.response) {
+          responseContent = data.response;
+        } else if (data.message) {
+          responseContent = data.message;
+        } else if (data.content) {
+          responseContent = data.content;
+        } else if (data.result) {
+          responseContent = data.result;
+        } else {
+          responseContent = 'I received your message but got an unexpected response format.';
+        }
+        
+        const assistantMessage = {
+          role: 'assistant',
+          content: responseContent,
+          timestamp: new Date().toISOString(),
+          id: Date.now() + 1
+        };
+        
+        setMessages(prev => [...prev, assistantMessage]);
+      } else {
+        throw new Error(lastError?.message || 'All chat endpoints failed');
+      }
+      
+    } catch (error) {
+      console.error('[ChatInterface] Regular chat error:', error);
+      throw error;
+    }
   };
+  
+  // Regenerate function removed for simplicity
+  
+  // Polling logic removed for simplicity
   
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!inputText.trim() || loading) return;
+    console.log('[ChatInterface] Form submitted');
+    console.log('[ChatInterface] Input text:', inputText);
+    console.log('[ChatInterface] Loading state:', loading);
+    console.log('[ChatInterface] Model ready:', modelReady);
     
-    sendMessageAsync(inputText.trim());
+    if (!inputText.trim() || loading) {
+      console.log('[ChatInterface] Submit blocked - no text or loading');
+      return;
+    }
+    
+    console.log('[ChatInterface] Sending message:', inputText.trim());
+    sendMessage(inputText.trim());
     setInputText('');
   };
   
   // Removed unused regenerateResponse function
   
-  // Clean up intervals on component unmount
-  useEffect(() => {
-    return () => {
-      // Clear all polling intervals
-      Object.values(pollingIntervals).forEach(intervalId => {
-        clearInterval(intervalId);
-      });
-    };
-  }, [pollingIntervals]);
+  // Cleanup effect removed since no polling
   
   return (
     <div className="chat-interface">
@@ -267,16 +347,17 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
           </div>
         )}
         
-        {messages.map(message => (
+        {messages.map((message, index) => (
           <div 
-            key={message.id} 
-            className={`message ${message.sender === 'user' ? 'user-message' : 'assistant-message'}`}
+            key={message.id || index} 
+            className={`message ${message.role === 'user' || message.sender === 'user' ? 'user-message' : 'assistant-message'} ${message.isStreaming ? 'streaming' : ''}`}
           >
-            <div className="message-content">
+            <div className={`message-content ${message.isStreaming ? 'streaming' : ''}`}>
               {message.content}
             </div>
             <div className="message-timestamp">
-              {new Date(message.timestamp).toLocaleTimeString()}
+              {message.timestamp ? new Date(message.timestamp).toLocaleTimeString() : new Date().toLocaleTimeString()}
+              {message.isStreaming && <span className="streaming-indicator"> ● streaming</span>}
             </div>
           </div>
         ))}

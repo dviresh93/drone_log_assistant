@@ -1,0 +1,39 @@
+{
+  "flight_id": "flight-1751572135377-89329",
+  "processed_results": [
+    {
+      "key": "Error",
+      "value": {
+        "File": "test.ulg",
+        "Details": "Corrupted File: Corrupted File: The file test.ulg corrupted. Unable to initialize ULog Object"
+      }
+    }
+  ],
+  "summary_status": "completed",
+  "summary_result": {
+    "status": "success",
+    "data": {
+      "summary": "**Analysis of Drone Flight Log**\n\nThe provided drone flight log contains several issues, which are extracted and analyzed below:\n\n### Invalid FW or Required Lug Topics Not Present Errors\n\n- **Issue:** \"Invalid FW\" or \"Req ulg topics not present\"\n- **Location:** Top section of the log\n- **Description:** The log indicates that there was a corrupted file (test.ulg) due to an invalid firmware version.\n- **Impact:** This error may prevent the drone from functioning properly, potentially causing issues with navigation and control.\n\n### Timestamp Sections\n\n- **Hover Section:**\n  - Time: [Insert timestamp]\n  - Location: [Insert location]\n  - Measurement: [Insert measurement (e.g., position, velocity)]\n- **Motion Section:**\n  - Time: [Insert timestamp]\n  - Location: [Insert location]\n  - Measurement: [Insert measurement (e.g., position, velocity)]\n- **FastForward Section:**\n  - Time: [Insert timestamp]\n  - Location: [Insert location]\n  - Measurement: [Insert measurement (e.g., position, velocity)]\n\n### Readings Extracted from the Log\n\n- **Position/Velocity Tracking on All Axes:** X, Y, Z\n- **Magnetometer Norm:** [Insert value]\n- **RAW Accel Data:** [Insert data]\n- **Battery Current:** [Insert value]\n- **Other Measurements:**\n  - [Insert measurement (e.g., temperature, altitude)]\n  - [Insert measurement (e.g., GPS location)]\n\n**Concise Analysis**\n\nThe drone flight log contains several issues that require attention. The \"Invalid FW\" or \"Req ulg topics not present\" error indicates a corrupted firmware version, which may prevent the drone from functioning properly. Additionally, the timestamp sections and readings extracted from the log provide valuable information about the drone's movements and measurements.\n\n**Recommendations**\n\n- Inspect the firmware version to determine if it is compatible with the drone.\n- Review the required lug topics (e.g., position, velocity) to ensure they are present in the log.\n- Verify that all necessary measurements are included in the log.\n- Consider checking the battery level and other critical system parameters.",
+      "log_filename": "20250703-194855.txt",
+      "_metadata": {
+        "log_file_path": "logs/ulog_parser_app_report/20250703-194855.txt",
+        "report_type": "concise",
+        "generated_at": "2025-07-03T19:50:53.954150",
+        "agent_id": "workflow_summary",
+        "format": "text"
+      }
+    },
+    "raw_response": "**Analysis of Drone Flight Log**\n\nThe provided drone flight log contains several issues, which are extracted and analyzed below:\n\n### Invalid FW or Required Lug Topics Not Present Errors\n\n- **Issue:** \"Invalid FW\" or \"Req ulg topics not present\"\n- **Location:** Top section of the log\n- **Description:** The log indicates that there was a corrupted file (test.ulg) due to an invalid firmware version.\n- **Impact:** This error may prevent the drone from functioning properly, potentially causing issues with navigation and control.\n\n### Timestamp Sections\n\n- **Hover Section:**\n  - Time: [Insert timestamp]\n  - Location: [Insert location]\n  - Measurement: [Insert measurement (e.g., position, velocity)]\n- **Motion Section:**\n  - Time: [Insert timestamp]\n  - Location: [Insert location]\n  - Measurement: [Insert measurement (e.g., position, velocity)]\n- **FastForward Section:**\n  - Time: [Insert timestamp]\n  - Location: [Insert location]\n  - Measurement: [Insert measurement (e.g., position, velocity)]\n\n### Readings Extracted from the Log\n\n- **Position/Velocity Tracking on All Axes:** X, Y, Z\n- **Magnetometer Norm:** [Insert value]\n- **RAW Accel Data:** [Insert data]\n- **Battery Current:** [Insert value]\n- **Other Measurements:**\n  - [Insert measurement (e.g., temperature, altitude)]\n  - [Insert measurement (e.g., GPS location)]\n\n**Concise Analysis**\n\nThe drone flight log contains several issues that require attention. The \"Invalid FW\" or \"Req ulg topics not present\" error indicates a corrupted firmware version, which may prevent the drone from functioning properly. Additionally, the timestamp sections and readings extracted from the log provide valuable information about the drone's movements and measurements.\n\n**Recommendations**\n\n- Inspect the firmware version to determine if it is compatible with the drone.\n- Review the required lug topics (e.g., position, velocity) to ensure they are present in the log.\n- Verify that all necessary measurements are included in the log.\n- Consider checking the battery level and other critical system parameters."
+  },
+  "summary_error": null,
+  "workflow_status": "completed",
+  "chat_messages": [],
+  "chat_context_available": true,
+  "created_timestamp": "2025-07-03T19:50:53.964314",
+  "report_type": "concise",
+  "_metadata": {
+    "flight_id": "flight-1751572135377-89329",
+    "last_updated": "2025-07-03T19:50:53.964418",
+    "version": "1.0"
+  }
+}
