@@ -34,9 +34,8 @@ const AISummary = ({
   const [modelInfo, setModelInfo] = useState(null);
   const [isWaitingForAI, setIsWaitingForAI] = useState(false);
   const abortControllerRef = useRef(null);
-  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
-  const [hasInitialized, setHasInitialized] = useState(false);
-  const [isStreamingActive, setIsStreamingActive] = useState(false);
+  // Removed unused isCheckingStatus state
+  // Removed unused hasInitialized state
   const hasNotifiedParent = useRef(false);
 
   // Simple helper function to update cache
@@ -66,14 +65,12 @@ const AISummary = ({
   };
 
 
-  // Real-time streaming AI summary fetch function (based on working commit)
-  const fetchAISummaryStream = async (type = reportType, forceRefresh = false) => {
-    console.log('🚀 fetchAISummaryStream called with type:', type, 'forceRefresh:', forceRefresh);
-    log.info('🚀 Fetching streaming AI summary', { type, forceRefresh });
+  // Simplified AI summary fetch function without streaming
+  const fetchAISummary = async (type = reportType, forceRefresh = false) => {
+    log.info('🚀 Fetching AI summary', { type, forceRefresh });
 
     // Check cache first (unless force refresh)
     if (!forceRefresh && summaryCache.data && summaryCache.reportType === type) {
-      console.log('📋 Using cached data, skipping streaming request');
       log.info('✅ Using cached data');
       setSummary(summaryCache.data);
       setReportType(summaryCache.reportType);
@@ -89,178 +86,89 @@ const AISummary = ({
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
     
-    // Set loading states for both manual and auto-trigger
-    if (forceRefresh) {
-      setLoading(true);
-      setIsWaitingForAI(true);
-      setError(null);
-      setSummary(null);
-      
-      // Notify main app that AI analysis is starting
-      if (onAISummaryStateChange) {
-        onAISummaryStateChange('generating');
-      }
-    } else {
-      // For auto-trigger, states should already be set, but ensure they're correct
-      setLoading(true);
-      setIsWaitingForAI(true);
+    setLoading(true);
+    setIsWaitingForAI(true);
+    setError(null);
+    setSummary(null);
+    
+    // Notify main app that AI analysis is starting
+    if (onAISummaryStateChange) {
+      onAISummaryStateChange('generating');
     }
     
     try {
-      log.info(`⏳ Starting real-time streaming for ${type} summary`);
-      // For streaming, we'll try two approaches:
-      // 1. First try relative URL (works with Docker proxy)
-      // 2. If needed, can fall back to direct backend URL
-      console.log('🔧 Environment REACT_APP_API_URL:', process.env.REACT_APP_API_URL);
-      console.log('🔧 Current hostname:', window.location.hostname);
+      log.info(`⏳ Starting AI summary request for ${type}`);
       
-      // Use relative URL by default - this should work with Docker proxy
-      let streamUrl = `/get_ai_summary_stream?report_type=${type}`;
-      console.log('🌐 Making streaming request to:', streamUrl);
-      
-      const response = await fetch(streamUrl, {
+      // Use simple fetch without streaming
+      const response = await fetch(`/get_ai_summary_stream?report_type=${type}`, {
         signal: abortController.signal
       });
       
-      console.log('📡 Response received:', response.status, response.headers.get('content-type'));
       if (!response.ok) {
         throw new Error(`Server error: ${response.status}`);
       }
       
+      // Read the complete response
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
-      let buffer = '';
-      let streamingText = '';
-      let hasReceivedData = false;
-      console.log('🔄 Starting to read stream...');
-      
-      // Set a timeout to detect if streaming isn't working
-      const streamTimeout = setTimeout(() => {
-        if (!hasReceivedData) {
-          console.log('⚠️ No streaming data received, might be buffering issue');
-          // Could implement fallback to polling here if needed
-        }
-      }, 5000);
+      let result = '';
       
       while (true) {
         const { done, value } = await reader.read();
-        
-        if (done) {
-          console.log('🏁 Stream ended');
-          clearTimeout(streamTimeout);
-          break;
-        }
-        
-        const chunk = decoder.decode(value, { stream: true });
-        console.log('📥 Raw chunk received (length=' + chunk.length + '):', JSON.stringify(chunk));
-        buffer += chunk;
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-        console.log('📝 Split into', lines.length, 'lines, buffer remaining (length=' + buffer.length + '):', JSON.stringify(buffer));
-        
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i];
-          console.log(`📋 Line ${i+1}/${lines.length} (length=${line.length}):`, JSON.stringify(line));
-          
-          if (line.startsWith('data: ')) {
-            console.log('✅ Found SSE data line!');
-            try {
-              const jsonStr = line.slice(6);
-              console.log('📝 Extracting JSON (length=' + jsonStr.length + '):', JSON.stringify(jsonStr));
-              const data = JSON.parse(jsonStr);
-              console.log('🎯 Successfully parsed data:', data);
-              
-              if (data.error) {
-                console.log('❌ Error in stream:', data.error);
-                setError(data.error === true ? data.message : data.error);
-                setLoading(false);
-                setIsWaitingForAI(false);
-                
-                if (onAISummaryStateChange) {
-                  onAISummaryStateChange('failed');
-                }
-                return;
-              }
-              
-              if (data.chunk) {
-                console.log('📦 CHUNK RECEIVED! Content:', JSON.stringify(data.chunk));
-                hasReceivedData = true;
-                clearTimeout(streamTimeout);
-                streamingText += data.chunk;
-                console.log('📈 Total streaming text length now:', streamingText.length);
-                
-                // Hide spinner as soon as first chunk arrives
-                console.log('⏹️ FORCING SPINNER OFF - first chunk received, current loading:', loading);
-                setLoading(false);
-                setIsWaitingForAI(false);
-                
-                if (onAISummaryStateChange) {
-                  onAISummaryStateChange('streaming');
-                }
-                
-                // Update UI with streaming text (could show partial content)
-                const newSummary = {
-                  streaming: true,
-                  partial_content: streamingText,
-                  log_filename: "Generating...",
-                  drone_type: "Analyzing...",
-                  firmware_version: "Processing...",
-                  flight_duration: 0,
-                  flight_summary: streamingText,
-                  _timestamp: Date.now() // Force React to see this as a new object
-                };
-                console.log('🔄 Setting new summary:', newSummary);
-                setSummary(prevSummary => {
-                  console.log('🔄 setSummary callback - prev:', prevSummary, 'new:', newSummary);
-                  return newSummary;
-                });
-                console.log('✅ Summary state updated');
-              } else {
-                console.log('⚠️ No chunk property in data:', data);
-              }
-              
-              if (data.final) {
-                console.log('🏁 Final result received:', data.final);
-                // Final processed result
-                setSummary(data.final);
-                updateCache(data.final, type);
-                setLoading(false);
-                setIsWaitingForAI(false);
-                
-                if (onAISummaryStateChange) {
-                  onAISummaryStateChange('completed');
-                }
-                
-                log.info('✅ Streaming summary completed');
-                return;
-              }
-            } catch (parseError) {
-              console.error('❌ JSON parse error:', parseError, 'Line:', line);
-              log.warn('Failed to parse streaming data', parseError);
+        if (done) break;
+        result += decoder.decode(value, { stream: true });
+      }
+      
+      // Parse the final result from the last SSE event
+      const lines = result.split('\n');
+      let finalData = null;
+      
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          try {
+            const data = JSON.parse(line.slice(6));
+            if (data.final) {
+              finalData = data.final;
+              break;
             }
-          } else if (line.trim()) {
-            console.log('📋 Non-data line:', line);
+          } catch (e) {
+            // Continue parsing other lines
           }
         }
       }
-    } catch (err) {
-      if (err.name === 'AbortError') {
-        log.debug('Streaming request cancelled');
+      
+      if (finalData) {
+        setSummary(finalData);
+        updateCache(finalData, type);
+        setLoading(false);
         setIsWaitingForAI(false);
         
-        // Notify main app that AI analysis was cancelled
+        if (onAISummaryStateChange) {
+          onAISummaryStateChange('completed');
+        }
+        
+        log.info('✅ AI summary completed');
+      } else {
+        throw new Error('No final data received from server');
+      }
+      
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        log.debug('AI summary request cancelled');
+        setIsWaitingForAI(false);
+        
         if (onAISummaryStateChange) {
           onAISummaryStateChange('idle');
         }
         
         return;
       }
-      log.error('❌ Streaming fetch error', err.message);
+      
+      log.error('❌ AI summary fetch error', err.message);
       setError(`Error: ${err.message}`);
       setLoading(false);
       setIsWaitingForAI(false);
       
-      // Notify main app that AI analysis failed
       if (onAISummaryStateChange) {
         onAISummaryStateChange('failed');
       }
@@ -288,8 +196,8 @@ const AISummary = ({
     setSummary(null);
     setError(null);
     setIsWaitingForAI(false); // Reset waiting state
-    // Force refresh when generate button is clicked - use streaming
-    fetchAISummaryStream(reportType, true);
+    // Force refresh when generate button is clicked
+    fetchAISummary(reportType, true);
   };
 
   // Fetch model info when component mounts
@@ -305,7 +213,6 @@ const AISummary = ({
   // Reset initialization flag when results change (new file uploaded)
   useEffect(() => {
     log.info('Results changed - resetting hasNotifiedParent flag');
-    setHasInitialized(false);
     hasNotifiedParent.current = false; // Reset notification flag for new file
   }, [results]);
 
@@ -345,7 +252,7 @@ const AISummary = ({
           }
           
           // Auto-trigger the AI generation
-          fetchAISummaryStream(reportType, false);
+          fetchAISummary(reportType, false);
         }
         
         // Mark that we've notified the parent for this processing cycle
@@ -367,42 +274,7 @@ const AISummary = ({
     }
   }, [results, processingState]); // Simplified dependencies
 
-  // Check AI summary status - now only used for manual generation
-  const checkAISummaryStatus = async () => {
-    // Prevent multiple simultaneous status checks
-    if (isCheckingStatus) {
-      log.info('Status check already in progress, skipping');
-      return;
-    }
-
-    try {
-      setIsCheckingStatus(true);
-      log.info('Checking AI summary status via API');
-      const response = await fetch('/get_ai_summary_status');
-      const statusData = await response.json();
-      
-      log.info('AI summary status check result:', statusData);
-      
-      if (statusData.status === 'completed' && statusData.result) {
-        log.info('AI summary already completed, using result');
-        setSummary(statusData.result);
-        updateCache(statusData.result, reportType);
-        setIsWaitingForAI(false);
-        
-        if (onAISummaryStateChange) {
-          onAISummaryStateChange('completed');
-        }
-      } else {
-        log.info('AI summary not ready, starting streaming fetch');
-        fetchAISummaryStream(reportType, true);
-      }
-    } catch (error) {
-      log.error('Error checking AI summary status:', error);
-      fetchAISummaryStream(reportType, true);
-    } finally {
-      setIsCheckingStatus(false);
-    }
-  };
+  // Removed unused checkAISummaryStatus function
 
   // Cleanup: Cancel any pending requests on unmount
   useEffect(() => {
@@ -599,54 +471,9 @@ const AISummary = ({
       </>
     );
 
-    // Enhanced streaming view
-    const StreamingView = () => (
-      <>
-        <div className="flight-overview-card streaming">
-          <div className="card-header">
-            <h3>Flight Overview</h3>
-            <div className="streaming-pulse">Analyzing...</div>
-          </div>
-          <div className="info-grid">
-            <div className="info-item">
-              <span className="info-label">Drone Type</span>
-              <span className="info-value">{safeString(summary.drone_type, 'Detecting...')}</span>
-            </div>
-            <div className="info-item">
-              <span className="info-label">Firmware</span>
-              <span className="info-value">{safeString(summary.firmware_version, 'Reading...')}</span>
-            </div>
-            <div className="info-item">
-              <span className="info-label">Flight Duration</span>
-              <span className="info-value">Processing...</span>
-            </div>
-            <div className="info-item">
-              <span className="info-label">Log File</span>
-              <span className="info-value file-name">{safeString(summary.log_filename, 'Loading...')}</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="ai-analysis-card streaming">
-          <div className="card-header">
-            <h3>AI Analysis</h3>
-            <div className="streaming-indicator-header">
-              <span className="typing-dots">●●●</span>
-              <span>AI is writing...</span>
-            </div>
-          </div>
-          <div className="streaming-content">
-            <div className="streaming-text-container">
-              <p className="streaming-text">{summary.partial_content || "Initializing analysis..."}</p>
-            </div>
-          </div>
-        </div>
-      </>
-    );
-    
     return (
       <div className="single-log-analysis enhanced">
-        {summary.streaming ? <StreamingView /> : <FinalReport />}
+        <FinalReport />
       </div>
     );
   };
@@ -657,47 +484,18 @@ const AISummary = ({
     summary.log_summaries !== undefined
   );
 
-  // Force show streaming content if we have streaming data, regardless of loading state
-  const isStreaming = summary?.streaming && summary?.partial_content?.length > 0;
-  
   // Debug logging to understand current state
   log.info('Render state check:', {
     isWaitingForAI,
     processingState,
-    isStreaming,
     hasSummary: !!summary,
-    summaryStreaming: summary?.streaming,
-    partialContentLength: summary?.partial_content?.length || 0,
     loading,
     error: !!error,
     resultsLength: results?.length || 0
   });
   
-  // Debug the isStreaming calculation
-  if (summary) {
-    log.info('Summary exists - checking isStreaming calculation:', {
-      'summary.streaming': summary.streaming,
-      'summary.partial_content?.length': summary.partial_content?.length,
-      'isStreaming': isStreaming
-    });
-  }
-  
-  // Priority: Show streaming content if available
-  if (isStreaming && summary) {
-    log.info('Showing streaming content - taking priority over loading screen');
-    return (
-      <div className="ai-analysis-content">
-        <div className="ai-summary-content">
-          <div className="summary-view">
-            <SingleLogDisplay summary={summary} />
-          </div>
-        </div>
-      </div>
-    );
-  }
-  
   // Show "Generate AI Summary" button when auto-trigger fails or as manual retry
-  if (isWaitingForAI && processingState === 'completed' && !isStreaming && !summary && !loading) {
+  if (isWaitingForAI && processingState === 'completed' && !summary && !loading) {
     console.log('[AISummary] Showing manual Generate button as fallback');
     return (
       <div className="ai-analysis-content">
@@ -736,8 +534,8 @@ const AISummary = ({
     );
   }
   
-  // Show loading state when actively generating (but not when streaming)
-  if (loading && !isStreaming && !summary) {
+  // Show loading state when actively generating
+  if (loading && !summary) {
     return (
       <div className="ai-analysis-content">
         <div className="ai-summary-loading">
@@ -753,10 +551,10 @@ const AISummary = ({
             <p className="loading-subtext">
               {modelInfo?.display_name || 'AI Model'} is processing your flight data
             </p>
-            <div className="ai-progress-steps">
-              <div className="step-item active">📊 Reading flight data</div>
-              <div className="step-item active">🔍 Analyzing patterns</div>
-              <div className="step-item">📝 Generating insights</div>
+            <div className="ai-progress-dots">
+              <div className="progress-dot active"></div>
+              <div className="progress-dot active"></div>
+              <div className="progress-dot"></div>
             </div>
             <div className="loading-progress">
               <div className="progress-bar"></div>
@@ -768,7 +566,7 @@ const AISummary = ({
   }
   
   // Render different states
-  if (loading && !isStreaming) {
+  if (loading) {
     return (
       <div className="ai-analysis-content">
         <div className="ai-summary-loading">
@@ -824,7 +622,7 @@ const AISummary = ({
   }
 
   if (summary) {
-    log.info('Rendering summary component, isStreaming:', isStreaming, 'summary.streaming:', summary.streaming);
+    log.info('Rendering summary component, summary available:', !!summary);
     return (
       <div className="ai-analysis-content">
         <div className="ai-summary-content">
@@ -860,22 +658,11 @@ const AISummary = ({
             <details className="raw-data-section">
               <summary>
                 <span className="raw-data-title">View Raw Data</span>
-                <span className="raw-data-indicator">{summary?.streaming ? 'Streaming...' : 'Complete'}</span>
+                <span className="raw-data-indicator">Complete</span>
               </summary>
               <div className="raw-data-container">
                 <pre className="raw-data-content">
-                  {summary?.streaming 
-                    ? `// AI Analysis in Progress
-// Streaming content as it arrives:
-
-{
-  "status": "streaming",
-  "partial_content": "${summary.partial_content || ''}",
-  "content_length": ${(summary.partial_content || '').length},
-  "timestamp": "${new Date().toISOString()}"
-}`
-                    : JSON.stringify(summary, null, 2)
-                  }
+                  {JSON.stringify(summary, null, 2)}
                 </pre>
               </div>
             </details>
@@ -894,7 +681,6 @@ const AISummary = ({
         <pre>{JSON.stringify({
           isWaitingForAI,
           processingState,
-          isStreaming,
           hasSummary: !!summary,
           loading,
           error: error?.toString(),

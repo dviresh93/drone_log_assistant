@@ -10,7 +10,8 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   const [modelReady, setModelReady] = useState(true);  // Optimistically assume it's ready
   // Removed unused pendingTasks state
   // Simplified chat without polling
-  const [regenerating, setRegenerating] = useState(false);
+  // Removed unused regenerating state
+  const [isExpanded, setIsExpanded] = useState(false); // New state for expanded view
   
   const fetchChatHistory = useCallback(async () => {
     try {
@@ -25,6 +26,26 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       console.error("Error fetching chat history:", error);
     }
   }, [flightId]);
+
+  // Add keyboard shortcut for expanding/collapsing chat
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Ctrl/Cmd + E to toggle expanded mode
+      if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
+        e.preventDefault();
+        setIsExpanded(!isExpanded);
+      }
+      // Escape to close expanded mode
+      if (e.key === 'Escape' && isExpanded) {
+        setIsExpanded(false);
+      }
+    };
+
+    if (isExpanded) {
+      document.addEventListener('keydown', handleKeyDown);
+      return () => document.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [isExpanded]);
 
   // Fetch existing chat history when component mounts
   useEffect(() => {
@@ -84,11 +105,8 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
     setMessages(prev => [...prev, userMessage]);
     
     try {
-      // Try streaming first, then fall back to regular chat
-      const streamingSuccess = await tryStreamingResponse(message);
-      if (!streamingSuccess) {
-        await tryRegularResponse(message);
-      }
+      // Use regular chat response
+      await tryRegularResponse(message);
       
     } catch (error) {
       console.error('[ChatInterface] Error in sendMessage:', error);
@@ -107,117 +125,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
     }
   };
   
-  const tryStreamingResponse = async (message) => {
-    try {
-      console.log('[ChatInterface] Trying streaming response...');
-      
-      const streamEndpoint = `/api/chat/${flightId}/stream`;
-      
-      const response = await fetch(streamEndpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ message }),
-      });
-      
-      if (!response.ok) {
-        console.log('[ChatInterface] Streaming endpoint failed:', response.status);
-        return false;
-      }
-      
-      console.log('[ChatInterface] Streaming response started');
-      
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      
-      let streamingMessage = {
-        role: 'assistant',
-        content: '',
-        timestamp: new Date().toISOString(),
-        id: Date.now() + 1,
-        isStreaming: true
-      };
-      
-      // Add the streaming message to state
-      setMessages(prev => [...prev, streamingMessage]);
-      
-      let buffer = '';
-      let messageIndex = -1;
-      
-      while (true) {
-        const { done, value } = await reader.read();
-        
-        if (done) {
-          console.log('[ChatInterface] Streaming completed');
-          break;
-        }
-        
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-        
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            try {
-              const data = JSON.parse(line.slice(6));
-              console.log('[ChatInterface] Received streaming data:', data);
-              
-              if (data.error) {
-                console.error('[ChatInterface] Streaming error:', data.message);
-                return false;
-              }
-              
-              if (data.chunk) {
-                // Update the streaming message content
-                setMessages(prev => {
-                  const newMessages = [...prev];
-                  if (messageIndex === -1) {
-                    messageIndex = newMessages.length - 1;
-                  }
-                  
-                  if (newMessages[messageIndex]) {
-                    newMessages[messageIndex] = {
-                      ...newMessages[messageIndex],
-                      content: newMessages[messageIndex].content + data.chunk,
-                      isStreaming: !data.complete
-                    };
-                  }
-                  
-                  return newMessages;
-                });
-              }
-              
-              if (data.complete || data.type === 'complete') {
-                console.log('[ChatInterface] Streaming response completed');
-                // Mark message as complete
-                setMessages(prev => {
-                  const newMessages = [...prev];
-                  if (messageIndex !== -1 && newMessages[messageIndex]) {
-                    newMessages[messageIndex] = {
-                      ...newMessages[messageIndex],
-                      isStreaming: false
-                    };
-                  }
-                  return newMessages;
-                });
-                break;
-              }
-              
-            } catch (parseError) {
-              console.error('[ChatInterface] Error parsing streaming data:', parseError);
-            }
-          }
-        }
-      }
-      
-      return true;
-      
-    } catch (error) {
-      console.error('[ChatInterface] Streaming error:', error);
-      return false;
-    }
-  };
+  // Streaming is disabled, so we always use regular response
   
   const tryRegularResponse = async (message) => {
     try {
@@ -301,14 +209,14 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   // Polling logic removed for simplicity
   
   const handleSubmit = (e) => {
-    e.preventDefault();
-    console.log('[ChatInterface] Form submitted');
+    if (e) e.preventDefault();
+    console.log('[ChatInterface] Submit triggered');
     console.log('[ChatInterface] Input text:', inputText);
     console.log('[ChatInterface] Loading state:', loading);
     console.log('[ChatInterface] Model ready:', modelReady);
     
-    if (!inputText.trim() || loading) {
-      console.log('[ChatInterface] Submit blocked - no text or loading');
+    if (!inputText.trim() || loading || !modelReady) {
+      console.log('[ChatInterface] Submit blocked - no text, loading, or model not ready');
       return;
     }
     
@@ -322,14 +230,23 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   // Cleanup effect removed since no polling
   
   return (
-    <div className="chat-interface">
+    <div className={`chat-interface ${isExpanded ? 'expanded' : ''}`}>
       <div className="chat-header">
         <h3>Flight Log Chat</h3>
-        {onClose && (
-          <button className="close-chat-button" onClick={onClose}>
-            ×
+        <div className="chat-controls">
+          <button 
+            className="expand-button" 
+            onClick={() => setIsExpanded(!isExpanded)}
+            title={isExpanded ? 'Collapse chat' : 'Expand chat'}
+          >
+            {isExpanded ? '⤢' : '⤡'}
           </button>
-        )}
+          {onClose && (
+            <button className="close-chat-button" onClick={onClose}>
+              ×
+            </button>
+          )}
+        </div>
       </div>
       <div className="chat-messages">
         {messages.length === 0 && (
@@ -347,20 +264,22 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
           </div>
         )}
         
-        {messages.map((message, index) => (
-          <div 
-            key={message.id || index} 
-            className={`message ${message.role === 'user' || message.sender === 'user' ? 'user-message' : 'assistant-message'} ${message.isStreaming ? 'streaming' : ''}`}
-          >
-            <div className={`message-content ${message.isStreaming ? 'streaming' : ''}`}>
-              {message.content}
+        {messages.map((message, index) => {
+          console.log('[ChatInterface] Rendering message:', message);
+          return (
+            <div 
+              key={message.id || index} 
+              className={`message ${message.role === 'user' || message.sender === 'user' ? 'user-message' : 'assistant-message'}`}
+            >
+              <div className="message-content">
+                {message.content}
+              </div>
+              <div className="message-timestamp">
+                {message.timestamp ? new Date(message.timestamp).toLocaleTimeString() : new Date().toLocaleTimeString()}
+              </div>
             </div>
-            <div className="message-timestamp">
-              {message.timestamp ? new Date(message.timestamp).toLocaleTimeString() : new Date().toLocaleTimeString()}
-              {message.isStreaming && <span className="streaming-indicator"> ● streaming</span>}
-            </div>
-          </div>
-        ))}
+          );
+        })}
         
         {loading && (
           <div className="message assistant-message">
@@ -382,23 +301,28 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
         </div>
       )}
       
-      <form className="chat-input-form" onSubmit={handleSubmit}>
+      <div className="chat-input">
         <input
           type="text"
           value={inputText}
           onChange={handleInputChange}
           placeholder={modelReady ? "Ask a question about your flight data..." : "AI model is loading..."}
           disabled={!modelReady || loading}
-          className="chat-input"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              handleSubmit(e);
+            }
+          }}
         />
         <button 
           type="submit" 
-          disabled={!modelReady || loading || !inputText.trim()} 
-          className="chat-send-button"
+          disabled={!modelReady || loading || !inputText.trim()}
+          className="send-button"
         >
-          {loading ? "Sending..." : "Send"}
+          {loading ? 'Sending...' : 'Send'}
         </button>
-      </form>
+      </div>
     </div>
   );
 };
