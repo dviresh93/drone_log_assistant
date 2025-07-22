@@ -6,6 +6,10 @@ import threading
 import time
 import yaml
 import logging
+import os
+import glob
+import re
+import subprocess
 
 from pyulog import ULog
 
@@ -64,6 +68,8 @@ class ProcessUlogCallback(threading.Thread):
             "disp_cpu_load_instance",
         ]
         
+        self.init_fw_db = self._init_fw_db()
+        
         # Initialize helper classes
         self.display_key_map = self._load_firmware_db()
         self.log_validator = LogValidator(LoadConfig)
@@ -71,6 +77,295 @@ class ProcessUlogCallback(threading.Thread):
         self.module_processor = ModuleProcessor(self._update_results)
 
     # Initialization and Setup Methods
+    def _init_fw_db(self):
+        """Initialize the firmware database by scanning prod_logs and updating fw_db.yaml and drone thresholds"""
+        try:
+            # Fixed paths (no 'backend/' prefix since we're already in backend directory)
+            prod_logs_dir = "config/prod_logs"
+            fw_db_path = "config/ulg_app_thr/fw_db.yaml"
+            threshold_dir = "config/drone_thresholds"
+            
+            logger.info("=" * 60)
+            logger.info("STARTING FIRMWARE DATABASE INITIALIZATION")
+            logger.info("=" * 60)
+            logger.info(f"Production logs directory: {prod_logs_dir}")
+            logger.info(f"Firmware DB path: {fw_db_path}")
+            logger.info(f"Threshold directory: {threshold_dir}")
+            
+            # 1. List all .ulg files in prod_logs
+            logger.info(f"Scanning for .ulg files in {prod_logs_dir}...")
+            ulg_files = glob.glob(os.path.join(prod_logs_dir, "*.ulg"))
+            
+            if not ulg_files:
+                logger.warning(f"No .ulg files found in {prod_logs_dir}")
+                return True
+            
+            logger.info(f"Found {len(ulg_files)} .ulg files:")
+            for i, file in enumerate(ulg_files, 1):
+                logger.info(f"  {i}. {os.path.basename(file)}")
+            
+            # 2. Load current fw_db.yaml
+            logger.info(f"\nLoading existing firmware database from {fw_db_path}...")
+            fw_db = {}
+            existing_entries_count = 0
+            
+            if os.path.exists(fw_db_path):
+                logger.info(f"Found existing fw_db.yaml, parsing current entries...")
+                with open(fw_db_path, 'r') as f:
+                    content = f.read()
+                    
+                # Parse the current format which is SHA: [drone, version]
+                current_entries = {}
+                for line_num, line in enumerate(content.split('\n'), 1):
+                    line = line.strip()
+                    if ':' in line and '[' in line and ']' in line and not line.startswith('#'):
+                        try:
+                            sha, drone_fw = line.split(':', 1)
+                            sha = sha.strip()
+                            drone_fw = drone_fw.strip()
+                            
+                            # Parse [drone, version] format
+                            if drone_fw.startswith('[') and drone_fw.endswith(']'):
+                                parts = drone_fw[1:-1].split(',')
+                                if len(parts) == 2:
+                                    drone = parts[0].strip()
+                                    fw_version = parts[1].strip()
+                                    current_entries[sha] = [drone, fw_version]
+                                    existing_entries_count += 1
+                                    logger.debug(f"  Parsed line {line_num}: {sha} -> [{drone}, {fw_version}]")
+                        except Exception as e:
+                            logger.warning(f"  Failed to parse line {line_num}: '{line}' - {e}")
+                            continue
+                            
+                fw_db = current_entries
+                logger.info(f"Loaded {existing_entries_count} existing entries from fw_db.yaml")
+            else:
+                logger.info("No existing fw_db.yaml found, will create new one")
+            
+            # Track what we need to update
+            updated_fw_db = False
+            new_entries = 0
+            updated_entries = 0
+            skipped_entries = 0
+            error_entries = 0
+            drone_versions = {}  # Track versions per drone for threshold updates
+            
+            logger.info(f"\nProcessing {len(ulg_files)} .ulg files...")
+            logger.info("-" * 50)
+            
+            for file_num, ulg_file in enumerate(ulg_files, 1):
+                filename = os.path.basename(ulg_file)
+                logger.info(f"\nProcessing file {file_num}/{len(ulg_files)}: {filename}")
+                
+                # 3. Parse drone name and fw version from filename
+                logger.debug(f"  Parsing filename pattern...")
+                match = re.match(r"([a-zA-Z0-9]+)-([vV][\d\.]+(?:-[a-zA-Z]+)?)-ffprod\.ulg", filename)
+                
+                if not match:
+                    logger.error(f"  ❌ Filename doesn't match expected pattern: <drone>-<fw_version>-ffprod.ulg")
+                    error_entries += 1
+                    continue
+                    
+                drone = match.group(1)
+                fw_version = match.group(2)
+                logger.info(f"  ✅ Parsed: drone='{drone}', fw_version='{fw_version}'")
+                
+                # 4. Get git SHA from ULog file using pyulog (same as LoadConfig does)
+                logger.debug(f"  Reading ULog file to extract git SHA...")
+                try:
+                    with open(ulg_file, 'rb') as f:
+                        ulog = ULog(f)
+                        sha = ulog.msg_info_dict.get("ver_sw")
+                        
+                        if not sha:
+                            logger.error(f"  ❌ No git SHA found in ULog file {ulg_file}")
+                            error_entries += 1
+                            continue
+                        
+                        logger.info(f"  ✅ Git SHA from ULog: {sha}")
+                        
+                except Exception as e:
+                    logger.error(f"  ❌ Error reading ULog file {ulg_file}: {e}")
+                    error_entries += 1
+                    continue
+                
+                # 5. Update fw_db if this SHA+drone+version combination is new or different
+                logger.debug(f"  Checking if fw_db needs update...")
+                if sha not in fw_db:
+                    fw_db[sha] = [drone, fw_version]
+                    updated_fw_db = True
+                    new_entries += 1
+                    logger.info(f"  ✅ NEW ENTRY: {sha} -> [{drone}, {fw_version}]")
+                elif fw_db[sha] != [drone, fw_version]:
+                    old_entry = fw_db[sha]
+                    fw_db[sha] = [drone, fw_version]
+                    updated_fw_db = True
+                    updated_entries += 1
+                    logger.info(f"  ✅ UPDATED: {sha} -> [{drone}, {fw_version}] (was [{old_entry[0]}, {old_entry[1]}])")
+                else:
+                    skipped_entries += 1
+                    logger.debug(f"  ⏭️  UNCHANGED: {sha} -> [{drone}, {fw_version}]")
+                
+                # Track versions for each drone
+                if drone not in drone_versions:
+                    drone_versions[drone] = set()
+                drone_versions[drone].add(fw_version)
+                logger.debug(f"  Added {fw_version} to {drone} version set")
+            
+            # Summary of processing
+            logger.info("\n" + "=" * 50)
+            logger.info("FILE PROCESSING SUMMARY")
+            logger.info("=" * 50)
+            logger.info(f"Total files processed: {len(ulg_files)}")
+            logger.info(f"New entries added: {new_entries}")
+            logger.info(f"Existing entries updated: {updated_entries}")
+            logger.info(f"Unchanged entries: {skipped_entries}")
+            logger.info(f"Files with errors: {error_entries}")
+            logger.info(f"Total fw_db entries: {len(fw_db)}")
+            
+            # 6. Save updated fw_db.yaml if changes were made
+            if updated_fw_db:
+                logger.info(f"\nSaving updated fw_db.yaml...")
+                self._save_fw_db(fw_db_path, fw_db)
+                logger.info(f"✅ Successfully updated {fw_db_path}")
+            else:
+                logger.info(f"\n⏭️  No changes needed for fw_db.yaml")
+            
+            # 7. Update drone threshold files
+            logger.info(f"\nUpdating drone threshold files...")
+            logger.info("-" * 40)
+            
+            threshold_updates = 0
+            for drone, versions in drone_versions.items():
+                threshold_path = os.path.join(threshold_dir, f"{drone}.yaml")
+                logger.info(f"\nProcessing {drone} threshold file...")
+                logger.info(f"  Threshold file: {threshold_path}")
+                logger.info(f"  Versions found: {sorted(list(versions))}")
+                
+                if os.path.exists(threshold_path):
+                    if self._update_drone_threshold(threshold_path, drone, sorted(list(versions))):
+                        threshold_updates += 1
+                        logger.info(f"  ✅ Updated {drone} threshold file")
+                    else:
+                        logger.info(f"  ⏭️  No changes needed for {drone} threshold file")
+                else:
+                    logger.error(f"  ❌ Threshold file not found: {threshold_path}")
+            
+            # Final summary
+            logger.info("\n" + "=" * 60)
+            logger.info("FIRMWARE DATABASE INITIALIZATION COMPLETE")
+            logger.info("=" * 60)
+            logger.info(f"✅ Processed {len(ulg_files)} files")
+            logger.info(f"✅ fw_db.yaml: {new_entries} new + {updated_entries} updated entries")
+            logger.info(f"✅ Threshold files: {threshold_updates} updated")
+            if error_entries > 0:
+                logger.warning(f"⚠️  {error_entries} files had errors")
+            logger.info("=" * 60)
+            
+            return True
+            
+        except Exception as e:
+            logger.error("=" * 60)
+            logger.error("CRITICAL ERROR IN FIRMWARE DATABASE INITIALIZATION")
+            logger.error("=" * 60)
+            logger.error(f"Error: {e}", exc_info=True)
+            logger.error("=" * 60)
+            return False
+
+    def _save_fw_db(self, fw_db_path, fw_db):
+        """Save the firmware database in the expected format"""
+        try:
+            logger.debug(f"Saving fw_db with {len(fw_db)} entries...")
+            
+            with open(fw_db_path, 'w') as f:
+                f.write("# get_fw_ver: \n")
+                f.write("# git sha: [drone, fw_version] \n")
+                
+                # Group by drone for better organization
+                drone_groups = {}
+                for sha, (drone, fw_version) in fw_db.items():
+                    if drone not in drone_groups:
+                        drone_groups[drone] = []
+                    drone_groups[drone].append((sha, fw_version))
+                
+                logger.debug(f"Organized entries into {len(drone_groups)} drone groups:")
+                for drone, entries in sorted(drone_groups.items()):
+                    logger.debug(f"  {drone}: {len(entries)} entries")
+                    f.write(f"# {drone} \n")
+                    for sha, fw_version in sorted(entries, key=lambda x: x[1]):  # Sort by version
+                        f.write(f"{sha}: [{drone}, {fw_version}]\n")
+                        logger.debug(f"    Wrote: {sha}: [{drone}, {fw_version}]")
+                
+                # Add the existing comments about sysautostart values
+                f.write("\n# sysautostart value corresponding to drone type\n")
+                f.write("# get_drone_type:\n")
+                f.write("# 1002003: astro-black\n")
+                f.write("# 1002004: astro-blue\n")
+                f.write("# 4510: alta-black\n")
+                f.write("# 4511: alta-blue\n")
+                f.write("# 1002003_astro\n")
+                f.write("# 1002004_astro_blue\n")
+                f.write("# 1002013_astro_max\n")
+                f.write("# 1002014_astro_max_blue\n")
+            
+            logger.debug(f"Successfully wrote fw_db.yaml")
+            
+        except Exception as e:
+            logger.error(f"Failed to save fw_db.yaml: {e}", exc_info=True)
+            raise
+
+    def _update_drone_threshold(self, threshold_path, drone, versions):
+        """Update the drone threshold file with new firmware versions"""
+        try:
+            logger.debug(f"Reading threshold file: {threshold_path}")
+            
+            # Read current threshold file
+            with open(threshold_path, 'r') as f:
+                content = f.read()
+            
+            # Find the fw_version line and update it
+            lines = content.split('\n')
+            updated = False
+            old_fw_line = None
+            
+            for i, line in enumerate(lines):
+                if line.strip().startswith('fw_version:') and '&fw_version' in line:
+                    old_fw_line = line
+                    # Create new fw_version line
+                    versions_str = '", "'.join(versions)
+                    new_line = f'fw_version: &fw_version ["{versions_str}"]'
+                    
+                    logger.debug(f"  Current line: {line}")
+                    logger.debug(f"  New line: {new_line}")
+                    
+                    if lines[i] != new_line:
+                        lines[i] = new_line
+                        updated = True
+                        logger.info(f"  Updated {drone} fw_version line")
+                        logger.debug(f"    Old: {old_fw_line}")
+                        logger.debug(f"    New: {new_line}")
+                    else:
+                        logger.debug(f"  fw_version line already up to date")
+                    break
+            else:
+                logger.warning(f"  Could not find fw_version line in {threshold_path}")
+                return False
+            
+            # Save if updated
+            if updated:
+                logger.debug(f"Writing updated threshold file...")
+                with open(threshold_path, 'w') as f:
+                    f.write('\n'.join(lines))
+                logger.debug(f"Successfully updated {threshold_path}")
+                return True
+            else:
+                logger.debug(f"No updates needed for {threshold_path}")
+                return False
+                
+        except Exception as e:
+            logger.error(f"Failed to update threshold file {threshold_path}: {e}", exc_info=True)
+            return False
+
     def _load_firmware_db(self):
         file_location = f"config/ulg_app_thr/display_key_map.yaml"
         with open(file_location, 'r') as file:
