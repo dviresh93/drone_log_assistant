@@ -46,11 +46,9 @@ class ModuleConfigFactory:
             ("logged_messages_instance", LoggedMessages, [base_log_parser_module]),
             ("posvelalt_estimate_instance", PosVelAltEstimateStatus, [base_log_parser_module]),
             ("ekf_innovations_instance", EKFInnovationsStatus, [base_log_parser_module]),
+            # Always include param diff (now supports both single and batch modes)
+            ("param_diff_instance", ParamDiff, [base_log_parser_module]),
         ]
-        
-        # Only run param diff in single file mode
-        if processing_mode == "single":
-            modules.append(("param_diff_instance", ParamDiff, [base_log_parser_module]))
             
         return modules
     

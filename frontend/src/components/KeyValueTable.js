@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './KeyValueTable.css';
+import RawParamDiff from './RawParamDiff';
 
 const errorStyles = `
   .error-highlight {
@@ -246,6 +247,16 @@ const KeyValueTable = ({ data }) => {
 
   if (!data || Object.keys(data).length === 0) {
     return <div className="no-data">No data available</div>;
+  }
+
+  // Check if this is raw parameter diff data
+  if (data.value && data.value.param_diff_mode === 'raw') {
+    return (
+      <RawParamDiff 
+        rawDiffData={data.value.raw_diff_data} 
+        summary={data.value.summary}
+      />
+    );
   }
 
   return (

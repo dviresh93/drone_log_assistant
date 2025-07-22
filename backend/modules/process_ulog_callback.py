@@ -432,6 +432,15 @@ class ProcessUlogCallback(threading.Thread):
                     error_msg = f"Error processing file {customer_log_file.filename}: {str(file_error)}"
                     logger.error(error_msg, exc_info=True)
                     
+                    # Try to extract param diff even if processing failed
+                    # We need to attempt initialization to get the base_log_parser_module
+                    try:
+                        print(f"\n>>> Processing failed, attempting parameter diff extraction for {customer_log_file.filename} <<<")
+                        temp_base_log_parser_module = self._initialize_baseclass_module(customer_log_file)
+                        self._extract_param_diff_if_possible(temp_base_log_parser_module)
+                    except Exception as param_error:
+                        print(f">>> Could not extract parameter diff: {str(param_error)} <<<")
+                    
                     # Create error info for this file
                     error_info = {
                         "filename": customer_log_file.filename,
@@ -465,8 +474,60 @@ class ProcessUlogCallback(threading.Thread):
             logger.error(error_msg, exc_info=True)
             raise
 
+    def _extract_param_diff_if_possible(self, base_log_parser_module):
+        """Extract parameter diff even if validation failed, as long as we have parameters"""
+        try:
+            # Check if we have the basic requirements for param diff
+            if (hasattr(base_log_parser_module, 'ulog_config') and 
+                base_log_parser_module.ulog_config and 
+                hasattr(base_log_parser_module.ulog_config, 'params_from_ulog') and
+                base_log_parser_module.ulog_config.params_from_ulog and
+                hasattr(base_log_parser_module.ulog_config, 'drone_type') and
+                hasattr(base_log_parser_module.ulog_config, 'fw_version') and
+                base_log_parser_module.ulog_config.drone_type and
+                base_log_parser_module.ulog_config.fw_version):
+                
+                print(f"\n>>> Extracting parameter diff for failed validation (drone: {base_log_parser_module.ulog_config.drone_type}, fw: {base_log_parser_module.ulog_config.fw_version}) <<<")
+                
+                # Import ParamDiff here to avoid circular imports
+                from modules.health_check.param_diff import ParamDiff
+                from utils.process_log_review_results import ProcessLogReviewResult
+                
+                # Initialize process_log_review_result if not present
+                if not hasattr(base_log_parser_module, 'process_log_review_result'):
+                    base_log_parser_module.process_log_review_result = ProcessLogReviewResult(
+                        ulog_config=base_log_parser_module.ulog_config
+                    )
+                
+                # Create param diff instance and process
+                param_diff_instance = ParamDiff(base_log_parser_module)
+                param_diff_result = param_diff_instance.process_data()
+                
+                # Add to results
+                display_key = "disp_param_diff_instance"
+                result = {
+                    "key": self.display_key_map.get(display_key),
+                    "value": param_diff_result
+                }
+                
+                with self.mutex_lock:
+                    self.processed_results_list.append(result)
+                
+                print(f">>> Successfully extracted parameter diff despite validation failure <<<")
+                return True
+                
+        except Exception as e:
+            print(f">>> Failed to extract parameter diff: {str(e)} <<<")
+            logger.debug(f"Parameter diff extraction failed: {str(e)}", exc_info=True)
+            
+        return False
+
     def _check_and_handle_validation_errors(self, base_log_parser_module, customer_log_file, is_single_file, batch_ulg_err_dict_list):
         """Handle validation errors from the log validation process"""
+        
+        # ALWAYS try to extract parameter diff first, even if validation failed
+        self._extract_param_diff_if_possible(base_log_parser_module)
+        
         # Check for Invalid Firmware errors
         if base_log_parser_module.ulg_err["Invalid FW"]:
             print("\nDEBUG: Validation failed, logging error (Invalid FW)")

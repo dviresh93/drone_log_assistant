@@ -1,0 +1,14 @@
+# Application Configuration
+# This file contains general application settings
+
+# Parameter Diff Display Mode
+# Options: "raw" or "processed"
+# - raw: Shows line-by-line parameter comparison like a traditional diff tool
+# - processed: Shows categorized parameter differences (current behavior)
+param_diff_level: raw
+
+# Future configuration options can be added here
+# Example:
+# ui_theme: dark
+# max_file_size_mb: 100
+# default_report_type: detailed 

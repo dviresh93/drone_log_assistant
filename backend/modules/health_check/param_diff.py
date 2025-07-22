@@ -15,6 +15,17 @@ class ParamDiff(BaseHealthCheck):
         self.log_output = base_module_class.log_output
         self.param_diff_config_dict={}
         self.last_generated_file = None
+        self.app_config = self._load_app_config()
+
+    def _load_app_config(self):
+        """Load application configuration"""
+        try:
+            app_config_path = "config/ulg_app_thr/app_config.yaml"
+            with open(app_config_path, 'r') as stream:
+                return yaml.safe_load(stream)
+        except Exception as e:
+            print(f"Warning: Could not load app config, using defaults: {str(e)}")
+            return {"param_diff_level": "processed"}  # Default to processed mode
 
     def _load_param_config(self):
         # Read YAML file
@@ -32,10 +43,18 @@ class ParamDiff(BaseHealthCheck):
         directory="config/prod_logs/"
         # log file name
         prod_log_file_name="config/prod_logs/"+self.ulog_config.drone_type+"-"+self.ulog_config.fw_version+"-ffprod.ulg"
-        prod_ulog_file_object=None
-        with open(prod_log_file_name, 'rb') as prod_log_file:
-            prod_ulog_file_object = ULog(prod_log_file)
-        return prod_ulog_file_object.initial_parameters
+        
+        try:
+            prod_ulog_file_object=None
+            with open(prod_log_file_name, 'rb') as prod_log_file:
+                prod_ulog_file_object = ULog(prod_log_file)
+            return prod_ulog_file_object.initial_parameters
+        except FileNotFoundError:
+            print(f"Warning: Production log not found: {prod_log_file_name}")
+            return {}  # Return empty dict if production log not found
+        except Exception as e:
+            print(f"Warning: Error loading production log {prod_log_file_name}: {str(e)}")
+            return {}  # Return empty dict if production log can't be loaded
 
     def _get_param_diff(self):
         current_params = self.ulog_config.params_from_ulog
@@ -72,6 +91,59 @@ class ParamDiff(BaseHealthCheck):
                     param_diff_dict["unchanged"][category][key] = [current_params[key]]
 
         return param_diff_dict
+
+    def _get_raw_param_diff(self):
+        """Generate raw parameter diff for line-by-line comparison"""
+        current_params = self.ulog_config.params_from_ulog
+        ff_prod_params = self._get_ffprod_params()
+        
+        # If no production params available, compare against empty set
+        if not ff_prod_params:
+            print("Warning: No production parameters available for comparison")
+        
+        # Get all parameter names and sort them
+        all_param_names = set(current_params.keys()) | set(ff_prod_params.keys())
+        sorted_params = sorted(all_param_names)
+        
+        raw_diff_list = []
+        
+        for param_name in sorted_params:
+            current_value = current_params.get(param_name)
+            production_value = ff_prod_params.get(param_name)
+            
+            if current_value is not None and production_value is not None:
+                # Parameter exists in both
+                if current_value == production_value:
+                    status = "same"
+                else:
+                    # Check if values are numerically similar
+                    try:
+                        curr_num = float(current_value)
+                        prod_num = float(production_value)
+                        diff = abs(curr_num - prod_num)
+                        avg_magnitude = (abs(curr_num) + abs(prod_num)) / 2
+                        relative_diff = diff / avg_magnitude if avg_magnitude > 0 else diff
+                        
+                        status = "modified" if relative_diff < 0.1 else "different"
+                    except (ValueError, TypeError):
+                        status = "different"
+            elif current_value is not None:
+                # Only in current log
+                status = "left-only"
+                production_value = None
+            else:
+                # Only in production log
+                status = "right-only"
+                current_value = None
+            
+            raw_diff_list.append({
+                "name": param_name,
+                "current_value": current_value,
+                "production_value": production_value,
+                "status": status
+            })
+        
+        return raw_diff_list
 
     def _log_param_diff(self, param_diff_dict):
         try:
@@ -160,27 +232,60 @@ class ParamDiff(BaseHealthCheck):
     def process_data(self):
         actuator_status_dict={} 
         self._load_param_config()
-        param_diff_computed_dict = self._get_param_diff()
-        self._log_param_diff(param_diff_computed_dict)
-
-        param_diff_status = self._process_computed_param_diff(param_diff_computed_dict)
-
-        param_diff_ui_dict={}
-        param_diff_ui_dict["status"] = len(param_diff_computed_dict["changed"]["critical"]) == 0
-        param_diff_ui_dict["value-status"] = len(param_diff_computed_dict["changed"]["critical"]) == 0
         
-        changed_params=[]
-        for key in param_diff_computed_dict["changed"]["critical"].keys(): 
-            tmp_dict={}
-            tmp_dict[key] = param_diff_computed_dict["changed"]["critical"][key]
-            changed_params.append(tmp_dict) 
-
+        # Check app config for display mode
+        param_diff_level = self.app_config.get("param_diff_level", "processed")
         
-        param_diff_ui_dict["value"] = {
-            "Param diff (current vs ff-production)" : self.process_log_review_result.param_diff_map[param_diff_status]+" "+str(changed_params)
-        }
+        if param_diff_level == "raw":
+            # Raw mode - return line-by-line diff data
+            raw_diff_list = self._get_raw_param_diff()
+            
+            # Count different types for status
+            different_count = len([p for p in raw_diff_list if p["status"] in ["different", "modified"]])
+            unknown_count = len([p for p in raw_diff_list if p["status"] in ["left-only", "right-only"]])
+            
+            param_diff_ui_dict = {
+                "status": different_count == 0,  # Pass if no differences
+                "value-status": different_count == 0,
+                "value": {
+                    "param_diff_mode": "raw",
+                    "raw_diff_data": raw_diff_list,
+                    "summary": {
+                        "total_params": len(raw_diff_list),
+                        "same": len([p for p in raw_diff_list if p["status"] == "same"]),
+                        "modified": len([p for p in raw_diff_list if p["status"] == "modified"]),
+                        "different": len([p for p in raw_diff_list if p["status"] == "different"]),
+                        "unknown": unknown_count
+                    }
+                }
+            }
+            
+            return param_diff_ui_dict
+        
+        else:
+            # Processed mode - use existing logic
+            param_diff_computed_dict = self._get_param_diff()
+            self._log_param_diff(param_diff_computed_dict)
 
-        if self.last_generated_file:
-            param_diff_ui_dict["value"]["Download Report"] = self.last_generated_file
+            param_diff_status = self._process_computed_param_diff(param_diff_computed_dict)
 
-        return param_diff_ui_dict
+            param_diff_ui_dict={}
+            param_diff_ui_dict["status"] = len(param_diff_computed_dict["changed"]["critical"]) == 0
+            param_diff_ui_dict["value-status"] = len(param_diff_computed_dict["changed"]["critical"]) == 0
+            
+            changed_params=[]
+            for key in param_diff_computed_dict["changed"]["critical"].keys(): 
+                tmp_dict={}
+                tmp_dict[key] = param_diff_computed_dict["changed"]["critical"][key]
+                changed_params.append(tmp_dict) 
+
+            
+            param_diff_ui_dict["value"] = {
+                "param_diff_mode": "processed",
+                "Param diff (current vs ff-production)" : self.process_log_review_result.param_diff_map[param_diff_status]+" "+str(changed_params)
+            }
+
+            if self.last_generated_file:
+                param_diff_ui_dict["value"]["Download Report"] = self.last_generated_file
+
+            return param_diff_ui_dict
