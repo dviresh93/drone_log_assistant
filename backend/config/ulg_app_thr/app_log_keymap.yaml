@@ -1,4 +1,6 @@
 # SUB TABS - shows up when you click on the main tab 
+# logged messages
+log_logged_messages: PX4 Logged Messages
 # gps
 log_gps_satellites_used : Satellite count 
 log_gps_eph: GPS Horizontal accuracy

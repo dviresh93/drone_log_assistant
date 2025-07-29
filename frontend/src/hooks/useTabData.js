@@ -15,13 +15,14 @@ export const useTabData = (
       return [];
     }
 
-    // Filter results that don't have timestamp data
+    // Filter results that don't have timestamp data and exclude orchestration metadata
     const filteredResults = results.filter(item => 
       item.value !== null && 
-      item.key !== "Timestamps"
+      item.key !== "Timestamps" &&
+      !item.key?.startsWith("_orchestration") &&
+      !item.key?.startsWith("_metadata")
     );
 
-    // Add this debug log
     console.log('useTabData - filteredResults:', {
       count: filteredResults.length,
       nullKeys: filteredResults.filter(item => item.key === null || item.key === undefined).length,
@@ -29,7 +30,7 @@ export const useTabData = (
     });
 
     if (activeMainTab === 'healthCheck') {
-      // For health check tab, show all results except those that are for analyze tab
+      // For health check tab, show all results except those that are for analyze tab  
       const analyzeKeys = getContentKeysForTab('analyze');
       return filteredResults.filter(item => !analyzeKeys.includes(item.key));
     } else if (activeMainTab === 'analyze') {

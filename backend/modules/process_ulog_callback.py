@@ -75,6 +75,99 @@ class ProcessUlogCallback(threading.Thread):
         self.log_validator = LogValidator(LoadConfig)
         self.result_formatter = ResultFormatter(self.display_key_map, self.display_order)
         self.module_processor = ModuleProcessor(self._update_results)
+        
+        # OPTIMIZATION: Add result caching system
+        self._init_result_cache()
+
+    def _init_result_cache(self):
+        """Initialize the result caching system"""
+        import hashlib
+        import json
+        import pickle
+        
+        self.cache_dir = os.path.join(os.path.dirname(__file__), "..", "cache")
+        os.makedirs(self.cache_dir, exist_ok=True)
+        
+        # Cache settings
+        self.cache_ttl = 86400  # 24 hours
+        self.cache_enabled = True
+        
+        logger.info(f"[CACHE] Result cache initialized at: {self.cache_dir}")
+    
+    def _generate_file_hash(self, file_path: str) -> str:
+        """Generate a hash for a file to use as cache key"""
+        try:
+            import hashlib
+            hasher = hashlib.md5()
+            
+            # Include file path and modification time
+            hasher.update(file_path.encode())
+            if os.path.exists(file_path):
+                mtime = os.path.getmtime(file_path)
+                hasher.update(str(mtime).encode())
+            
+            return hasher.hexdigest()
+        except Exception as e:
+            logger.warning(f"[CACHE] Error generating file hash: {e}")
+            return f"fallback_{int(time.time())}"
+    
+    def _get_cached_results(self, file_path: str) -> tuple:
+        """Get cached results if available and not expired"""
+        if not self.cache_enabled:
+            return None, None
+            
+        try:
+            file_hash = self._generate_file_hash(file_path)
+            cache_file = os.path.join(self.cache_dir, f"{file_hash}.cache")
+            
+            if not os.path.exists(cache_file):
+                return None, None
+            
+            # Check if cache is expired
+            cache_age = time.time() - os.path.getmtime(cache_file)
+            if cache_age > self.cache_ttl:
+                logger.info(f"[CACHE] Cache expired for {os.path.basename(file_path)} (age: {cache_age:.0f}s)")
+                os.remove(cache_file)
+                return None, None
+            
+            # Load cached results
+            import pickle
+            with open(cache_file, 'rb') as f:
+                cached_data = pickle.load(f)
+            
+            logger.info(f"[CACHE HIT] Using cached results for {os.path.basename(file_path)} (age: {cache_age:.0f}s)")
+            return cached_data.get('processed_results'), cached_data.get('base_log_parser_module')
+            
+        except Exception as e:
+            logger.warning(f"[CACHE] Error loading cached results: {e}")
+            return None, None
+    
+    def _store_cached_results(self, file_path: str, processed_results, base_log_parser_module):
+        """Store processing results in cache"""
+        if not self.cache_enabled:
+            return
+            
+        try:
+            file_hash = self._generate_file_hash(file_path)
+            cache_file = os.path.join(self.cache_dir, f"{file_hash}.cache")
+            
+            # Prepare data for caching
+            cache_data = {
+                'processed_results': processed_results,
+                'base_log_parser_module': base_log_parser_module,
+                'cached_at': time.time(),
+                'file_path': file_path
+            }
+            
+            # Store in cache
+            import pickle
+            with open(cache_file, 'wb') as f:
+                pickle.dump(cache_data, f)
+            
+            logger.info(f"[CACHE STORE] Cached results for {os.path.basename(file_path)}")
+            
+        except Exception as e:
+            logger.warning(f"[CACHE] Error storing cached results: {e}")
 
     # Initialization and Setup Methods
     def _init_fw_db(self):
@@ -525,12 +618,11 @@ class ProcessUlogCallback(threading.Thread):
     def _check_and_handle_validation_errors(self, base_log_parser_module, customer_log_file, is_single_file, batch_ulg_err_dict_list):
         """Handle validation errors from the log validation process"""
         
-        # ALWAYS try to extract parameter diff first, even if validation failed
-        self._extract_param_diff_if_possible(base_log_parser_module)
-        
         # Check for Invalid Firmware errors
         if base_log_parser_module.ulg_err["Invalid FW"]:
             print("\nDEBUG: Validation failed, logging error (Invalid FW)")
+            # Try to extract parameter diff for failed validation
+            self._extract_param_diff_if_possible(base_log_parser_module)
             self.batch_processing_objects_list.append(base_log_parser_module)
             error_info = {
                 "filename": customer_log_file.filename,
@@ -547,6 +639,8 @@ class ProcessUlogCallback(threading.Thread):
         # Check for missing required topics
         if base_log_parser_module.ulg_err.get("Req ulg topics not present"):
             print("\nDEBUG: Validation failed, logging error (Missing topics)")
+            # Try to extract parameter diff for failed validation
+            self._extract_param_diff_if_possible(base_log_parser_module)
             self.batch_processing_objects_list.append(base_log_parser_module)
             error_info = {
                 "filename": customer_log_file.filename,
@@ -790,5 +884,32 @@ class ProcessUlogCallback(threading.Thread):
         print(missing_topics)
 
     def get_results(self):
-        """Public method to get processing results"""
-        return self._process_ulg_and_get_result()
+        """Public method to get processing results with caching optimization"""
+        # OPTIMIZATION: Check cache first for single file processing
+        if (self.processing_mode == "single" and 
+            self.ulog_files and 
+            len(self.ulog_files) == 1 and 
+            hasattr(self.ulog_files[0], 'filename')):
+            
+            file_path = self.ulog_files[0].filename
+            cached_results, cached_module = self._get_cached_results(file_path)
+            
+            if cached_results is not None and cached_module is not None:
+                logger.info(f"[CACHE] Returning cached results for {os.path.basename(file_path)}")
+                return cached_results, cached_module
+        
+        # Process normally if not cached
+        logger.info("[CACHE] No cache hit, processing normally")
+        processed_results, base_log_parser_module = self._process_ulg_and_get_result()
+        
+        # OPTIMIZATION: Store results in cache after processing
+        if (self.processing_mode == "single" and 
+            self.ulog_files and 
+            len(self.ulog_files) == 1 and 
+            hasattr(self.ulog_files[0], 'filename') and
+            processed_results is not None):
+            
+            file_path = self.ulog_files[0].filename
+            self._store_cached_results(file_path, processed_results, base_log_parser_module)
+        
+        return processed_results, base_log_parser_module

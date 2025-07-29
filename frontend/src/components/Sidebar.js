@@ -17,10 +17,12 @@ const Sidebar = ({
   // Filter out any items with null keys before rendering
   const validItems = items.filter(item => item && item.key !== null && item.key !== undefined);
   
-  console.log('Sidebar items:', validItems ? validItems.map(item => ({
-    key: item?.key,
-    hasNull: item?.key === null || item?.key === undefined
-  })) : 'No items');
+  console.log(`Sidebar render [${activeTab}]:`, {
+    itemCount: validItems?.length || 0,
+    items: validItems?.map(item => item?.key) || [],
+    activeTab,
+    selectedKey
+  });
   
   return (
     <div className="sidebar-content">
@@ -60,4 +62,5 @@ const Sidebar = ({
   );
 };
 
-export default React.memo(Sidebar); // Use memo to prevent unnecessary re-renders
+// Remove React.memo to ensure proper re-rendering when tab changes
+export default Sidebar;

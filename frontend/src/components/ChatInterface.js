@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import './ChatInterface.css';
+import modelStatusService from '../services/modelStatusService';
 
 // Clean implementation without hardcoded responses, properly handling API errors
 const ChatInterface = ({ flightId, summary, onClose }) => {
@@ -7,7 +8,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
-  const [modelReady, setModelReady] = useState(true);  // Optimistically assume it's ready
+  const [modelStatus, setModelStatus] = useState({ ready: true, loading: false, error: false });  // Will be updated by service
   // Removed unused pendingTasks state
   // Simplified chat without polling
   // Removed unused regenerating state
@@ -15,15 +16,20 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   
   const fetchChatHistory = useCallback(async () => {
     try {
+      // Use flight_id for chat API
       const response = await fetch(`/api/chat/${flightId}/history`);
+      
       if (response.ok) {
         const data = await response.json();
         if (data.messages && Array.isArray(data.messages)) {
           setMessages(data.messages);
+        } else {
         }
+      } else {
+        console.warn('[ChatInterface] 📚 Chat history fetch failed:', response.status, response.statusText);
       }
     } catch (error) {
-      console.error("Error fetching chat history:", error);
+      console.error("[ChatInterface] 📚 Error fetching chat history:", error);
     }
   }, [flightId]);
 
@@ -59,26 +65,20 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
     scrollToBottom();
   }, [messages]);
   
-  // Add this effect to check model status
+  // OPTIMIZATION: Use shared model status service instead of individual polling
   useEffect(() => {
-    const checkModelStatus = async () => {
-      try {
-        const response = await fetch('/model_status');
-        if (response.ok) {
-          const data = await response.json();
-          setModelReady(data.status === 'ready');
-          
-          // If model is still loading, check again in 10 seconds
-          if (data.status !== 'ready') {
-            setTimeout(checkModelStatus, 10000);
-          }
-        }
-      } catch (error) {
-        console.error('Error checking model status:', error);
-      }
-    };
+    console.log('[ChatInterface] Subscribing to model status service');
     
-    checkModelStatus();
+    const unsubscribe = modelStatusService.subscribe((status) => {
+      console.log('[ChatInterface] Model status updated:', status);
+      setModelStatus(status);
+    });
+    
+    // Cleanup subscription on unmount
+    return () => {
+      console.log('[ChatInterface] Unsubscribing from model status service');
+      unsubscribe();
+    };
   }, []);
   
   const scrollToBottom = () => {
@@ -128,63 +128,58 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   // Streaming is disabled, so we always use regular response
   
   const tryRegularResponse = async (message) => {
+    console.log('[ChatInterface] 💬 Sending message:', {
+      message: message.substring(0, 100) + (message.length > 100 ? '...' : ''),
+      flightId,
+      messageLength: message.length
+    });
+    
     try {
-      // Try multiple possible endpoints
-      const endpoints = [
-        `/api/chat/${flightId}/message`,
-        `/chat/${flightId}`,
-        `/chat`,
-        `/api/chat`
-      ];
+      // OPTIMIZATION: Use primary endpoint only with proper error handling
+      const endpoint = `/api/chat/${flightId}/message`;
+      console.log(`[ChatInterface] 💬 Using primary endpoint: ${endpoint}`);
       
-      let response = null;
-      let lastError = null;
+      const requestBody = { 
+        message,
+        flight_id: flightId || 'default'
+      };
+      console.log(`[ChatInterface] 💬 Request body:`, requestBody);
       
-      for (const endpoint of endpoints) {
-        try {
-          console.log(`[ChatInterface] Trying endpoint: ${endpoint}`);
-          
-          response = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ 
-              message,
-              user_input: message,
-              flight_id: flightId || 'default'
-            }),
-          });
-          
-          if (response.ok) {
-            console.log(`[ChatInterface] Success with endpoint: ${endpoint}`);
-            break;
-          } else {
-            response = null;
-          }
-        } catch (error) {
-          lastError = error;
-          response = null;
-        }
-      }
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+      });
       
-      if (response && response.ok) {
+      console.log(`[ChatInterface] 💬 Response status:`, response.status, response.statusText);
+      
+      if (response.ok) {
         const data = await response.json();
-        console.log('[ChatInterface] Chat response data:', data);
+        console.log('[ChatInterface] 💬 Chat response data:', data);
+        console.log('[ChatInterface] 💬 Response data keys:', Object.keys(data));
         
         // Handle different response formats
         let responseContent = '';
         if (data.response) {
           responseContent = data.response;
+          console.log('[ChatInterface] 💬 Using data.response');
         } else if (data.message) {
           responseContent = data.message;
+          console.log('[ChatInterface] 💬 Using data.message');
         } else if (data.content) {
           responseContent = data.content;
+          console.log('[ChatInterface] 💬 Using data.content');
         } else if (data.result) {
           responseContent = data.result;
+          console.log('[ChatInterface] 💬 Using data.result');
         } else {
-          responseContent = 'I received your message but got an unexpected response format.';
+          console.warn('[ChatInterface] 💬 Unexpected response format:', data);
+          responseContent = JSON.stringify(data, null, 2);
         }
+        
+        console.log('[ChatInterface] 💬 Final response content length:', responseContent.length);
         
         const assistantMessage = {
           role: 'assistant',
@@ -193,9 +188,27 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
           id: Date.now() + 1
         };
         
-        setMessages(prev => [...prev, assistantMessage]);
+        console.log('[ChatInterface] Adding assistant message:', assistantMessage);
+        setMessages(prev => {
+          const newMessages = [...prev, assistantMessage];
+          console.log('[ChatInterface] Updated messages array:', newMessages);
+          return newMessages;
+        });
       } else {
-        throw new Error(lastError?.message || 'All chat endpoints failed');
+        // OPTIMIZATION: Improved error handling with specific error messages
+        let errorMessage = 'Chat service unavailable';
+        
+        if (response.status === 404) {
+          errorMessage = 'Flight session not found. Please try uploading your log file again.';
+        } else if (response.status === 500) {
+          errorMessage = 'Internal server error. Please try again later.';
+        } else if (response.status === 400) {
+          errorMessage = 'Invalid request. Please check your message and try again.';
+        } else {
+          errorMessage = `Chat service error (${response.status}). Please try again.`;
+        }
+        
+        throw new Error(errorMessage);
       }
       
     } catch (error) {
@@ -213,9 +226,9 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
     console.log('[ChatInterface] Submit triggered');
     console.log('[ChatInterface] Input text:', inputText);
     console.log('[ChatInterface] Loading state:', loading);
-    console.log('[ChatInterface] Model ready:', modelReady);
+    console.log('[ChatInterface] Model status:', modelStatus);
     
-    if (!inputText.trim() || loading || !modelReady) {
+    if (!inputText.trim() || loading || !modelStatus.ready) {
       console.log('[ChatInterface] Submit blocked - no text, loading, or model not ready');
       return;
     }
@@ -294,10 +307,17 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
         <div ref={messagesEndRef} />
       </div>
       
-      {!modelReady && (
+      {!modelStatus.ready && (
         <div className="model-loading-banner">
           <div className="loading-spinner"></div>
-          <p>AI model is still loading. Some features will be available once loading completes.</p>
+          <p>
+            {modelStatus.loading 
+              ? "AI model is still loading. Some features will be available once loading completes."
+              : modelStatus.error 
+                ? "AI model encountered an error. Please try again later."
+                : "AI model is not available."
+            }
+          </p>
         </div>
       )}
       
@@ -306,8 +326,8 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
           type="text"
           value={inputText}
           onChange={handleInputChange}
-          placeholder={modelReady ? "Ask a question about your flight data..." : "AI model is loading..."}
-          disabled={!modelReady || loading}
+          placeholder={modelStatus.ready ? "Ask a question about your flight data..." : "AI model is loading..."}
+          disabled={!modelStatus.ready || loading}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
@@ -317,7 +337,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
         />
         <button 
           type="submit" 
-          disabled={!modelReady || loading || !inputText.trim()}
+          disabled={!modelStatus.ready || loading || !inputText.trim()}
           className="send-button"
         >
           {loading ? 'Sending...' : 'Send'}

@@ -50,10 +50,17 @@ class OllamaClient:
         self.num_gpu = int(os.environ.get("OLLAMA_NUM_GPU", "1"))
         self.seed = int(os.environ.get("OLLAMA_SEED", "42"))
         
-        # Initialize response cache
+        # OPTIMIZATION: Enhanced response cache with longer TTL for different types
         self._response_cache = {}
-        self._cache_ttl = 300  # 5 minutes
         self._cache_timestamps = {}
+        
+        # Different TTL for different instance types
+        if instance_name == "summary":
+            self._cache_ttl = 3600  # 1 hour for summaries (longer since they change less)
+        elif instance_name == "chat":
+            self._cache_ttl = 1800  # 30 minutes for chat responses 
+        else:
+            self._cache_ttl = 1800  # 30 minutes default (increased from 5 minutes)
         
         # Verify model availability with a definitive check
         self._verify_model_availability()
@@ -226,11 +233,19 @@ class OllamaClient:
         Returns:
             Generated text
         """
-        # Check cache first
+        # OPTIMIZATION: Check cache first with expiration validation
         cache_key = hashlib.md5(prompt.encode()).hexdigest()
         if cache_key in self._response_cache:
-            logger.info("Using cached response")
-            return self._response_cache[cache_key]
+            # Check if cache entry has expired
+            cache_time = self._cache_timestamps.get(cache_key, 0)
+            if time.time() - cache_time < self._cache_ttl:
+                logger.info(f"[CACHE HIT] Using cached response (age: {int(time.time() - cache_time)}s)")
+                return self._response_cache[cache_key]
+            else:
+                # Remove expired entry
+                logger.info(f"[CACHE EXPIRED] Removing expired cache entry (age: {int(time.time() - cache_time)}s)")
+                del self._response_cache[cache_key]
+                del self._cache_timestamps[cache_key]
         
         # Log the prompt
         request_id = log_prompt(
@@ -292,8 +307,10 @@ class OllamaClient:
                     response_text = result.get("response", "")
                     log_response(request_id, response_text, elapsed)
                     
-                    # Cache the result
+                    # OPTIMIZATION: Cache the result with timestamp
                     self._response_cache[cache_key] = response_text
+                    self._cache_timestamps[cache_key] = time.time()
+                    logger.info(f"[CACHE STORE] Cached response for key: {cache_key[:8]}... (TTL: {self._cache_ttl}s)")
                     return response_text
                 else:
                     error_msg = f"Ollama API error: {response.status_code} - {response.text}"

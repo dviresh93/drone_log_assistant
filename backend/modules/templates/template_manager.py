@@ -21,8 +21,16 @@ class TemplateManager:
     
     def __init__(self):
         """Initialize the template manager with all available templates"""
+        import hashlib
+        import time
+        
         self.logger = logging.getLogger(__name__)
         self._templates: Dict[str, BaseTemplate] = {}
+        
+        # OPTIMIZATION: Add template rendering cache
+        self._render_cache = {}
+        self._cache_timestamps = {}
+        self._cache_ttl = 300  # 5 minutes for template cache
         
         # Register all templates
         self._register_templates()
@@ -64,7 +72,7 @@ class TemplateManager:
     
     def render_template(self, template_name: str, **kwargs) -> str:
         """
-        Render a template with the provided context.
+        Render a template with the provided context. Uses caching for performance.
         
         Args:
             template_name: Name of the template to render
@@ -73,11 +81,68 @@ class TemplateManager:
         Returns:
             str: The rendered template string or error message
         """
+        # OPTIMIZATION: Check cache first
+        cache_key = self._generate_cache_key(template_name, **kwargs)
+        cached_result = self._get_cached_render(cache_key)
+        if cached_result is not None:
+            return cached_result
+        
         template = self.get_template(template_name)
         if not template:
             return f"Error: Template '{template_name}' not found"
         
-        return template.safe_render(**kwargs)
+        # Render the template
+        result = template.safe_render(**kwargs)
+        
+        # OPTIMIZATION: Store in cache
+        self._store_cached_render(cache_key, result)
+        
+        return result
+    
+    def _generate_cache_key(self, template_name: str, **kwargs) -> str:
+        """Generate a cache key from template name and parameters"""
+        import hashlib
+        import json
+        
+        try:
+            # Create a stable string representation of the parameters
+            param_str = json.dumps(kwargs, sort_keys=True, default=str)
+            content = f"{template_name}:{param_str}"
+            return hashlib.md5(content.encode()).hexdigest()
+        except Exception as e:
+            self.logger.warning(f"Error generating cache key: {e}")
+            return f"{template_name}_{hash(str(kwargs))}"
+    
+    def _get_cached_render(self, cache_key: str) -> Optional[str]:
+        """Get cached template render if available and not expired"""
+        try:
+            if cache_key not in self._render_cache:
+                return None
+            
+            import time
+            cache_time = self._cache_timestamps.get(cache_key, 0)
+            if time.time() - cache_time > self._cache_ttl:
+                # Remove expired entry
+                del self._render_cache[cache_key]
+                del self._cache_timestamps[cache_key]
+                return None
+            
+            self.logger.debug(f"[TEMPLATE CACHE HIT] Using cached render for key: {cache_key[:8]}...")
+            return self._render_cache[cache_key]
+            
+        except Exception as e:
+            self.logger.warning(f"Error retrieving cached render: {e}")
+            return None
+    
+    def _store_cached_render(self, cache_key: str, result: str):
+        """Store rendered template in cache"""
+        try:
+            import time
+            self._render_cache[cache_key] = result
+            self._cache_timestamps[cache_key] = time.time()
+            self.logger.debug(f"[TEMPLATE CACHE STORE] Cached render for key: {cache_key[:8]}...")
+        except Exception as e:
+            self.logger.warning(f"Error storing cached render: {e}")
     
     def get_available_templates(self) -> list:
         """Get list of all available template names"""

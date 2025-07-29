@@ -662,11 +662,33 @@ class ChatAgent(BaseAgent):
     def _extract_processed_results_context(self) -> str:
         """
         Extract context from processed results for chat responses.
+        Uses pre-generated summary context if available to avoid duplicate LLM calls.
         
         Returns:
             Formatted string containing key insights from processed results
         """
         try:
+            # OPTIMIZATION: Use pre-generated summary context if available
+            if hasattr(self, 'summary_context') and self.summary_context:
+                self.logger.info("[OPTIMIZATION] Using pre-generated summary context instead of processing results")
+                
+                # Extract text from summary result
+                if isinstance(self.summary_context, dict):
+                    if 'data' in self.summary_context and isinstance(self.summary_context['data'], dict):
+                        data = self.summary_context['data']
+                        if 'summary' in data:
+                            return f"=== AI-Generated Flight Analysis ===\n{data['summary']}"
+                        elif 'flight_summary' in data:
+                            return f"=== Flight Analysis Summary ===\n{data['flight_summary']}"
+                    elif 'summary' in self.summary_context:
+                        return f"=== Flight Analysis Summary ===\n{self.summary_context['summary']}"
+                
+                # Fallback to string representation
+                return f"=== Flight Analysis Context ===\n{str(self.summary_context)}"
+            
+            # FALLBACK: Original processing logic (only if no pre-generated summary)
+            self.logger.info("[FALLBACK] No pre-generated summary available, processing results manually")
+            
             if not hasattr(self, 'processed_results') or not self.processed_results:
                 return "No processed results available for analysis."
             

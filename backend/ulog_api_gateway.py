@@ -20,7 +20,7 @@ from functools import lru_cache
 
 from modules.process_ulog_callback import ProcessUlogCallback
 from config.ulg_app_thr.constants import LOG_DIR, LOG_FILE_PATTERN
-from modules.agents.streaming_orchestrator import StreamingOrchestrator
+from modules.orchestration.langgraph_orchestrator import LangGraphOrchestrator
 
 class UlogApiGateway:
     def __init__(self): 
@@ -34,8 +34,7 @@ class UlogApiGateway:
         
         # Setup dedicated frontend logger
         self.setup_frontend_logger()
-        self.last_processed_data = None
-        self.base_log_parser_module=None
+        # Removed global state variables - data now stored in orchestrator sessions
         self.model_ready = True  # Assume model is ready by default
         self.model_loading = False
         self.model_error = False
@@ -43,22 +42,18 @@ class UlogApiGateway:
         self.model_load_start_time = None
         self.model_load_timeout = 600  # 10 minutes timeout for model loading
         self.optimized_model_name = None
-        self.auto_summary_status = "idle"  # idle, generating, completed, failed
-        self.auto_summary_result = None
-        self.auto_summary_error = None
         
         # Set up data directory first
         self.data_dir = os.environ.get("DATA_DIR", os.path.join(os.path.dirname(__file__), "data"))
         os.makedirs(self.data_dir, exist_ok=True)
         
-        # Initialize streaming orchestrator (single source of truth)
-        self.logger.info("[INIT] Starting StreamingOrchestrator initialization")
-        self.streaming_orchestrator = StreamingOrchestrator()
+        # Initialize LangGraph orchestrator (simplified approach)
+        self.logger.info("[INIT] Starting LangGraphOrchestrator initialization")
+        self.orchestrator = LangGraphOrchestrator()
         
-        # Flight ID to Orchestration ID mapping for unified chat system
-        self.flight_to_orchestration_mapping = {}
+        # Removed flight_to_session_mapping - now using flight_id directly as session key
         
-        self.logger.info("StreamingOrchestrator initialized")
+        self.logger.info("LangGraphOrchestrator initialized")
         
     def setup_frontend_logger(self):
         """Setup dedicated logger for frontend logs"""
@@ -224,22 +219,22 @@ PARAMETER top_p 0.9
         self.app.route('/download_app_log', methods=['GET'])(self.download_app_log)
         self.app.route('/download_batch_log', methods=['GET'])(self.download_batch_log)
         self.app.route('/download_param_diff', methods=['GET'])(self.download_param_diff)
-        self.app.route('/get_ai_summary_stream', methods=['GET'])(self.get_ai_summary_stream)
         self.app.route('/landing_page_content', methods=['GET'])(self.get_landing_page_content)
         self.app.route('/api/chat/<flight_id>/message', methods=['POST'])(self.chat_message_endpoint)
-        self.app.route('/api/chat/<flight_id>/stream', methods=['POST'])(self.chat_stream_endpoint)
         self.app.route('/health', methods=['GET'])(self.health_check)
         self.app.route('/model_status', methods=['GET'])(self.model_status)
         self.app.route('/admin/llm_logs', methods=['GET'])(self.view_llm_logs)
-        self.app.route('/get_ai_summary_status', methods=['GET'])(self.get_ai_summary_status)
         self.app.route('/get_model_info', methods=['GET'])(self.get_model_info)
         self.app.route('/api/frontend_log', methods=['POST'])(self.frontend_log_endpoint)
         self.app.route('/api/frontend_logs', methods=['GET'])(self.view_frontend_logs)
         
-        # New streaming orchestration endpoints
-        self.app.route('/api/orchestration/<orchestration_id>/stream', methods=['GET'])(self.get_orchestration_stream)
-        self.app.route('/api/orchestration/<orchestration_id>/chat', methods=['POST'])(self.orchestration_chat_endpoint)
+        # LangGraph orchestration endpoints - now using flight_id as session key
+        self.app.route('/api/orchestration/<flight_id>/status', methods=['GET'])(self.get_orchestration_status_endpoint)
         self.app.route('/api/orchestrations', methods=['GET'])(self.list_orchestrations)
+        
+        # AI Summary endpoints (summary auto-triggers after processing, but frontend may still call request)
+        self.app.route('/api/summary/<flight_id>/request', methods=['POST'])(self.request_summary_endpoint)
+        self.app.route('/api/summary/<flight_id>/status', methods=['GET'])(self.get_summary_status_endpoint)
 
     def _load_yaml_config(self, file_path):
         """Load YAML configuration file"""
@@ -299,7 +294,7 @@ PARAMETER top_p 0.9
             # Get the most recent file
             latest_file = max(files, key=os.path.getctime)
             self.logger.debug(f"Latest log file: {latest_file}")
-            self.base_log_parser_module.log_files = latest_file
+            # Note: base_log_parser_module is now stored in orchestrator sessions
             
             
             # Add cache control headers to prevent caching
@@ -382,61 +377,6 @@ PARAMETER top_p 0.9
             return jsonify({'error': f'An error occurred while downloading the batch log: {str(e)}'}), 500
     
 
-    def get_ai_summary_stream(self):
-        """Get AI-generated summary with streaming response"""
-        from flask import Response
-        import json
-        
-        if not self.model_ready:
-            status_message = "Model is still loading" if self.model_loading else "Model failed to load"
-            if self.model_error:
-                status_message = self.model_error
-                
-            def error_stream():
-                yield f"data: {json.dumps({'error': True, 'message': f'LLM model is not available: {status_message}'})}\n\n"
-            
-            return Response(error_stream(), mimetype='text/event-stream')
-        
-        # Extract request parameters before entering the generator
-        report_type = request.args.get('report_type', 'detailed')
-        self.logger.info(f"Starting streaming AI summary with report_type: {report_type}")
-        
-        def generate_stream():
-            try:
-                # Send an immediate test chunk to verify streaming works
-                test_chunk = {"chunk": "Starting analysis...", "test": True}
-                yield f"data: {json.dumps(test_chunk)}\n\n"
-                self.logger.info("📡 Sent test chunk")
-                
-                # Small delay to test if the frontend receives the test chunk
-                import time
-                time.sleep(1)
-                
-                # Create summarize agent and generate streaming summary
-                from modules.llm.summarize_ai_agent import SummarizeUlogAgent
-                summarize_agent = SummarizeUlogAgent(self.base_log_parser_module)
-                
-                for chunk_data in summarize_agent.generate_summary_stream(report_type=report_type):
-                    sse_data = f"data: {json.dumps(chunk_data)}\n\n"
-                    self.logger.info(f"📡 Sending SSE: {sse_data[:100]}...")
-                    yield sse_data
-                    
-            except Exception as e:
-                self.logger.error(f"Error in streaming AI summary: {str(e)}", exc_info=True)
-                yield f"data: {json.dumps({'error': f'Error generating AI summary: {str(e)}'})}\n\n"
-        
-        from flask import stream_template
-        
-        response = Response(generate_stream(), mimetype='text/event-stream')
-        response.headers['Cache-Control'] = 'no-cache'
-        response.headers['Connection'] = 'keep-alive'
-        response.headers['Access-Control-Allow-Origin'] = '*'
-        response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
-        response.headers['X-Accel-Buffering'] = 'no'
-        response.headers['Content-Type'] = 'text/event-stream; charset=utf-8'
-        # Disable buffering
-        response.implicit_sequence_conversion = False
-        return response
 
     def _log_response_preview(self, response: Any) -> None:
         """
@@ -456,11 +396,26 @@ PARAMETER top_p 0.9
 
     def download_param_diff(self):
         try:
-            if self.last_processed_data is None:
-                self.logger.debug("No data has been processed yet")
+            # Get the most recent session data from orchestrator
+            stats = self.orchestrator.get_orchestrator_stats()
+            sessions = stats.get('sessions', [])
+            
+            if not sessions:
+                self.logger.debug("No processing sessions available")
                 return jsonify({'error': 'No data has been processed yet'}), 400
-
-            for result in self.last_processed_data:
+            
+            # Get the most recent session (temporary approach)
+            latest_flight_id = sessions[-1].get('flight_id')
+            if not latest_flight_id:
+                return jsonify({'error': 'No valid session found'}), 400
+                
+            session_data = self.orchestrator.get_session_state(latest_flight_id)
+            
+            if not session_data or not session_data.get('state', {}).get('processed_results'):
+                return jsonify({'error': 'No processed data available'}), 400
+            
+            processed_results = session_data['state']['processed_results']
+            for result in processed_results:
                 if result.get('key') == 'Param Diff check':
                     file_path = result.get('value', {}).get('value', {}).get('Download Report')
                     
@@ -499,9 +454,29 @@ PARAMETER top_p 0.9
         return all_files
 
     def main_function(self):
+        """
+        Main upload function with orchestrator-driven processing.
+        """
         try:
+            # Process uploaded files
             files = self.process_uploaded_files(request)
-
+            
+            if not files:
+                self.logger.error("[UPLOAD] No files provided")
+                return jsonify({'error': 'No files provided'}), 400
+            
+            # Generate a flight ID for tracking
+            flight_id = f"flight-{int(time.time() * 1000)}-{len(files)}"
+            
+            self.logger.info(f"[UPLOAD] Starting upload for flight {flight_id} with {len(files)} file(s)")
+            
+            # Create orchestrator session (doesn't start processing yet)
+            # Note: create_session now returns flight_id directly as the session key
+            returned_flight_id = self.orchestrator.create_session(flight_id)
+            
+            self.logger.info(f"[UPLOAD] Created session for flight {flight_id}")
+            
+            # Create ProcessUlogCallback to get the file path for orchestrator
             if len(files) == 1:
                 process_ulog_data = ProcessUlogCallback(
                     processing_mode="single", 
@@ -512,87 +487,68 @@ PARAMETER top_p 0.9
                     processing_mode="batch", 
                     ulog_files=files 
                 )
-                
-            results, self.base_log_parser_module = process_ulog_data.get_results()
-            with open('results.txt', 'w') as file:
-                file.write(str(results))
             
-            self.last_processed_data = results
+            # Get the file path but don't process yet - orchestrator will handle processing
+            file_path = files[0] if len(files) == 1 else files
             
-            # Generate a flight ID for tracking
-            flight_id = f"flight-{int(time.time() * 1000)}-{hash(str(results)) % 100000}"
-            
-            # Start autonomous orchestration (replaces manual workflow)
-            self.logger.info(f"[ORCHESTRATION] Starting autonomous orchestration for flight {flight_id}")
-            orchestration_id = self.streaming_orchestrator.start_orchestration(
+            # Trigger processing through orchestrator
+            self.logger.info(f"[UPLOAD] Starting processing through orchestrator for flight {flight_id}")
+            processing_started = self.orchestrator.start_processing(
                 flight_id=flight_id,
-                processed_results=results,
-                base_log_parser_module=self.base_log_parser_module
+                file_path=file_path,
+                processor_instance=process_ulog_data  # Pass the processor instance
             )
             
-            # Store the flight_id → orchestration_id mapping for unified chat
-            self.flight_to_orchestration_mapping[flight_id] = orchestration_id
-            self.logger.info(f"[ORCHESTRATION] Mapped flight {flight_id} to orchestration {orchestration_id}")
+            if not processing_started:
+                self.logger.error(f"[UPLOAD] Failed to start processing for flight {flight_id}")
+                return jsonify({
+                    'error': 'Failed to start processing',
+                    'flight_id': flight_id,
+                    'session_id': flight_id  # session_id is now the same as flight_id
+                }), 500
             
-            # Return results immediately with orchestration metadata
-            results_with_metadata = results.copy() if isinstance(results, list) else results
-            if isinstance(results_with_metadata, list):
-                results_with_metadata.append({
-                    "key": "_orchestration_metadata", 
-                    "value": {
-                        "flight_id": flight_id,
-                        "orchestration_id": orchestration_id,
-                        "orchestration_status": "started",
-                        "stream_endpoint": f"/api/orchestration/{orchestration_id}/stream",
-                        "chat_endpoint": f"/api/chat/{flight_id}/message",  # Use unified chat endpoint
-                        "autonomous_agents": True
-                    }
-                })
+            # Return immediately with processing status - frontend will poll for updates
+            self.logger.info(f"[UPLOAD] Processing started for flight {flight_id}, returning polling info")
             
-            self.logger.info(f"[ORCHESTRATION] Upload complete, orchestration {orchestration_id} started")
-            return jsonify(results_with_metadata)
+            # Return processing started response with polling information
+            response_data = {
+                "upload_status": "success",
+                "processing_status": "started", 
+                "message": f"Upload successful. Processing started for flight {flight_id}",
+                "flight_id": flight_id,
+                "session_id": flight_id,  # session_id is now the same as flight_id
+                "polling": {
+                    "status_endpoint": f"/api/orchestration/{flight_id}/status",
+                    "recommended_interval_ms": 1000,
+                    "poll_for_key": "processing_status",
+                    "complete_when": "completed"
+                },
+                "endpoints": {
+                    "chat": f"/api/chat/{flight_id}/message",
+                    "summary_status": f"/api/summary/{flight_id}/status"
+                }
+            }
+            
+            self.logger.info(f"[UPLOAD] Upload response sent for flight {flight_id}, frontend should start polling")
+            return jsonify(response_data)
                 
         except Exception as e:
-            self.logger.error(f'Error in upload route: {str(e)}', exc_info=True)
-            return jsonify({'error': str(e)}), 500
-
-
-    def get_ai_summary_status(self):
-        """Get the status of auto-generated AI summary from workflow"""
-        try:
-            summary_status = self.chat_manager.get_ai_summary_status()
-            return jsonify(summary_status)
-        except Exception as e:
-            self.logger.error(f"Error getting AI summary status: {str(e)}", exc_info=True)
+            self.logger.error(f'[UPLOAD] Error in upload route: {str(e)}', exc_info=True)
             return jsonify({
-                "status": "error",
-                "result": None,
-                "error": str(e)
-            })
+                'error': f'Upload failed: {str(e)}',
+                'upload_status': 'error'
+            }), 500
 
-    def chat_history_endpoint(self, flight_id):
-        """Get chat history for a specific flight from unified workflow state"""
-        try:
-            messages, has_more = self.chat_manager.get_chat_history(flight_id)
-            
-            return jsonify({
-                'messages': messages,
-                'has_more': has_more
-            })
-        except Exception as e:
-            self.logger.error(f"Error getting chat history for flight {flight_id}: {str(e)}", exc_info=True)
-            return jsonify({"error": f"Failed to load chat history: {str(e)}"}), 500
-            
     def chat_message_endpoint(self, flight_id):
         """Unified chat endpoint that uses orchestration context when available"""
-        self.logger.info(f"[UNIFIED_CHAT] Chat message endpoint called for flight_id: {flight_id}")
+        self.logger.info(f"[UNIFIED_CHAT] 💬 Chat message endpoint called for flight_id: {flight_id}")
         
         if not self.model_ready:
             status_message = "I'm still loading my knowledge" if self.model_loading else "I couldn't load my knowledge base"
             if self.model_error:
                 status_message = "I encountered an error while loading"
                 
-            self.logger.info(f"[UNIFIED_CHAT] Model not ready, returning error: {status_message}")
+            self.logger.info(f"[UNIFIED_CHAT] 💬 Model not ready, returning error: {status_message}")
             return jsonify({
                 "error": True,
                 "message": f"LLM model is not available",
@@ -601,6 +557,7 @@ PARAMETER top_p 0.9
         
         try:
             data = request.json
+            self.logger.info(f"[UNIFIED_CHAT] 💬 Request data: {data}")
             message = data.get('message')
             
             if not message:
@@ -609,119 +566,47 @@ PARAMETER top_p 0.9
             
             self.logger.info(f"[UNIFIED_CHAT] Processing chat message for flight {flight_id}: {message[:100]}...")
             
-            # Check if there's an active orchestration for this flight
-            orchestration_id = self.flight_to_orchestration_mapping.get(flight_id)
+            # Simplified chat logic - use flight_id directly as session key
+            self.logger.info(f"[UNIFIED_CHAT] 💬 Processing chat for flight {flight_id}")
             
-            if orchestration_id:
-                self.logger.info(f"[UNIFIED_CHAT] Found orchestration {orchestration_id} for flight {flight_id}, using orchestration context")
-                # Use orchestration system (has AI summary context)
-                response_data = self.streaming_orchestrator.process_chat_message(orchestration_id, message)
-                response_data["context_source"] = "orchestration"
-                response_data["has_summary_context"] = True
+            # Check if session exists in orchestrator
+            if self.orchestrator.get_unified_status(flight_id).get('exists', False):
+                self.logger.info(f"[UNIFIED_CHAT] 💬 Found session for flight {flight_id}, using orchestrator context")
+                # Use orchestrator with existing session context
+                response_data = self.orchestrator.process_chat_message(flight_id, message)
+                self.logger.info(f"[UNIFIED_CHAT] 💬 Orchestrator response: {response_data}")
+                response_data["context_source"] = "orchestrator"
+                response_data["flight_id"] = flight_id
+                response_data["session_id"] = flight_id  # session_id same as flight_id now
             else:
-                self.logger.info(f"[UNIFIED_CHAT] No orchestration found for flight {flight_id}, creating new orchestration")
-                # Create new orchestration for this flight if none exists
-                # This handles cases where chat is initiated without file upload
-                orchestration_id = self.streaming_orchestrator.create_chat_only_orchestration(flight_id)
-                self.flight_to_orchestration_mapping[flight_id] = orchestration_id
-                response_data = self.streaming_orchestrator.process_chat_message(orchestration_id, message)
-                response_data["context_source"] = "orchestration"
-                response_data["has_summary_context"] = False
+                self.logger.info(f"[UNIFIED_CHAT] 💬 No session found for flight {flight_id}, creating basic response")
+                response_data = {
+                    "status": "error", 
+                    "message": "Flight session not found",
+                    "response": f"I don't have context for flight {flight_id}. Please upload and process a flight log first.",
+                    "context_source": "none",
+                    "flight_id": flight_id
+                }
             
-            self.logger.info(f"[UNIFIED_CHAT] Chat processing completed: {response_data.get('status')} via {response_data.get('context_source')}")
+            # Add debug info if available
+            if 'processing_time' in response_data:
+                self.logger.info(
+                    f"[UNIFIED_CHAT] Chat completed: {response_data.get('status')} | "
+                    f"{response_data.get('processing_time', 0):.2f}s | "
+                    f"Context: {response_data.get('context_source')}"
+                )
+            else:
+                self.logger.info(f"[UNIFIED_CHAT] Chat completed: {response_data.get('status')} via {response_data.get('context_source')}")
+                
             return jsonify(response_data)
             
         except Exception as e:
             self.logger.error(f"[UNIFIED_CHAT] Error processing chat message for flight {flight_id}: {str(e)}", exc_info=True)
             return jsonify({"error": f"Failed to process message: {str(e)}"}), 500
 
-    def chat_stream_endpoint(self, flight_id):
-        """Streaming chat endpoint that returns responses as Server-Sent Events"""
-        self.logger.info(f"[UNIFIED_CHAT_STREAM] Chat stream endpoint called for flight_id: {flight_id}")
-        
-        if not self.model_ready:
-            status_message = "I'm still loading my knowledge" if self.model_loading else "I couldn't load my knowledge base"
-            if self.model_error:
-                status_message = "I encountered an error while loading"
-                
-            def error_stream():
-                yield f"data: {json.dumps({'error': True, 'message': status_message})}\n\n"
-            
-            response = Response(error_stream(), mimetype='text/event-stream')
-            response.headers['Cache-Control'] = 'no-cache'
-            response.headers['Connection'] = 'keep-alive'
-            response.headers['Access-Control-Allow-Origin'] = '*'
-            response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
-            response.headers['X-Accel-Buffering'] = 'no'
-            response.headers['Content-Type'] = 'text/event-stream; charset=utf-8'
-            return response
-        
-        try:
-            data = request.json
-            message = data.get('message')
-            
-            if not message:
-                def error_stream():
-                    yield f"data: {json.dumps({'error': True, 'message': 'No message provided'})}\n\n"
-                return Response(error_stream(), mimetype='text/event-stream')
-            
-            self.logger.info(f"[UNIFIED_CHAT_STREAM] Processing streaming chat message for flight {flight_id}: {message[:100]}...")
-            
-            # Check if there's an active orchestration for this flight
-            orchestration_id = self.flight_to_orchestration_mapping.get(flight_id)
-            
-            if orchestration_id:
-                self.logger.info(f"[UNIFIED_CHAT_STREAM] Found orchestration {orchestration_id} for flight {flight_id}")
-                stream_generator = self.streaming_orchestrator.process_chat_message_stream(orchestration_id, message)
-            else:
-                self.logger.info(f"[UNIFIED_CHAT_STREAM] No orchestration found for flight {flight_id}, creating new orchestration")
-                # Create new orchestration for this flight if none exists
-                orchestration_id = self.streaming_orchestrator.create_chat_only_orchestration(flight_id)
-                self.flight_to_orchestration_mapping[flight_id] = orchestration_id
-                stream_generator = self.streaming_orchestrator.process_chat_message_stream(orchestration_id, message)
-            
-            def generate_stream():
-                try:
-                    # Send initial confirmation
-                    yield f"data: {json.dumps({'type': 'start', 'message': 'Processing your message...'})}\n\n"
-                    
-                    # Stream the response
-                    for chunk_data in stream_generator:
-                        sse_data = f"data: {json.dumps(chunk_data)}\n\n"
-                        self.logger.info(f"[UNIFIED_CHAT_STREAM] Sending chunk: {chunk_data.get('chunk', '')[:50]}...")
-                        yield sse_data
-                        
-                    # Send completion signal
-                    yield f"data: {json.dumps({'type': 'complete', 'message': 'Response completed'})}\n\n"
-                    
-                except Exception as e:
-                    self.logger.error(f"[UNIFIED_CHAT_STREAM] Error in stream generation: {str(e)}", exc_info=True)
-                    yield f"data: {json.dumps({'error': True, 'message': f'Stream error: {str(e)}'})}\n\n"
-            
-            response = Response(generate_stream(), mimetype='text/event-stream')
-            response.headers['Cache-Control'] = 'no-cache'
-            response.headers['Connection'] = 'keep-alive'
-            response.headers['Access-Control-Allow-Origin'] = '*'
-            response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
-            response.headers['X-Accel-Buffering'] = 'no'
-            response.headers['Content-Type'] = 'text/event-stream; charset=utf-8'
-            return response
-            
-        except Exception as e:
-            self.logger.error(f"[UNIFIED_CHAT_STREAM] Error processing streaming chat message: {str(e)}", exc_info=True)
-            
-            def error_stream():
-                yield f"data: {json.dumps({'error': True, 'message': f'Failed to process message: {str(e)}'})}\n\n"
-            
-            response = Response(error_stream(), mimetype='text/event-stream')
-            response.headers['Cache-Control'] = 'no-cache'
-            response.headers['Connection'] = 'keep-alive'
-            response.headers['Access-Control-Allow-Origin'] = '*'
-            response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
-            response.headers['X-Accel-Buffering'] = 'no'
-            response.headers['Content-Type'] = 'text/event-stream; charset=utf-8'
-            return response
-
+    # Streaming chat endpoint removed - use regular /api/chat/<flight_id>/message instead
+    # The fake streaming added 80+ lines of complexity with no real streaming benefit
+    
     def health_check(self):
         """Simple health check endpoint that always returns 200 OK"""
         return jsonify({"status": "ok", "message": "Service is running"})
@@ -954,78 +839,179 @@ PARAMETER top_p 0.9
             self.logger.error(f"Error reading frontend logs: {str(e)}")
             return jsonify({"error": "Failed to read logs"}), 500
 
-    def get_orchestration_stream(self, orchestration_id):
-        """Stream real-time updates from the orchestration process"""
-        self.logger.info(f"[STREAM] Starting orchestration stream for {orchestration_id}")
-        
-        if not self.model_ready:
-            def error_stream():
-                yield f"data: {json.dumps({'error': True, 'message': 'LLM model is not available'})}\n\n"
-            return Response(error_stream(), mimetype='text/event-stream')
-        
-        def generate_stream():
-            try:
-                # Send initial connection confirmation
-                yield f"data: {json.dumps({'type': 'connection', 'message': 'Connected to orchestration stream', 'orchestration_id': orchestration_id})}\n\n"
-                
-                # Get the orchestration stream
-                for update in self.streaming_orchestrator.get_orchestration_stream(orchestration_id):
-                    # Format as Server-Sent Event
-                    sse_data = f"data: {json.dumps(update)}\n\n"
-                    self.logger.info(f"[STREAM] Sending update: {update.get('status', 'unknown')} - {update.get('message', '')[:100]}")
-                    yield sse_data
-                    
-            except Exception as e:
-                self.logger.error(f"[STREAM] Error in orchestration stream: {str(e)}", exc_info=True)
-                yield f"data: {json.dumps({'error': True, 'message': f'Stream error: {str(e)}'})}\n\n"
-        
-        response = Response(generate_stream(), mimetype='text/event-stream')
-        response.headers['Cache-Control'] = 'no-cache'
-        response.headers['Connection'] = 'keep-alive'
-        response.headers['Access-Control-Allow-Origin'] = '*'
-        response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
-        response.headers['X-Accel-Buffering'] = 'no'
-        response.headers['Content-Type'] = 'text/event-stream; charset=utf-8'
-        return response
 
-    def orchestration_chat_endpoint(self, orchestration_id):
-        """Handle chat messages through the orchestrated chat agent"""
-        self.logger.info(f"[ORCHESTRATION] Chat message for orchestration {orchestration_id}")
+    # Session-based chat endpoint removed - use flight-based /api/chat/<flight_id>/message instead
+
+    def list_orchestrations(self):
+        """List all active sessions (simplified)"""
+        try:
+            # Get sessions from orchestrator directly (no mapping needed)
+            stats = self.orchestrator.get_orchestrator_stats()
+            sessions = []
+            for session_info in stats.get('sessions', []):
+                flight_id = session_info.get('flight_id')
+                if flight_id:
+                    status = self.orchestrator.get_session_status(flight_id)
+                    sessions.append({
+                        'flight_id': flight_id,
+                        'session_id': flight_id,  # session_id same as flight_id now
+                        'status': status.get('status', 'unknown'),
+                        'has_summary': status.get('has_summary', False)
+                    })
+            return jsonify({"sessions": sessions})
+        except Exception as e:
+            self.logger.error(f"Error listing sessions: {str(e)}", exc_info=True)
+            return jsonify({"error": str(e)}), 500
+
+    def request_summary_endpoint(self, flight_id):
+        """
+        API endpoint for AI Summary page to request summary generation.
+        Since summary auto-triggers, this mostly just returns the current status.
+        """
+        self.logger.info(f"[SUMMARY_REQUEST] Summary requested for flight {flight_id}")
         
         if not self.model_ready:
             return jsonify({
-                "error": True,
+                "status": "error",
                 "message": "LLM model is not available",
-                "response": "I'm still loading my knowledge. Please try again later."
+                "summary_result": None
             })
         
         try:
-            data = request.json
-            message = data.get('message')
+            # Since summary auto-triggers, just check if it's already available or generating
+            status_info = self.orchestrator.get_summary_status(flight_id)
             
-            if not message:
-                return jsonify({"error": "No message provided"}), 400
-            
-            self.logger.info(f"[ORCHESTRATION] Processing chat message: {message[:100]}...")
-            
-            # Process through streaming orchestrator
-            response_data = self.streaming_orchestrator.process_chat_message(orchestration_id, message)
-            
-            self.logger.info(f"[ORCHESTRATION] Chat processing completed: {response_data.get('status')}")
-            return jsonify(response_data)
-            
+            if status_info.get('has_summary'):
+                # Summary already exists
+                return jsonify({
+                    'status': 'completed',
+                    'message': 'Summary already available',
+                    'summary_result': status_info.get('summary_result')
+                })
+            elif status_info.get('summary_status') == 'generating':
+                # Summary is being generated
+                return jsonify({
+                    'status': 'generating', 
+                    'message': 'Summary generation in progress',
+                    'summary_result': None
+                })
+            elif status_info.get('processing_status') != 'completed':
+                # Processing not complete yet
+                return jsonify({
+                    'status': 'waiting',
+                    'message': 'Waiting for processing to complete',
+                    'summary_result': None
+                })
+            else:
+                # Try to trigger summary as fallback
+                result = self.orchestrator.request_summary(flight_id)
+                return jsonify(result)
+                
         except Exception as e:
-            self.logger.error(f"[ORCHESTRATION] Error processing chat message: {str(e)}", exc_info=True)
-            return jsonify({"error": f"Failed to process message: {str(e)}"}), 500
+            self.logger.error(f"[SUMMARY_REQUEST] Error: {str(e)}", exc_info=True)
+            return jsonify({
+                "status": "error", 
+                "message": f"Failed to request summary: {str(e)}",
+                "summary_result": None
+            }), 500
 
-    def list_orchestrations(self):
-        """List all active orchestrations"""
+    def get_summary_status_endpoint(self, flight_id):
+        """
+        API endpoint for AI Summary page to check summary generation status.
+        Used for showing spinner/results in the UI.
+        Includes fallback to trigger summary if somehow not auto-triggered.
+        """
         try:
-            orchestrations = self.streaming_orchestrator.list_active_orchestrations()
-            return jsonify({"orchestrations": orchestrations})
+            # Get status from orchestrator
+            status_info = self.orchestrator.get_summary_status(flight_id)
+            
+            # Fallback: If processing is complete but summary hasn't started, trigger it
+            if (status_info.get('processing_status') == 'completed' and 
+                status_info.get('summary_status') == 'idle' and 
+                not status_info.get('has_summary')):
+                
+                self.logger.warning(f"[SUMMARY_STATUS] Processing complete but summary not started for {flight_id}, triggering fallback")
+                # Trigger summary as fallback
+                fallback_result = self.orchestrator.request_summary(flight_id)
+                if fallback_result.get('status') in ['completed', 'generating']:
+                    # Re-get status after triggering
+                    status_info = self.orchestrator.get_summary_status(flight_id)
+            
+            # Add model readiness info
+            status_info['model_ready'] = self.model_ready
+            status_info['model_loading'] = self.model_loading
+            
+            return jsonify(status_info)
+            
         except Exception as e:
-            self.logger.error(f"Error listing orchestrations: {str(e)}", exc_info=True)
-            return jsonify({"error": str(e)}), 500
+            self.logger.error(f"[SUMMARY_STATUS] Error getting summary status: {str(e)}", exc_info=True)
+            return jsonify({
+                "status": "error",
+                "error": str(e),
+                "model_ready": self.model_ready
+            }), 500
+    
+    def get_orchestration_status_endpoint(self, flight_id):
+        """
+        Unified status endpoint for frontend polling.
+        Returns comprehensive status info AND processed results when ready.
+        """
+        try:
+            self.logger.debug(f"[ORCHESTRATION_STATUS] Status request for flight {flight_id}")
+            
+            # Get unified status from orchestrator
+            status_info = self.orchestrator.get_unified_status(flight_id)
+            
+            # Add model readiness information
+            status_info['model_info'] = {
+                'ready': self.model_ready,
+                'loading': self.model_loading,
+                'error': self.model_error
+            }
+            
+            # Add flight mapping (simplified - flight_id IS the session key now)
+            status_info['flight_mapping'] = {
+                'flight_id': flight_id,
+                'chat_endpoint': f'/api/chat/{flight_id}/message'
+            }
+            
+            # Results are already included by orchestrator.get_unified_status() in the 'results' field
+            # No need to add them separately here
+            
+            self.logger.debug(f"[ORCHESTRATION_STATUS] Returning status: {status_info.get('status')}")
+            return jsonify(status_info)
+            
+        except Exception as e:
+            self.logger.error(f"[ORCHESTRATION_STATUS] Error getting orchestration status: {str(e)}", exc_info=True)
+            return jsonify({
+                'status': 'error',
+                'exists': False,
+                'error': str(e),
+                'message': f'Error retrieving orchestration status: {str(e)}'
+            }), 500
+    
+    # Duplicate session-based chat endpoint removed - consolidated to flight-based chat
+    
+    def list_orchestrations(self):
+        """
+        List all active orchestration sessions for debugging.
+        """
+        try:
+            stats = self.orchestrator.get_orchestrator_stats()
+            
+            # Flight mapping is no longer needed - flight_id IS the session key
+            return jsonify({
+                'status': 'success',
+                'orchestrator_stats': stats,
+                'note': 'flight_id now serves as session_id directly'
+            })
+            
+        except Exception as e:
+            self.logger.error(f"[LIST_ORCHESTRATIONS] Error: {str(e)}", exc_info=True)
+            return jsonify({
+                'status': 'error',
+                'error': str(e)
+            }), 500
 
 if __name__ == '__main__':
     ulog_api_gateway = UlogApiGateway()

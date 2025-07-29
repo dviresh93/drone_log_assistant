@@ -54,7 +54,12 @@ function App() {
   const [isFileUploaded, setIsFileUploaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isBatchMode, setIsBatchMode] = useState(false);
-  const timestamps = results.find(result => result.key === "Timestamps")?.value || {};
+  
+  // Fix: Add array check before using .find()
+  const timestamps = Array.isArray(results) 
+    ? (results.find(result => result.key === "Timestamps")?.value || {})
+    : {};
+    
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
   const [isAIAssistSelected, setIsAIAssistSelected] = useState(false);
   const [activeMainTab, setActiveMainTab] = useState('healthCheck');
@@ -62,12 +67,13 @@ function App() {
   const [lastAnalyzeKey, setLastAnalyzeKey] = useState('accel_spikes');
   const [hasShownAIAssist, setHasShownAIAssist] = useState(false);
   const [userHasInteracted, setUserHasInteracted] = useState(false);
-  // Removed viewMode state - no longer needed
   const [flightId, setFlightId] = useState('');
   const [summary, setSummary] = useState('');
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const [processingState, setProcessingState] = useState('idle'); // idle, uploading, processing, completed
+  
+  // Simplified state management - no more polling complexity!
   const [aiSummaryState, setAiSummaryState] = useState('idle'); // idle, generating, completed, failed
+  const [error, setError] = useState(null);
   
   // Fix: getFilteredButtonsForTab is already the array, not a function
   const { getFilteredButtonsForTab: filteredButtons } = useTabData(
@@ -76,19 +82,23 @@ function App() {
     isFileUploaded
   );
 
+  // Removed all polling logic - now using simple synchronous approach!
+
   const handleFileUpload = async (event) => {
     if (!event.target.files || event.target.files.length === 0) return;
     
     const formData = new FormData();
-    console.log('[App] Starting file upload process');
-    console.log('[App] Starting file upload for:', fileName);
     
+    // Reset states for orchestrator approach
     setLoading(true);
-    setProcessingState('uploading');
     setAiSummaryState('idle');
     setIsAIAssistSelected(false);
     setHasShownAIAssist(false);
     setUserHasInteracted(false);
+    setError(null);
+    setResults([]);
+    setIsFileUploaded(false);
+    setSelectedContentKey(null);
   
     try {
       if (isBatchMode) {
@@ -99,7 +109,6 @@ function App() {
         if (files.length === 0) {
           alert('No .ulg files found in the selected directory');
           setLoading(false);
-          setProcessingState('idle');
           return;
         }
   
@@ -113,80 +122,114 @@ function App() {
         setFileName(file.name);
         formData.append('customerLog', file);
       }
-  
-      setProcessingState('processing');
       
-      console.log('[App] Sending request to backend');
-      const response = await fetch('/upload', {
+        const response = await fetch('/upload', {
         method: 'POST',
         body: formData,
-        signal: AbortSignal.timeout(300000), // 5 minute timeout for complex processing
       });
 
-      if (!response.ok) throw new Error('Network response was not ok.');
+      if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
 
-      console.log('[App] Processing response from backend');
-      const data = await response.json();
+      const result = await response.json();
       
-      // Extract orchestration metadata if present
-      let orchestrationMetadata = null;
-      let processedResults = data;
-      
-      if (Array.isArray(data)) {
-        const metadataIndex = data.findIndex(item => item.key === '_orchestration_metadata');
-        if (metadataIndex !== -1) {
-          orchestrationMetadata = data[metadataIndex].value;
-          processedResults = data.filter(item => item.key !== '_orchestration_metadata');
-        }
-      }
-      
-      if (isBatchMode) {
-        const batchResults = [{
-          key: 'Batch processing Complete!',
-          value: {
-            status: true,
-            value: {
-              'Batch processing complete': 'Please download the results'
-            }
-          }
-        }];
-        setResults(batchResults);
+      // Orchestrator-based response handling
+      if (result.upload_status === 'success' && result.flight_id) {
+        
+        // Set flight ID for polling (now same as session ID)
+        setFlightId(result.flight_id);
+        
+        // Start polling for status updates
+        pollForUpdates(result.flight_id);
+        
+        // Clear the summary cache when a new file is uploaded
+        summaryCache.data = null;
+        summaryCache.timestamp = null;
+        summaryCache.reportType = null;
+        
       } else {
-        setResults(processedResults);
+        throw new Error(result.error || 'Upload failed');
       }
       
-      console.log('[App] Setting processing state to completed');
-      setProcessingState('completed');
-      console.log('[App] AI summary will be triggered automatically');
-      setAiSummaryState('idle'); // Will be updated by AISummary component
-      setIsFileUploaded(true);
-      setSelectedContentKey('Validate FW version');
-      
-      // Stop the main loader since processing is complete and AI is ready for user interaction
-      setLoading(false);
-      
-      // Use flight ID from orchestration metadata if available, otherwise generate one
-      let newFlightId;
-      if (orchestrationMetadata && orchestrationMetadata.flight_id) {
-        newFlightId = orchestrationMetadata.flight_id;
-        console.log('Using orchestration flight ID:', newFlightId);
-      } else {
-        const timestamp = Date.now();
-        const randomId = Math.random().toString(36).substr(2, 9);
-        newFlightId = `flight-${timestamp}-${randomId}`;
-        console.log('Generated flight ID:', newFlightId);
-      }
-      setFlightId(newFlightId);
-      
-      // Clear the summary cache when a new file is uploaded
-      summaryCache.data = null;
-      summaryCache.timestamp = null;
-      summaryCache.reportType = null;
     } catch (error) {
-      console.error('[App] Error uploading file:', error);
+      console.error('[App] ❌ Error processing file:', error);
       alert('Error processing files. Please try again.');
-      setProcessingState('idle');
-      setAiSummaryState('idle');
+      setLoading(false);
+      setError(error.message);
+    }
+  };
+
+  // Unified polling function for orchestrator status updates
+  const pollForUpdates = async (flight_id, pollCount = 0) => {
+    
+    try {
+      const response = await fetch(`/api/orchestration/${flight_id}/status`);
+      if (!response.ok) {
+        throw new Error(`Status check failed: ${response.status}`);
+      }
+      
+      const status = await response.json();
+      
+      // Update processing state with enhanced status
+      if (status.processing?.status === 'completed' && status.results) {
+        
+        if (isBatchMode) {
+          const batchResults = [{
+            key: 'Batch processing Complete!',
+            value: {
+              status: true,
+              value: {
+                'Batch processing complete': 'Please download the results'
+              }
+            }
+          }];
+          setResults(batchResults);
+        } else {
+          setResults(status.results);
+        }
+        
+        setIsFileUploaded(true);
+        setSelectedContentKey('Validate FW version');
+        setLoading(false);
+        
+        // Auto-start AI Summary
+        setTimeout(() => {
+          setIsAIAssistSelected(true);
+          setHasShownAIAssist(true);
+        }, 500);
+      }
+      
+      // Update AI summary state with enhanced status
+      
+      if (status.summary?.status === 'generating') {
+        setAiSummaryState('generating');
+      } else if (status.summary?.status === 'completed') {
+        setAiSummaryState('completed');
+      } else if (status.summary?.status === 'error') {
+        setAiSummaryState('failed');
+      }
+      
+      // Continue polling if anything is still in progress using enhanced status
+      const isProcessing = status.processing?.status === 'processing';
+      const isSummaryGenerating = status.summary?.status === 'generating';
+      const shouldWaitForSummary = status.processing?.status === 'completed' && 
+                                   status.summary?.status === 'idle'; // Just completed processing, summary not started yet
+      
+      if (isProcessing || isSummaryGenerating || shouldWaitForSummary) {
+        // Add timeout protection - stop polling after 3 minutes (90 polls * 2 seconds)
+        if (pollCount >= 90) {
+          console.warn('[App] ⚠️ Polling timeout reached, stopping poll');
+          setError('Processing timeout - please try again');
+          setLoading(false);
+          return;
+        }
+        
+        setTimeout(() => pollForUpdates(flight_id, pollCount + 1), 2000);
+      } else {
+      }
+      
+    } catch (error) {
+      console.error('[App] ❌ Error polling status:', error);
+      setError(`Status polling failed: ${error.message}`);
       setLoading(false);
     }
   };
@@ -196,8 +239,6 @@ function App() {
   const handleDownloadBatchLog = () => handleDownloadFile('/download_batch_log', 'batch_log.txt');
 
   const handleButtonClick = (contentKey) => {
-    console.log('App - handleButtonClick called with:', contentKey);
-    console.log('App - isAIAssistSelected before:', isAIAssistSelected);
     
     // Always set the selected content key
     setSelectedContentKey(contentKey);
@@ -207,7 +248,6 @@ function App() {
     
     // Turn off AI Assist when a button is clicked
     if (isAIAssistSelected) {
-      console.log('App - Turning off AI Assist due to button click');
       setIsAIAssistSelected(false);
     }
     
@@ -220,23 +260,27 @@ function App() {
   };
 
   const handleMainTabChange = (tabName) => {
-    console.log('App - handleTabChange called with:', tabName);
-    console.log('Current state before change:', { 
-      activeMainTab, 
-      selectedContentKey,
-      lastHealthCheckKey,
-      lastAnalyzeKey
-    });
     
     setActiveMainTab(tabName);
     
+    // Get the allowed keys for the tab we're switching to
+    const allowedKeys = getContentKeysForTab(tabName);
+    
     // Restore the last selected content key for the tab we're switching to
     if (tabName === 'healthCheck') {
-      console.log('Restoring lastHealthCheckKey:', lastHealthCheckKey);
-      setSelectedContentKey(lastHealthCheckKey);
+      // Ensure the key is valid for this tab
+      if (allowedKeys.includes(lastHealthCheckKey)) {
+        setSelectedContentKey(lastHealthCheckKey);
+      } else {
+        setSelectedContentKey(allowedKeys[0] || null);
+      }
     } else if (tabName === 'analyze') {
-      console.log('Restoring lastAnalyzeKey:', lastAnalyzeKey);
-      setSelectedContentKey(lastAnalyzeKey);
+      // Ensure the key is valid for this tab
+      if (allowedKeys.includes(lastAnalyzeKey)) {
+        setSelectedContentKey(lastAnalyzeKey);
+      } else {
+        setSelectedContentKey(allowedKeys[0] || null);
+      }
     }
   };
 
@@ -255,8 +299,8 @@ function App() {
     "disp_cpu_load_instance": "Cpu & RAM usage check"
   };
 
-  // Sort results based on backend display order
-  const sortedResults = [...results].sort((a, b) => {
+  // Fix the sortedResults calculation
+  const sortedResults = Array.isArray(results) ? [...results].sort((a, b) => {
     // Find the position in the display order
     const aIndex = Object.values(displayOrderMapping).indexOf(a.key);
     const bIndex = Object.values(displayOrderMapping).indexOf(b.key);
@@ -278,14 +322,19 @@ function App() {
     
     // If neither is in the display order, maintain original order
     return 0;
-  });
+  }) : [];
 
   const filteredResults = sortedResults.filter(item => 
     item.value !== null && 
-    item.key !== "Timestamps"
+    item.key !== "Timestamps" &&
+    !item.key?.startsWith("_orchestration") &&
+    !item.key?.startsWith("_metadata")
   );
 
+  // Also fix the getFirmwareVersion function
   const getFirmwareVersion = () => {
+    if (!Array.isArray(results)) return "";
+    
     const firmwareResult = results.find(item => item.key === "Validate FW version");
     if (firmwareResult && firmwareResult.value) {
       const fwData = firmwareResult.value;
@@ -465,16 +514,7 @@ function App() {
     };
   }, []);
 
-  useEffect(() => {
-    // Auto-show AI Assist immediately when processing completes
-    // Only if user hasn't manually interacted with the interface
-    if (isFileUploaded && results.length > 0 && !hasShownAIAssist && processingState === 'completed' && !userHasInteracted) {
-      console.log('[App] Auto-showing AI Summary after processing completed');
-      setIsAIAssistSelected(true);
-      setActiveMainTab('healthCheck');
-      setHasShownAIAssist(true);
-    }
-  }, [isFileUploaded, results, hasShownAIAssist, processingState, userHasInteracted]);
+  // Auto-show logic is now handled directly in handleFileUpload - much simpler!
 
   // When content key changes, update the appropriate "last" variable
   useEffect(() => {
@@ -491,112 +531,81 @@ function App() {
   }, [selectedContentKey]);
 
   const handleAIAssistClick = () => {
-    console.log('[App] AI Assist button clicked');
-    console.log('[App] isAIAssistSelected before:', isAIAssistSelected);
     setIsAIAssistSelected(true);
     setHasShownAIAssist(true);
   };
 
   // Callback to update AI summary state from AISummary component
   const handleAISummaryStateChange = (newState) => {
-    console.log('[App] AI Summary state changed to:', newState);
-    console.log('[App] AI Summary callback:', newState);
     setAiSummaryState(newState);
-    
-    // Stop the main loader when AI analysis completes, fails, or goes idle
-    // Keep loader running when AI is generating
-    if (newState === 'completed' || newState === 'failed' || newState === 'idle') {
-      console.log('[App] Stopping main loader because AI analysis state:', newState);
-      setLoading(false);
-    } else if (newState === 'generating') {
-      console.log('[App] Keeping loader running - AI is generating');
-      // Don't stop loading here - loader will show "AI analyzing data" message
-    }
+    // Note: Main loader is now controlled only by main processing state
+    // AI processing happens in background without affecting main loader
   };
-
-  // Removed unused handleChatClick function
 
   useEffect(() => {
     // Debug logging for Sidebar data
-    console.log('Sidebar data:', {
-      results,
-      contentKeys: results.map(r => r.key),
-      nullKeys: results.filter(r => r.key === null || r.key === undefined).length,
-      timestamps
-    });
   }, [results, timestamps]);
 
   // Add this right before rendering the Sidebar component
-  console.log('App.js - filteredButtons:', {
-    count: filteredButtons?.length || 0,
-    nullCount: filteredButtons?.filter(item => item.key === null || item.key === undefined).length || 0,
-    activeMainTab
-  });
 
   useEffect(() => {
-    console.log('[App] isAIAssistSelected changed:', isAIAssistSelected);
   }, [isAIAssistSelected]);
-  // Removed viewMode useEffect - no longer needed
+  
   useEffect(() => {
-    console.log('[App] flightId changed:', flightId);
   }, [flightId]);
 
-  // Safety timeout to prevent stuck loaders
+  // Safety timeout to prevent stuck loaders (keep existing)
   useEffect(() => {
     if (aiSummaryState === 'generating') {
-      console.log('[App] AI summary generating, setting safety timeout');
       const timeout = setTimeout(() => {
-        console.log('[App] Safety timeout: AI summary took too long, forcing completion');
         setAiSummaryState('failed');
         setLoading(false);
       }, 60000); // 60 seconds timeout
       
       return () => {
-        console.log('[App] Clearing AI summary safety timeout');
         clearTimeout(timeout);
       };
     }
   }, [aiSummaryState]);
 
-  // Centralized loader state management
-  const shouldShowLoader = useMemo(() => {
-    const shouldShow = loading || 
-           processingState === 'uploading' || 
-           processingState === 'processing' || 
-           (aiSummaryState === 'generating' && processingState === 'completed' && !isAIAssistSelected);
-    
-    console.log('[App] Loader state check:', { loading, processingState, aiSummaryState, isAIAssistSelected, shouldShow });
-    
-    return shouldShow;
-  }, [loading, processingState, aiSummaryState, isAIAssistSelected]);
+  // Simplified loader state management - much cleaner!
+  const shouldShowLoader = loading;
 
-  // Helper function to get loader message based on state
+  // Simple loader message
   const getLoaderMessage = () => {
-    if (processingState === 'uploading') {
-      return {
-        message: 'Uploading file...',
-        subMessage: 'Please wait while your file is being uploaded'
-      };
-    } else if (processingState === 'processing') {
-      return {
-        message: 'Processing log file...',
-        subMessage: 'This may take 1-2 minutes for complex analysis. Please be patient.'
-      };
-    } else if (aiSummaryState === 'generating' && processingState === 'completed') {
-      return {
-        message: 'AI analyzing data...',
-        subMessage: 'Generating intelligent insights from your flight data'
-      };
-    }
     return {
-      message: 'Loading...',
-      subMessage: null
+      message: 'Processing flight log...',
+      subMessage: 'Analyzing your flight data. This may take 1-2 minutes.'
     };
   };
 
   return (
     <div className="App">
       {shouldShowLoader && <Loader {...getLoaderMessage()} />}
+      
+      {/* Error Display */}
+      {error && (
+        <div className="error-banner" style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          background: '#ff4444',
+          color: 'white',
+          padding: '10px',
+          textAlign: 'center',
+          zIndex: 9999
+        }}>
+          {error}
+          <button 
+            onClick={() => setError(null)}
+            style={{ marginLeft: '10px', background: 'transparent', border: '1px solid white', color: 'white' }}
+          >
+            ×
+          </button>
+        </div>
+      )}
+      
       <ResizableGridLayout isAIAssistSelected={isAIAssistSelected}>
         <div slot="top" className="top-section">
           <div className="header-container">
@@ -696,7 +705,6 @@ function App() {
         </div>
         
         <div slot="left" className={`sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
-          {console.log('Rendering Sidebar with:', results)}
           <Sidebar
             isOpen={isSidebarOpen}
             isFileUploaded={isFileUploaded}
@@ -711,7 +719,20 @@ function App() {
         
         <div slot="center" className="content">
           {!isFileUploaded ? (
-            <LandingPage />
+            error ? (
+              <div className="error-status">
+                <h3>Processing Failed</h3>
+                <p>{error}</p>
+                <button onClick={() => {
+                  setError(null);
+                  setIsFileUploaded(false);
+                }}>
+                  Try Again
+                </button>
+              </div>
+            ) : (
+              <LandingPage />
+            )
           ) : (
             <>
               {/* Add tab navigation at the top of the center section */}
@@ -733,20 +754,19 @@ function App() {
               <div className="center-content">
                 {isAIAssistSelected ? (
                   <div className="ai-analysis-panel">
-                    {console.log('[App] Rendering AISummary component, isAIAssistSelected:', isAIAssistSelected)}
                     <AISummary
                       results={results}
                       timestamps={timestamps}
                       isAIAssistSelected={isAIAssistSelected}
                       setIsAIAssistSelected={setIsAIAssistSelected}
-                      processingState={processingState}
                       aiSummaryState={aiSummaryState}
                       onAISummaryStateChange={handleAISummaryStateChange}
+                      flightId={flightId}
                     />
                   </div>
                 ) : activeMainTab === 'healthCheck' ? (
                   <HealthCheckTab 
-                    results={filteredResults} 
+                    results={filteredButtons} 
                     selectedContentKey={selectedContentKey}
                     setSelectedContentKey={setSelectedContentKey}
                     timestamps={timestamps}
@@ -755,7 +775,7 @@ function App() {
                   />
                 ) : (
                   <AnalyzeTab
-                    results={filteredResults}
+                    results={filteredButtons}
                     selectedContentKey={selectedContentKey}
                     setSelectedContentKey={setSelectedContentKey}
                     timestamps={timestamps}
@@ -782,7 +802,6 @@ function App() {
       <button
         className="floating-chat-button"
         onClick={() => {
-          console.log('[FloatingChat] Open button clicked');
           setIsChatOpen(true);
         }}
         style={{
@@ -825,7 +844,6 @@ function App() {
           <div style={{ display: 'flex', justifyContent: 'flex-end', padding: 8 }}>
             <button
               onClick={() => {
-                console.log('[FloatingChat] Close button clicked');
                 setIsChatOpen(false);
               }}
               style={{ background: 'none', border: 'none', color: '#aaa', fontSize: 22, cursor: 'pointer' }}
@@ -834,27 +852,12 @@ function App() {
             </button>
           </div>
           <div style={{ flex: 1, minHeight: 0, padding: '0 8px 8px 8px' }}>
-            {console.log('[FloatingChat] Rendering ChatInterface', { flightId, summary })}
             <ChatInterface flightId={flightId} summary={summary} />
           </div>
         </div>
       )}
 
-      {/* Add this button somewhere in your JSX for testing */}
-      <button 
-        onClick={() => {
-          console.log('🧪 Test button clicked');
-          fetch('/get_ai_summary_status')
-            .then(r => r.json())
-            .then(data => console.log('🧪 Direct API test:', data))
-            .catch(err => console.error('🧪 Direct API error:', err));
-        }}
-        style={{ position: 'fixed', top: '10px', right: '10px', zIndex: 9999 }}
-      >
-        Test API
-      </button>
-      
-      {/* Debug Panel temporarily disabled */}
+
     </div>
   );
 }
