@@ -467,9 +467,25 @@ class ProcessUlogCallback(threading.Thread):
     def _initialize_baseclass_module(self, customer_log_file):
         """Initialize and validate a log parser module"""
         base_log_parser_module = BaseLogParserModule()
-        base_log_parser_module.ulog_filename = customer_log_file.filename[:-4]
+        
+        # Handle file paths (strings) from saved files
+        filename = os.path.basename(customer_log_file)
+        base_log_parser_module.ulog_filename = filename[:-4]
+        
+        # Create a simple object with the required attributes
+        class FileInfo:
+            def __init__(self, filepath):
+                self.filename = os.path.basename(filepath)
+                self.filepath = filepath
+                self.stream = open(filepath, 'rb')
+            
+            def __del__(self):
+                if hasattr(self, 'stream') and self.stream:
+                    self.stream.close()
+        
+        base_log_parser_module.customer_log_file = FileInfo(customer_log_file)
+        
         base_log_parser_module.processing_mode = self.processing_mode
-        base_log_parser_module.customer_log_file = customer_log_file
 
         # Validate the ULog file
         base_log_parser_module = self.log_validator.validate_ulog(base_log_parser_module)
@@ -498,7 +514,9 @@ class ProcessUlogCallback(threading.Thread):
             # Process each file
             for customer_log_file in self.ulog_files:
                 try:
-                    print(f"\n>>> Processing file: {customer_log_file.filename} <<<\n")
+                    # Handle both file paths (strings) and FileStorage objects
+                    filename = getattr(customer_log_file, 'filename', customer_log_file) if hasattr(customer_log_file, 'filename') else os.path.basename(customer_log_file)
+                    print(f"\n>>> Processing file: {filename} <<<\n")
                     
                     # Initialize and validate
                     base_log_parser_module = self._initialize_baseclass_module(customer_log_file)
@@ -522,13 +540,15 @@ class ProcessUlogCallback(threading.Thread):
 
                 except Exception as file_error:
                     # Log the error for this specific file
-                    error_msg = f"Error processing file {customer_log_file.filename}: {str(file_error)}"
+                    filename = getattr(customer_log_file, 'filename', customer_log_file) if hasattr(customer_log_file, 'filename') else os.path.basename(customer_log_file)
+                    error_msg = f"Error processing file {filename}: {str(file_error)}"
                     logger.error(error_msg, exc_info=True)
                     
                     # Try to extract param diff even if processing failed
                     # We need to attempt initialization to get the base_log_parser_module
                     try:
-                        print(f"\n>>> Processing failed, attempting parameter diff extraction for {customer_log_file.filename} <<<")
+                        filename = getattr(customer_log_file, 'filename', customer_log_file) if hasattr(customer_log_file, 'filename') else os.path.basename(customer_log_file)
+                        print(f"\n>>> Processing failed, attempting parameter diff extraction for {filename} <<<")
                         temp_base_log_parser_module = self._initialize_baseclass_module(customer_log_file)
                         self._extract_param_diff_if_possible(temp_base_log_parser_module)
                     except Exception as param_error:
@@ -536,7 +556,7 @@ class ProcessUlogCallback(threading.Thread):
                     
                     # Create error info for this file
                     error_info = {
-                        "filename": customer_log_file.filename,
+                        "filename": getattr(customer_log_file, 'filename', customer_log_file) if hasattr(customer_log_file, 'filename') else os.path.basename(customer_log_file),
                         "errors": {"Processing Error": error_msg}
                     }
                     batch_ulg_err_dict_list.append(error_info)
@@ -625,7 +645,7 @@ class ProcessUlogCallback(threading.Thread):
             self._extract_param_diff_if_possible(base_log_parser_module)
             self.batch_processing_objects_list.append(base_log_parser_module)
             error_info = {
-                "filename": customer_log_file.filename,
+                "filename": getattr(customer_log_file, 'filename', customer_log_file) if hasattr(customer_log_file, 'filename') else os.path.basename(customer_log_file),
                 "errors": base_log_parser_module.ulg_err
             }
             batch_ulg_err_dict_list.append(error_info)
@@ -643,7 +663,7 @@ class ProcessUlogCallback(threading.Thread):
             self._extract_param_diff_if_possible(base_log_parser_module)
             self.batch_processing_objects_list.append(base_log_parser_module)
             error_info = {
-                "filename": customer_log_file.filename,
+                "filename": getattr(customer_log_file, 'filename', customer_log_file) if hasattr(customer_log_file, 'filename') else os.path.basename(customer_log_file),
                 "errors": base_log_parser_module.ulg_err
             }
             batch_ulg_err_dict_list.append(error_info)

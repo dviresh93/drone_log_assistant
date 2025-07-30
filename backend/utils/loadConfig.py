@@ -24,14 +24,16 @@ class LoadConfig:
             return yaml.safe_load(file)
     
     def _get_info(self):
-        key = self.ulog_file_object.msg_info_dict["ver_sw"]  # gets the git sha
-
-        fw_db = self._load_firmware_db()
-        config_details=fw_db.get(key, None)
-        if config_details is None: 
+        try:
+            key = self.ulog_file_object.msg_info_dict["ver_sw"]  # gets the git sha
+            fw_db = self._load_firmware_db()
+            config_details=fw_db.get(key, None)
+            if config_details is None: 
+                return None, None
+            
+            return config_details[0], config_details[1]
+        except Exception as e:
             return None, None
-        
-        return config_details[0], config_details[1]
     
     def _get_params_from_ulog(self):
         # Extract parameters

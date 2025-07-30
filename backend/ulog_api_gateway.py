@@ -20,7 +20,7 @@ from functools import lru_cache
 
 from modules.process_ulog_callback import ProcessUlogCallback
 from config.ulg_app_thr.constants import LOG_DIR, LOG_FILE_PATTERN
-from modules.orchestration.langgraph_orchestrator import LangGraphOrchestrator
+from modules.simple_session_manager import SimpleSessionManager
 
 class UlogApiGateway:
     def __init__(self): 
@@ -41,13 +41,11 @@ class UlogApiGateway:
         self.data_dir = os.environ.get("DATA_DIR", os.path.join(os.path.dirname(__file__), "data"))
         os.makedirs(self.data_dir, exist_ok=True)
         
-        # Initialize LangGraph orchestrator (simplified approach)
-        self.logger.info("[INIT] Starting LangGraphOrchestrator initialization")
-        self.orchestrator = LangGraphOrchestrator()
+        # Initialize Simple Session Manager (replaces complex LangGraph orchestrator)
+        self.logger.info("[INIT] Starting SimpleSessionManager initialization")
+        self.session_manager = SimpleSessionManager()
         
-        # Removed flight_to_session_mapping - now using flight_id directly as session key
-        
-        self.logger.info("LangGraphOrchestrator initialized")
+        self.logger.info("SimpleSessionManager initialized")
         
     def _check_model_ready(self) -> bool:
         """Simple check if optimized model exists"""
@@ -271,8 +269,8 @@ class UlogApiGateway:
 
     def download_param_diff(self):
         try:
-            # Get the most recent session data from orchestrator
-            stats = self.orchestrator.get_orchestrator_stats()
+            # Get the most recent session data from session manager
+            stats = self.session_manager.get_orchestrator_stats()
             sessions = stats.get('sessions', [])
             
             if not sessions:
@@ -284,12 +282,12 @@ class UlogApiGateway:
             if not latest_flight_id:
                 return jsonify({'error': 'No valid session found'}), 400
                 
-            session_data = self.orchestrator.get_session_state(latest_flight_id)
+            session_data = self.session_manager.get_unified_status(latest_flight_id)
             
-            if not session_data or not session_data.get('state', {}).get('processed_results'):
+            if not session_data or not session_data.get('results'):
                 return jsonify({'error': 'No processed data available'}), 400
             
-            processed_results = session_data['state']['processed_results']
+            processed_results = session_data['results']
             for result in processed_results:
                 if result.get('key') == 'Param Diff check':
                     file_path = result.get('value', {}).get('value', {}).get('Download Report')
@@ -345,33 +343,46 @@ class UlogApiGateway:
             
             self.logger.info(f"[UPLOAD] Starting upload for flight {flight_id} with {len(files)} file(s)")
             
-            # Create orchestrator session (doesn't start processing yet)
-            # Note: create_session now returns flight_id directly as the session key
-            returned_flight_id = self.orchestrator.create_session(flight_id)
+            # Create session (simple approach)
+            returned_flight_id = self.session_manager.create_session(flight_id)
             
             self.logger.info(f"[UPLOAD] Created session for flight {flight_id}")
             
-            # Create ProcessUlogCallback to get the file path for orchestrator
-            if len(files) == 1:
+            # Save uploaded files to disk first (Flask FileStorage streams close after request)
+            saved_files = []
+            for file_obj in files:
+                if hasattr(file_obj, 'filename') and hasattr(file_obj, 'save'):  # Flask FileStorage
+                    # Save to data directory with flight_id prefix
+                    filename = f"{flight_id}_{file_obj.filename}"
+                    file_path = os.path.join(self.data_dir, filename)
+                    file_obj.save(file_path)
+                    saved_files.append(file_path)
+                    self.logger.info(f"[UPLOAD] Saved file: {file_path}")
+                else:
+                    # Already a file path
+                    saved_files.append(file_obj)
+            
+            # Create ProcessUlogCallback to handle processing with saved file paths
+            if len(saved_files) == 1:
                 process_ulog_data = ProcessUlogCallback(
                     processing_mode="single", 
-                    ulog_files=files
+                    ulog_files=saved_files
                 )
             else:
                 process_ulog_data = ProcessUlogCallback(
                     processing_mode="batch", 
-                    ulog_files=files 
+                    ulog_files=saved_files 
                 )
             
-            # Get the file path but don't process yet - orchestrator will handle processing
-            file_path = files[0] if len(files) == 1 else files
+            # Get the file path for processing
+            file_path = saved_files[0] if len(saved_files) == 1 else saved_files
             
-            # Trigger processing through orchestrator
-            self.logger.info(f"[UPLOAD] Starting processing through orchestrator for flight {flight_id}")
-            processing_started = self.orchestrator.start_processing(
+            # Trigger processing through session manager
+            self.logger.info(f"[UPLOAD] Starting processing through session manager for flight {flight_id}")
+            processing_started = self.session_manager.start_processing(
                 flight_id=flight_id,
                 file_path=file_path,
-                processor_instance=process_ulog_data  # Pass the processor instance
+                processor_instance=process_ulog_data
             )
             
             if not processing_started:
@@ -440,13 +451,13 @@ class UlogApiGateway:
             # Simplified chat logic - use flight_id directly as session key
             self.logger.info(f"[UNIFIED_CHAT] 💬 Processing chat for flight {flight_id}")
             
-            # Check if session exists in orchestrator
-            if self.orchestrator.get_unified_status(flight_id).get('exists', False):
-                self.logger.info(f"[UNIFIED_CHAT] 💬 Found session for flight {flight_id}, using orchestrator context")
-                # Use orchestrator with existing session context
-                response_data = self.orchestrator.process_chat_message(flight_id, message)
-                self.logger.info(f"[UNIFIED_CHAT] 💬 Orchestrator response: {response_data}")
-                response_data["context_source"] = "orchestrator"
+            # Check if session exists in session manager
+            if self.session_manager.get_unified_status(flight_id).get('exists', False):
+                self.logger.info(f"[UNIFIED_CHAT] 💬 Found session for flight {flight_id}, using session context")
+                # Use session manager with existing session context
+                response_data = self.session_manager.process_chat_message(flight_id, message)
+                self.logger.info(f"[UNIFIED_CHAT] 💬 Session manager response: {response_data}")
+                response_data["context_source"] = "session_manager"
                 response_data["flight_id"] = flight_id
                 response_data["session_id"] = flight_id  # session_id same as flight_id now
             else:
@@ -588,8 +599,8 @@ class UlogApiGateway:
         """Shutdown the application gracefully"""
         self.logger.info("Shutting down the application")
         
-        # Clear workflow state cache
-        self.state_manager.clear_cache()
+        # Shutdown session manager
+        self.session_manager.shutdown()
         
         self.logger.info("Application shutdown complete")
 
@@ -686,13 +697,13 @@ class UlogApiGateway:
     def list_orchestrations(self):
         """List all active sessions (simplified)"""
         try:
-            # Get sessions from orchestrator directly (no mapping needed)
-            stats = self.orchestrator.get_orchestrator_stats()
+            # Get sessions from session manager directly (no mapping needed)
+            stats = self.session_manager.get_orchestrator_stats()
             sessions = []
             for session_info in stats.get('sessions', []):
                 flight_id = session_info.get('flight_id')
                 if flight_id:
-                    status = self.orchestrator.get_session_status(flight_id)
+                    status = self.session_manager.get_session_status(flight_id)
                     sessions.append({
                         'flight_id': flight_id,
                         'session_id': flight_id,  # session_id same as flight_id now
@@ -720,7 +731,7 @@ class UlogApiGateway:
         
         try:
             # Since summary auto-triggers, just check if it's already available or generating
-            status_info = self.orchestrator.get_summary_status(flight_id)
+            status_info = self.session_manager.get_summary_status(flight_id)
             
             if status_info.get('has_summary'):
                 # Summary already exists
@@ -745,7 +756,7 @@ class UlogApiGateway:
                 })
             else:
                 # Try to trigger summary as fallback
-                result = self.orchestrator.request_summary(flight_id)
+                result = self.session_manager.request_summary(flight_id)
                 return jsonify(result)
                 
         except Exception as e:
@@ -763,8 +774,8 @@ class UlogApiGateway:
         Includes fallback to trigger summary if somehow not auto-triggered.
         """
         try:
-            # Get status from orchestrator
-            status_info = self.orchestrator.get_summary_status(flight_id)
+            # Get status from session manager
+            status_info = self.session_manager.get_summary_status(flight_id)
             
             # Fallback: If processing is complete but summary hasn't started, trigger it
             if (status_info.get('processing_status') == 'completed' and 
@@ -773,10 +784,10 @@ class UlogApiGateway:
                 
                 self.logger.warning(f"[SUMMARY_STATUS] Processing complete but summary not started for {flight_id}, triggering fallback")
                 # Trigger summary as fallback
-                fallback_result = self.orchestrator.request_summary(flight_id)
+                fallback_result = self.session_manager.request_summary(flight_id)
                 if fallback_result.get('status') in ['completed', 'generating']:
                     # Re-get status after triggering
-                    status_info = self.orchestrator.get_summary_status(flight_id)
+                    status_info = self.session_manager.get_summary_status(flight_id)
             
             # Add model readiness info
             status_info['model_ready'] = self.model_ready
@@ -799,8 +810,8 @@ class UlogApiGateway:
         try:
             self.logger.debug(f"[ORCHESTRATION_STATUS] Status request for flight {flight_id}")
             
-            # Get unified status from orchestrator
-            status_info = self.orchestrator.get_unified_status(flight_id)
+            # Get unified status from session manager
+            status_info = self.session_manager.get_unified_status(flight_id)
             
             # Add model readiness information
             status_info['model_info'] = {
@@ -836,7 +847,7 @@ class UlogApiGateway:
         List all active orchestration sessions for debugging.
         """
         try:
-            stats = self.orchestrator.get_orchestrator_stats()
+            stats = self.session_manager.get_orchestrator_stats()
             
             # Flight mapping is no longer needed - flight_id IS the session key
             return jsonify({
