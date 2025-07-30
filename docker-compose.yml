@@ -25,21 +25,13 @@ services:
     depends_on:
       - ollama
       - chromadb
-    command: >
-      bash -c "
-      echo 'Waiting for Ollama to be ready...' &&
-      sleep 10 &&
-      echo 'Checking/pulling model if needed...' &&
-      python scripts/pull_ollama_model.py &&
-      echo 'Model ready, starting optimization...' &&
-      python scripts/optimize_ollama.py || true && 
-      python ulog_api_gateway.py"
+    command: ["python", "ulog_api_gateway.py"]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
       interval: 30s
       timeout: 10s
       retries: 5
-      start_period: 300s  # 5 minutes to allow for model download
+      start_period: 30s   # 30 seconds - models pre-warmed
 
   frontend:
     build: ./frontend
@@ -62,16 +54,12 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command: >
       "ollama serve &
+      OLLAMA_PID=$! &&
       sleep 10 &&
-      echo 'Checking if llama3.2:1b model exists...' &&
-      if ! ollama list | grep -q 'llama3.2:1b'; then
-        echo 'Model not found, pulling llama3.2:1b...' &&
-        ollama pull llama3.2:1b
-      else
-        echo 'Model llama3.2:1b already exists, skipping pull'
-      fi &&
-      echo 'Model ready, waiting for server...' &&
-      wait"
+      echo 'Pulling and pre-loading model...' &&
+      ollama pull llama3.2:1b &&
+      echo 'Model ready for use' &&
+      wait $OLLAMA_PID"
     # GPU configuration for Ollama (disabled due to driver mismatch)
     # deploy:
     #   resources:
@@ -93,10 +81,10 @@ services:
       # - NVIDIA_DRIVER_CAPABILITIES=compute,utility
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:11434/api/version"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
 
   chromadb:
     image: chromadb/chroma:latest
@@ -110,9 +98,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
       interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
 
 volumes:
   ollama_data:

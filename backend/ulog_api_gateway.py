@@ -34,14 +34,8 @@ class UlogApiGateway:
         
         # Setup dedicated frontend logger
         self.setup_frontend_logger()
-        # Removed global state variables - data now stored in orchestrator sessions
-        self.model_ready = True  # Assume model is ready by default
-        self.model_loading = False
-        self.model_error = False
-        self.model_thread = None
-        self.model_load_start_time = None
-        self.model_load_timeout = 600  # 10 minutes timeout for model loading
-        self.optimized_model_name = None
+        # Simplified model status - models are pre-warmed
+        self.model_ready = self._check_model_ready()
         
         # Set up data directory first
         self.data_dir = os.environ.get("DATA_DIR", os.path.join(os.path.dirname(__file__), "data"))
@@ -55,6 +49,18 @@ class UlogApiGateway:
         
         self.logger.info("LangGraphOrchestrator initialized")
         
+    def _check_model_ready(self) -> bool:
+        """Simple check if optimized model exists"""
+        try:
+            import requests
+            response = requests.get(f"{os.environ.get('OLLAMA_BASE_URL', 'http://ollama:11434')}/api/tags", timeout=5)
+            models = response.json().get('models', [])
+            model_name = os.environ.get('OLLAMA_MODEL', 'llama3.2:1b-optimized')
+            return any(model_name in model.get('name', '') for model in models)
+        except Exception as e:
+            self.logger.warning(f"Could not check model status: {e}")
+            return True  # Assume ready to avoid blocking
+    
     def setup_frontend_logger(self):
         """Setup dedicated logger for frontend logs"""
         # Create logs directory if it doesn't exist
@@ -79,140 +85,9 @@ class UlogApiGateway:
         
         self.logger.info(f"Frontend logging initialized: {frontend_log_file}")
         
-        # Initialize model status flags
-        self.model_ready = True  # Assume model is ready by default
-        self.model_loading = False
-        self.model_error = False
-        
-        # Thread pool no longer needed - unified workflow handles async processing
-        
-        # Test the LLM client to ensure it's working
-        try:
-            # Get the LLM client
-            self.get_llm_client()
-        except Exception as e:
-            self.logger.error(f"Error initializing LLM client: {str(e)}")
-            self.model_ready = False
-            self.model_error = True
-        
-        # Start model loading in background
-        self.start_model_pull_thread()
-        
         # Register routes
         self._register_routes()
 
-    def start_model_pull_thread(self):
-        """Start a background thread to pull and optimize the Ollama model with timeout"""
-        def pull_model_task():
-            self.model_loading = True
-            self.model_load_start_time = datetime.now()
-            self.logger.info(f"Starting model pull in background thread at {self.model_load_start_time}")
-            
-            try:
-                # First pull the model
-                process = subprocess.Popen(
-                    ["python", "scripts/pull_ollama_model.py"],
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True
-                )
-                
-                # Monitor the process with timeout
-                while process.poll() is None:
-                    # Check if we've exceeded the timeout
-                    if self.model_load_start_time is not None:
-                        elapsed_time = datetime.now() - self.model_load_start_time
-                        if elapsed_time.total_seconds() > self.model_load_timeout:
-                            self.logger.error(f"Model pull timed out after {elapsed_time.total_seconds()} seconds")
-                            process.terminate()
-                            try:
-                                process.wait(timeout=30)
-                            except subprocess.TimeoutExpired:
-                                process.kill()
-                                self.logger.error("Had to force kill the model pull process")
-                            
-                            self.model_error = "Model loading timed out"
-                            self.model_loading = False
-                            return
-                    
-                    time.sleep(1)
-                
-                # Check pull result
-                if process.returncode != 0:
-                    stdout, stderr = process.communicate()
-                    self.logger.error(f"Model pull failed: {stderr}")
-                    self.model_error = f"Model pull failed: {stderr}"
-                    self.model_loading = False
-                    return
-                
-                self.logger.info("Model pull completed, now optimizing model")
-                
-                # Now optimize the model
-                model = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
-                base_url = os.environ.get("OLLAMA_BASE_URL", "http://ollama:11434")
-                
-                # Create a Modelfile with optimized parameters
-                modelfile = f"""
-FROM {model}
-PARAMETER num_ctx 2048
-PARAMETER num_gpu 1
-PARAMETER num_thread 4
-PARAMETER repeat_penalty 1.1
-PARAMETER top_k 40
-PARAMETER top_p 0.9
-"""
-                optimized_name = f"{model}-optimized"
-                
-                try:
-                    import requests
-                    response = requests.post(
-                        f"{base_url}/api/create",
-                        json={
-                            "name": optimized_name,
-                            "modelfile": modelfile
-                        },
-                        timeout=300  # 5 minutes timeout
-                    )
-                    
-                    if response.status_code == 200:
-                        self.logger.info(f"Successfully created optimized model: {optimized_name}")
-                        self.optimized_model_name = optimized_name
-                    else:
-                        self.logger.warning(f"Failed to create optimized model: {response.status_code} - {response.text}")
-                        self.logger.info("Will use the standard model instead")
-                except Exception as e:
-                    self.logger.warning(f"Error optimizing model: {str(e)}")
-                    self.logger.info("Will use the standard model instead")
-                
-                # Mark model as ready
-                self.model_ready = True
-                self.model_loading = False
-                
-                # Calculate final elapsed time for logging
-                final_elapsed_time = datetime.now() - self.model_load_start_time if self.model_load_start_time else None
-                if final_elapsed_time:
-                    self.logger.info(f"Model loading completed successfully after {final_elapsed_time.total_seconds()} seconds")
-                else:
-                    self.logger.info("Model loading completed successfully")
-            
-            except Exception as e:
-                self.logger.error(f"Error during model pull: {str(e)}", exc_info=True)
-                self.model_error = f"Error during model loading: {str(e)}"
-                self.model_loading = False
-            
-            finally:
-                # Log memory usage after model loading
-                try:
-                    import psutil
-                    process = psutil.Process(os.getpid())
-                    memory_info = process.memory_info()
-                    self.logger.info(f"Memory usage after model loading: {memory_info.rss / 1024 / 1024:.2f} MB")
-                except ImportError:
-                    self.logger.info("psutil not installed, skipping memory usage logging")
-        
-        self.model_thread = threading.Thread(target=pull_model_task)
-        self.model_thread.daemon = True  # Make thread a daemon so it exits when main thread exits
-        self.model_thread.start()
 
     def _register_routes(self):
         self.app.route('/upload', methods=['POST'])(self.main_function)
@@ -544,15 +419,11 @@ PARAMETER top_p 0.9
         self.logger.info(f"[UNIFIED_CHAT] 💬 Chat message endpoint called for flight_id: {flight_id}")
         
         if not self.model_ready:
-            status_message = "I'm still loading my knowledge" if self.model_loading else "I couldn't load my knowledge base"
-            if self.model_error:
-                status_message = "I encountered an error while loading"
-                
-            self.logger.info(f"[UNIFIED_CHAT] 💬 Model not ready, returning error: {status_message}")
+            self.logger.info(f"[UNIFIED_CHAT] 💬 Model not ready")
             return jsonify({
                 "error": True,
-                "message": f"LLM model is not available",
-                "response": f"{status_message}. Please try again later."
+                "message": "LLM model is not available",
+                "response": "Model is not ready. Please try again in a moment."
             })
         
         try:
@@ -612,46 +483,16 @@ PARAMETER top_p 0.9
         return jsonify({"status": "ok", "message": "Service is running"})
     
     def model_status(self):
-        """Endpoint to check if the model is ready with detailed status"""
-        status_data = {
+        """Endpoint to check if the model is ready - simplified"""
+        return jsonify({
             "ready": self.model_ready,
-            "loading": self.model_loading,
-            "error": self.model_error
-        }
-        
-        # Add timing information if loading
-        if self.model_loading and self.model_load_start_time:
-            elapsed_time = datetime.now() - self.model_load_start_time
-            status_data["elapsed_seconds"] = elapsed_time.total_seconds()
-            status_data["timeout_seconds"] = self.model_load_timeout
-            
-            # Estimate remaining time (very rough estimate)
-            if elapsed_time.total_seconds() < 60:  # Less than a minute
-                status_data["message"] = "Model loading just started"
-            else:
-                status_data["message"] = f"Model has been loading for {int(elapsed_time.total_seconds() / 60)} minutes"
-        
-        # Set appropriate status message
-        if self.model_ready:
-            status_data["status"] = "ready"
-            status_data["message"] = "Model is loaded and ready"
-        elif self.model_error:
-            status_data["status"] = "error"
-            # Message already set in model_error
-        elif self.model_loading:
-            status_data["status"] = "loading"
-            # Message set above
-        else:
-            status_data["status"] = "not_started"
-            status_data["message"] = "Model loading has not started"
-        
-        return jsonify(status_data)
+            "status": "ready" if self.model_ready else "not_ready",
+            "message": "Model is pre-warmed and ready" if self.model_ready else "Model not available"
+        })
 
     def get_model_name(self):
-        """Get the name of the model to use (optimized if available)"""
-        if self.optimized_model_name:
-            return self.optimized_model_name
-        return os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
+        """Get the name of the model to use"""
+        return os.environ.get("OLLAMA_MODEL", "llama3.2:1b")
 
     def view_llm_logs(self):
         """View the LLM interaction logs"""
@@ -872,7 +713,7 @@ PARAMETER top_p 0.9
         
         if not self.model_ready:
             return jsonify({
-                "status": "error",
+                "status": "error", 
                 "message": "LLM model is not available",
                 "summary_result": None
             })
@@ -939,7 +780,6 @@ PARAMETER top_p 0.9
             
             # Add model readiness info
             status_info['model_ready'] = self.model_ready
-            status_info['model_loading'] = self.model_loading
             
             return jsonify(status_info)
             
@@ -965,8 +805,7 @@ PARAMETER top_p 0.9
             # Add model readiness information
             status_info['model_info'] = {
                 'ready': self.model_ready,
-                'loading': self.model_loading,
-                'error': self.model_error
+                'status': 'ready' if self.model_ready else 'not_ready'
             }
             
             # Add flight mapping (simplified - flight_id IS the session key now)
