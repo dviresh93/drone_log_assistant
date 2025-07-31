@@ -686,10 +686,14 @@ const AISummary = ({
       <div className="raw-text-analysis">
         <div className="ai-analysis-card">
           <div className="card-header">
-            <h3>AI Analysis {summary.streaming ? '(Streaming...)' : ''}</h3>
+            <h3>AI Analysis</h3>
             <div className="analysis-badge">
               <span className="badge-text">{reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report</span>
-              {summary.streaming && <span style={{ marginLeft: '8px', color: '#4ade80' }}>📡 Live</span>}
+              {summary.streaming && (
+                <span className="streaming-status-badge">
+                  📡 Live Stream
+                </span>
+              )}
             </div>
           </div>
           <div className="analysis-content">

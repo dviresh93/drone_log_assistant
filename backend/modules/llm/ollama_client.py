@@ -550,13 +550,9 @@ class OllamaClient:
                     
                     for line in response.iter_lines():
                         if line:
-                            logger.debug(f"📥 Raw line received: {line[:100]}...")
                             try:
                                 chunk_data = json.loads(line.decode('utf-8'))
                                 chunk_text = chunk_data.get("response", "")
-                                
-                                # Log every chunk we receive
-                                logger.info(f"📦 Chunk {chunk_count + 1}: '{chunk_text[:50]}...' ({len(chunk_text)} chars)")
                                 
                                 if chunk_text:
                                     chunk_count += 1

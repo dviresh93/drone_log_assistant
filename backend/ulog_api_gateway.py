@@ -33,8 +33,8 @@ class UlogApiGateway:
         CORS(self.app)
         self.logger = logging.getLogger(__name__)
         
-        # Initialize SocketIO for WebSocket support
-        self.socketio = SocketIO(self.app, cors_allowed_origins="*", logger=True, engineio_logger=True)
+        # Initialize SocketIO for WebSocket support - disable verbose logging for performance
+        self.socketio = SocketIO(self.app, cors_allowed_origins="*", logger=False, engineio_logger=False)
         self.logger.info("[INIT] SocketIO initialized for WebSocket support")
         
         # Setup dedicated frontend logger
@@ -106,8 +106,8 @@ class UlogApiGateway:
         self.app.route('/model_status', methods=['GET'])(self.model_status)
         self.app.route('/admin/llm_logs', methods=['GET'])(self.view_llm_logs)
         self.app.route('/get_model_info', methods=['GET'])(self.get_model_info)
-        self.app.route('/api/frontend_log', methods=['POST'])(self.frontend_log_endpoint)
-        self.app.route('/api/frontend_logs', methods=['GET'])(self.view_frontend_logs)
+        # self.app.route('/api/frontend_log', methods=['POST'])(self.frontend_log_endpoint)
+        # self.app.route('/api/frontend_logs', methods=['GET'])(self.view_frontend_logs)
         
         # LangGraph orchestration endpoints - now using flight_id as session key
         self.app.route('/api/orchestration/<flight_id>/status', methods=['GET'])(self.get_orchestration_status_endpoint)
@@ -648,7 +648,6 @@ class UlogApiGateway:
                 'data': data
             }
             self.socketio.emit(event_type, payload, room=flight_id)
-            self.logger.info(f"[WS] Emitted {event_type} event to flight {flight_id}: {data}")
         except Exception as e:
             self.logger.error(f"[WS] Failed to emit {event_type} event to flight {flight_id}: {e}")
     

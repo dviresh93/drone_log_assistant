@@ -245,7 +245,13 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   return (
     <div className={`chat-interface ${isExpanded ? 'expanded' : ''}`}>
       <div className="chat-header">
-        <h3>Flight Log Chat</h3>
+        <div className="header-left">
+          <h3>Flight Analysis Assistant</h3>
+          <div className="chat-status">
+            <div className="status-dot"></div>
+            AI Ready
+          </div>
+        </div>
         <div className="chat-controls">
           <button 
             className="expand-button" 
