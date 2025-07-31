@@ -11,6 +11,7 @@ import { getContentKeysForTab } from './config/appConfig';
 import { useTabData } from './hooks/useTabData';
 import Sidebar from './components/Sidebar';
 import ChatInterface from './components/ChatInterface';
+import websocketService from './services/websocketService';
 // Debug components temporarily disabled
 
 // Generic download function
@@ -52,7 +53,15 @@ function App() {
   const [fileName, setFileName] = useState('');
   const [isSidebarOpen] = useState(true);
   const [isFileUploaded, setIsFileUploaded] = useState(false);
+  
+  const setIsFileUploadedWithLog = (newValue) => {
+    setIsFileUploaded(newValue);
+  };
   const [loading, setLoading] = useState(false);
+  
+  const setLoadingWithLog = (newValue) => {
+    setLoading(newValue);
+  };
   const [isBatchMode, setIsBatchMode] = useState(false);
   
   // Fix: Add array check before using .find()
@@ -82,15 +91,24 @@ function App() {
     isFileUploaded
   );
 
-  // Removed all polling logic - now using simple synchronous approach!
+  // WebSocket cleanup effect
+  useEffect(() => {
+    return () => {
+      // Cleanup WebSocket connection on unmount
+      websocketService.disconnect();
+    };
+  }, []);
 
   const handleFileUpload = async (event) => {
     if (!event.target.files || event.target.files.length === 0) return;
     
     const formData = new FormData();
     
+    // Disconnect any existing WebSocket connection
+    websocketService.disconnect();
+    
     // Reset states for orchestrator approach
-    setLoading(true);
+    setLoadingWithLog(true);
     setAiSummaryState('idle');
     setIsAIAssistSelected(false);
     setHasShownAIAssist(false);
@@ -108,7 +126,7 @@ function App() {
         
         if (files.length === 0) {
           alert('No .ulg files found in the selected directory');
-          setLoading(false);
+          setLoadingWithLog(false);
           return;
         }
   
@@ -123,7 +141,7 @@ function App() {
         formData.append('customerLog', file);
       }
       
-        const response = await fetch('/upload', {
+        const response = await fetch('http://localhost:5000/upload', {
         method: 'POST',
         body: formData,
       });
@@ -135,11 +153,15 @@ function App() {
       // Orchestrator-based response handling
       if (result.upload_status === 'success' && result.flight_id) {
         
-        // Set flight ID for polling (now same as session ID)
+        // Set flight ID for WebSocket connection
         setFlightId(result.flight_id);
         
-        // Start polling for status updates
-        pollForUpdates(result.flight_id);
+        // Connect to WebSocket for real-time updates
+        websocketService.connect(
+          result.flight_id,
+          handleWebSocketMessage,
+          handleWebSocketError
+        );
         
         // Clear the summary cache when a new file is uploaded
         summaryCache.data = null;
@@ -160,16 +182,22 @@ function App() {
 
   // Unified polling function for orchestrator status updates
   const pollForUpdates = async (flight_id, pollCount = 0) => {
+    if (!flight_id) {
+      console.error('[App] pollForUpdates called with empty flight_id');
+      setError('Cannot poll for updates - no flight ID available');
+      setLoadingWithLog(false);
+      return;
+    }
     
     try {
-      const response = await fetch(`/api/orchestration/${flight_id}/status`);
+      const response = await fetch(`http://localhost:5000/api/orchestration/${flight_id}/status`);
       if (!response.ok) {
         throw new Error(`Status check failed: ${response.status}`);
       }
       
       const status = await response.json();
       
-      // Update processing state with enhanced status
+      // Update processing state
       if (status.processing?.status === 'completed' && status.results) {
         
         if (isBatchMode) {
@@ -187,9 +215,9 @@ function App() {
           setResults(status.results);
         }
         
-        setIsFileUploaded(true);
+        setIsFileUploadedWithLog(true);
         setSelectedContentKey('Validate FW version');
-        setLoading(false);
+        setLoadingWithLog(false);
         
         // Auto-start AI Summary
         setTimeout(() => {
@@ -198,8 +226,7 @@ function App() {
         }, 500);
       }
       
-      // Update AI summary state with enhanced status
-      
+      // Update AI summary state
       if (status.summary?.status === 'generating') {
         setAiSummaryState('generating');
       } else if (status.summary?.status === 'completed') {
@@ -208,23 +235,19 @@ function App() {
         setAiSummaryState('failed');
       }
       
-      // Continue polling if anything is still in progress using enhanced status
+      // Continue polling only for file processing
       const isProcessing = status.processing?.status === 'processing';
-      const isSummaryGenerating = status.summary?.status === 'generating';
-      const shouldWaitForSummary = status.processing?.status === 'completed' && 
-                                   status.summary?.status === 'idle'; // Just completed processing, summary not started yet
       
-      if (isProcessing || isSummaryGenerating || shouldWaitForSummary) {
+      if (isProcessing) {
         // Add timeout protection - stop polling after 3 minutes (90 polls * 2 seconds)
         if (pollCount >= 90) {
-          console.warn('[App] ⚠️ Polling timeout reached, stopping poll');
+          console.warn('[App] Polling timeout reached, stopping poll');
           setError('Processing timeout - please try again');
-          setLoading(false);
+          setLoadingWithLog(false);
           return;
         }
         
         setTimeout(() => pollForUpdates(flight_id, pollCount + 1), 2000);
-      } else {
       }
       
     } catch (error) {
@@ -234,9 +257,119 @@ function App() {
     }
   };
 
-  const handleDownload = () => handleDownloadFile('/download_param_diff', 'param_diff.txt');
-  const handleDownloadAppLog = () => handleDownloadFile('/download_app_log', 'ulog_parser_app_report');
-  const handleDownloadBatchLog = () => handleDownloadFile('/download_batch_log', 'batch_log.txt');
+  // WebSocket-based status handling
+  const handleWebSocketMessage = (data) => {
+    if (data.type === 'processing') {
+      const { status, message } = data.data;
+      
+      if (status === 'processing') {
+        // Update loading message
+        setLoadingWithLog(true);
+        // You could update a loading message state here
+      } else if (status === 'completed') {
+        // Processing complete - fetch results
+        const wsStatus = websocketService.getConnectionStatus();
+        fetchResultsFromBackend(wsStatus.flightId);
+      }
+    } else if (data.type === 'summary') {
+      const { status, message, summary_result } = data.data;
+      
+      if (status === 'generating') {
+        setAiSummaryState('generating');
+      } else if (status === 'completed') {
+        setAiSummaryState('completed');
+        // Store the completed summary if provided
+        if (summary_result) {
+          setSummary(summary_result);
+        }
+      }
+    } else if (data.type === 'summary_stream') {
+      const { status, partial_content, progress } = data.data;
+      
+      // Update AI summary state with streaming content
+      if (status === 'streaming') {
+        setAiSummaryState('streaming');
+        // Store the partial content for real-time display
+        setSummary({ 
+          streaming: true, 
+          partial_content,
+          data: { summary: partial_content }
+        });
+      } else if (status === 'completed') {
+        setAiSummaryState('completed');
+        // Store the final content
+        setSummary({ 
+          streaming: false, 
+          partial_content,
+          data: { summary: partial_content }
+        });
+      }
+    }
+  };
+
+  const handleWebSocketError = (error) => {
+    console.error('[App] WebSocket error:', error);
+    if (error.message.includes('polling fallback')) {
+      // Fallback to polling
+      if (flightId) {
+        pollForUpdates(flightId);
+      } else {
+        console.error('[App] Cannot fallback to polling - no flight ID available');
+        setError('WebSocket connection failed and no flight ID available for polling');
+      }
+    }
+  };
+
+  const fetchResultsFromBackend = async (currentFlightId = null) => {
+    const useFlightId = currentFlightId || flightId;
+    
+    if (!useFlightId) {
+      console.error('[App] No flight ID available for fetchResultsFromBackend');
+      return;
+    }
+    
+    try {
+      const response = await fetch(`http://localhost:5000/api/orchestration/${useFlightId}/status`);
+      if (response.ok) {
+        const status = await response.json();
+        
+        if (status.results) {
+          if (isBatchMode) {
+            const batchResults = [{
+              key: 'Batch processing Complete!',
+              value: {
+                status: true,
+                value: {
+                  'Batch processing complete': 'Please download the results'
+                }
+              }
+            }];
+            setResults(batchResults);
+          } else {
+            setResults(status.results);
+          }
+          
+          setIsFileUploadedWithLog(true);
+          setSelectedContentKey('Validate FW version');
+          setLoadingWithLog(false);
+          
+          // Auto-start AI Summary
+          setTimeout(() => {
+            setIsAIAssistSelected(true);
+            setHasShownAIAssist(true);
+          }, 500);
+        }
+      }
+    } catch (error) {
+      console.error('[App] Error fetching results:', error);
+      setError(`Failed to fetch results: ${error.message}`);
+      setLoading(false);
+    }
+  };
+
+  const handleDownload = () => handleDownloadFile('http://localhost:5000/download_param_diff', 'param_diff.txt');
+  const handleDownloadAppLog = () => handleDownloadFile('http://localhost:5000/download_app_log', 'ulog_parser_app_report');
+  const handleDownloadBatchLog = () => handleDownloadFile('http://localhost:5000/download_batch_log', 'batch_log.txt');
 
   const handleButtonClick = (contentKey) => {
     
@@ -559,7 +692,7 @@ function App() {
     if (aiSummaryState === 'generating') {
       const timeout = setTimeout(() => {
         setAiSummaryState('failed');
-        setLoading(false);
+        setLoadingWithLog(false);
       }, 60000); // 60 seconds timeout
       
       return () => {
@@ -568,7 +701,7 @@ function App() {
     }
   }, [aiSummaryState]);
 
-  // Simplified loader state management - much cleaner!
+  // Simplified loader state management
   const shouldShowLoader = loading;
 
   // Simple loader message
@@ -762,6 +895,7 @@ function App() {
                       aiSummaryState={aiSummaryState}
                       onAISummaryStateChange={handleAISummaryStateChange}
                       flightId={flightId}
+                      streamedSummary={summary}
                     />
                   </div>
                 ) : activeMainTab === 'healthCheck' ? (
@@ -798,12 +932,13 @@ function App() {
         </div>
       </ResizableGridLayout>
 
-      {/* Floating Chat Button and Window */}
-      <button
-        className="floating-chat-button"
-        onClick={() => {
-          setIsChatOpen(true);
-        }}
+      {/* Floating Chat Button and Window - Only show after processing completes */}
+      {isFileUploaded && flightId && (
+        <button
+          className="floating-chat-button"
+          onClick={() => {
+            setIsChatOpen(true);
+          }}
         style={{
           position: 'fixed',
           bottom: 24,
@@ -822,6 +957,7 @@ function App() {
       >
         💬 Chat
       </button>
+      )}
       {isChatOpen && (
         <div
           className="floating-chat-window"

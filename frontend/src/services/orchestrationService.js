@@ -49,7 +49,7 @@ class OrchestrationService {
             return;
         }
 
-        const streamUrl = `${this.baseUrl}/api/orchestration/${this.orchestrationId}/stream`;
+        const streamUrl = `http://localhost:5000/api/orchestration/${this.orchestrationId}/stream`;
         console.log(`[OrchestrationService] Connecting to stream: ${streamUrl}`);
 
         try {
@@ -174,7 +174,7 @@ class OrchestrationService {
             throw new Error('No flight ID available for chat');
         }
 
-        const chatUrl = `${this.baseUrl}/api/chat/${targetFlightId}/message`;
+        const chatUrl = `http://localhost:5000/api/chat/${targetFlightId}/message`;
         
         try {
             console.log(`[OrchestrationService] Sending chat message to unified endpoint: ${message.substring(0, 100)}...`);
@@ -242,7 +242,7 @@ class OrchestrationService {
      */
     async getOrchestrations() {
         try {
-            const response = await fetch(`${this.baseUrl}/api/orchestrations`);
+            const response = await fetch(`http://localhost:5000/api/orchestrations`);
             
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);

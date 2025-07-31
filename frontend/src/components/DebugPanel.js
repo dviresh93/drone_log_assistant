@@ -142,7 +142,7 @@ const DebugPanel = ({
             onClick={() => {
               // Note: This would need a flightId in a real scenario
               const testFlightId = 'test-flight-id';
-              fetch(`/api/summary/${testFlightId}/status`)
+              fetch(`http://localhost:5000/api/summary/${testFlightId}/status`)
                 .then(r => r.json())
                 .then(data => console.log('🧪 AI Status:', data))
                 .catch(err => console.error('🧪 AI Status Error:', err));

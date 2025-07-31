@@ -1,5 +1,161 @@
 # Flight Data Analysis App - Docker web tool - React, Python
 
+## System Architecture
+
+```mermaid
+graph TB
+    %% Frontend Layer
+    subgraph "Frontend (React)"
+        UI[React App]
+        WS[WebSocket Client]
+        Chat[Chat Interface]
+        AI[AI Summary Component]
+        Upload[File Upload]
+    end
+
+    %% Backend Layer
+    subgraph "Backend (Python)"
+        Gateway[API Gateway<br/>ulog_api_gateway.py]
+        SessionMgr[Simple Session Manager<br/>Flight Processing]
+        WSServer[WebSocket Server<br/>Socket.IO]
+        
+        subgraph "Agents"
+            SummaryAgent[Summary Agent<br/>AI Analysis]
+            ChatAgent[Chat Agent<br/>Q&A Interface]
+        end
+        
+        subgraph "LLM Integration"
+            Ollama[Ollama Client<br/>Local LLM]
+            Templates[Template Manager<br/>Prompts]
+        end
+        
+        subgraph "Processing"
+            Parser[ULog Parser<br/>Flight Data]
+            Analyzer[Health Check Analyzer]
+        end
+    end
+
+    %% External Services
+    subgraph "External"
+        LLM_Server[Ollama Server<br/>Llama 3.2 Model]
+        FileSystem[File System<br/>ULog Files & Logs]
+    end
+
+    %% Data Flow
+    UI -->|Upload ULog| Gateway
+    Gateway -->|Create Session| SessionMgr
+    SessionMgr -->|Process File| Parser
+    Parser -->|Health Data| Analyzer
+    Analyzer -->|Results| SessionMgr
+    
+    %% WebSocket Communication
+    SessionMgr <-->|Status Updates| WSServer
+    WSServer <-->|Real-time Events| WS
+    WS -->|Updates| UI
+    
+    %% AI Processing Flow
+    SessionMgr -->|Auto-trigger| SummaryAgent
+    SummaryAgent -->|LLM Request| Ollama
+    Ollama -->|API Call| LLM_Server
+    LLM_Server -->|Streaming Response| Ollama
+    Ollama -->|Stream Chunks| SummaryAgent
+    SummaryAgent -->|WebSocket Events| WSServer
+    
+    %% Chat Flow
+    Chat -->|User Message| Gateway
+    Gateway -->|Route to Agent| ChatAgent
+    ChatAgent -->|Context + Query| Ollama
+    Ollama -->|Response| ChatAgent
+    ChatAgent -->|Answer| Chat
+    
+    %% Template System
+    Templates -->|Prompts| SummaryAgent
+    Templates -->|Prompts| ChatAgent
+    
+    %% File Storage
+    Parser <-->|Read/Write| FileSystem
+    Gateway <-->|Logs| FileSystem
+
+    %% Styling
+    classDef frontend fill:#e1f5fe
+    classDef backend fill:#f3e5f5  
+    classDef external fill:#fff3e0
+    classDef agents fill:#e8f5e8
+    classDef llm fill:#fce4ec
+    
+    class UI,WS,Chat,AI,Upload frontend
+    class Gateway,SessionMgr,WSServer backend
+    class SummaryAgent,ChatAgent agents
+    class Ollama,Templates,LLM_Server llm
+    class Parser,Analyzer,FileSystem external
+```
+
+## Key Features
+
+### 🚀 **Real-time AI Analysis**
+- **Streaming AI Summaries**: Watch AI analysis generate in real-time as the model processes your flight data
+- **WebSocket Integration**: Instant updates on processing status and AI generation progress
+- **Smart Caching**: Avoid regenerating analyses for the same flight data
+
+### 🔍 **Comprehensive Health Checks**
+- **Automated Analysis**: 11+ health check categories including IMU, GPS, battery, actuators
+- **Pass/Fail Indicators**: Clear visual indicators (green/red) for flight log validation
+- **Detailed Diagnostics**: Timestamp-precise error detection and reporting
+
+### 💬 **Interactive Chat Interface**
+- **Context-Aware Q&A**: Ask questions about your specific flight data
+- **LLM-Powered**: Leverage local Llama 3.2 model for intelligent responses
+- **Flight-Specific Context**: Chat agent has full context of your processed flight data
+
+### 📊 **Advanced Data Processing**
+- **ULog Parsing**: Complete parsing of PX4 ULog flight data files
+- **Multi-Modal Analysis**: Support for single files and batch processing
+- **Export Capabilities**: Download parameter diffs, app logs, and analysis reports
+
+## Data Flow Architecture
+
+### 1. **File Processing Pipeline**
+```
+ULog Upload → Session Creation → Background Processing → Health Analysis → Results Storage
+```
+
+### 2. **AI Analysis Pipeline**
+```
+Processing Complete → Auto-trigger AI → Template Generation → LLM Streaming → Real-time Display
+```
+
+### 3. **WebSocket Event System**
+```
+Backend Events → Socket.IO Server → Frontend WebSocket Client → UI Updates
+```
+
+## Technical Implementation
+
+### **Backend Architecture**
+- **Simple Session Manager**: Replaced complex LangGraph orchestrator with lightweight session-based flight processing
+- **WebSocket Integration**: Real-time bi-directional communication using Socket.IO
+- **Agent System**: Modular AI agents for different tasks (Summary, Chat) with shared LLM client
+- **Concurrent Processing**: Background thread execution for file processing and AI generation
+
+### **Frontend Architecture**  
+- **React Components**: Modular component architecture with state management
+- **Real-time Updates**: WebSocket client for live streaming of AI responses
+- **Responsive UI**: Resizable grid layout with sidebar navigation
+- **State Synchronization**: Parent-child component data flow for streaming content
+
+### **AI/LLM Integration**
+- **Local LLM**: Ollama server running Llama 3.2 model for privacy and performance
+- **Streaming Responses**: Real-time token-by-token AI response streaming
+- **Template System**: Structured prompt templates for consistent AI interactions  
+- **Context Management**: Flight-specific context injection for relevant responses
+
+### **Key Technologies**
+- **Frontend**: React, Socket.IO Client, CSS Grid Layout
+- **Backend**: Python Flask, Socket.IO Server, Threading, Agent Pattern
+- **AI/ML**: Ollama, Llama 3.2, Template-based Prompting
+- **Data Processing**: Custom ULog parsers, Health check algorithms
+- **Infrastructure**: Docker Compose, Multi-container deployment
+
 ## Using the Tool
 This is currently getting hosted on my personal aws, to access it visit: 
 https://tinyurl.com/parseulg

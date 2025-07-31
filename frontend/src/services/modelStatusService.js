@@ -86,8 +86,8 @@ class ModelStatusService {
     try {
       // Fetch both model status and model info in parallel
       const [statusResponse, infoResponse] = await Promise.all([
-        fetch('/model_status'),
-        fetch('/get_model_info')
+        fetch('http://localhost:5000/model_status'),
+        fetch('http://localhost:5000/get_model_info')
       ]);
       
       let newStatus = { ...this.status };

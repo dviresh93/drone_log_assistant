@@ -17,7 +17,8 @@ const AISummary = ({
   setIsAIAssistSelected,
   aiSummaryState,
   onAISummaryStateChange,
-  flightId  // Changed from sessionId to flightId
+  flightId,  // Changed from sessionId to flightId
+  streamedSummary
 }) => {
   // Safe helper function to handle undefined values
   const safeNumber = (value, defaultValue = 0) => {
@@ -59,14 +60,8 @@ const AISummary = ({
 
   // Updated AI summary fetch function for new polling endpoints
   const fetchAISummary = async (type = reportType, forceRefresh = false) => {
-    log.info('🚀 Fetching AI summary', { type, forceRefresh, flightId });
-    console.log('🤖 AISummary - fetchAISummary called with:', { type, forceRefresh, flightId });
-
-    // Check if flightId is available
-    console.log('🔍 fetchAISummary flightId check:', { flightId, type, forceRefresh });
     if (!flightId) {
-      console.error('❌ No flightId provided for AI summary');
-      log.error('❌ No flightId provided for AI summary');
+      console.error('No flightId provided for AI summary');
       setError('No flight ID available for AI summary - please generate manually');
       setLoading(false);
       setIsWaitingForAI(false);
@@ -77,11 +72,8 @@ const AISummary = ({
       return;
     }
 
-    console.log('[AISummary] Using flightId for summary request:', flightId);
-
     // Check cache first (unless force refresh)
     if (!forceRefresh && summaryCache.data && summaryCache.reportType === type) {
-      log.info('✅ Using cached data');
       setSummary(summaryCache.data);
       setReportType(summaryCache.reportType);
       setIsWaitingForAI(false);
@@ -107,10 +99,8 @@ const AISummary = ({
     }
     
     try {
-      log.info(`⏳ Requesting AI summary with flight ID: ${flightId}`);
-      
       // Step 1: Request summary generation using new endpoint
-      const requestResponse = await fetch(`/api/summary/${flightId}/request`, {
+      const requestResponse = await fetch(`http://localhost:5000/api/summary/${flightId}/request`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -126,16 +116,15 @@ const AISummary = ({
       }
       
       const requestResult = await requestResponse.json();
-      log.info('✅ Summary generation requested', requestResult);
       
       // Step 2: Poll for completion using the status endpoint
-      const pollForCompletion = async () => {
+      const pollForCompletionWithSignal = async () => {
         let attempts = 0;
         const maxAttempts = 60; // 2 minutes with 2-second intervals
         
         while (attempts < maxAttempts) {
           try {
-            const statusResponse = await fetch(`/api/summary/${flightId}/status`, {
+            const statusResponse = await fetch(`http://localhost:5000/api/summary/${flightId}/status`, {
               signal: abortController.signal
             });
             
@@ -144,7 +133,6 @@ const AISummary = ({
             }
             
             const status = await statusResponse.json();
-            log.info('📊 Summary status check', status);
             
             if (status.has_summary && status.summary_result) {
               // Success - we have the summary
@@ -157,7 +145,6 @@ const AISummary = ({
                 onAISummaryStateChange('completed');
               }
               
-              log.info('✅ AI summary completed via polling');
               return;
               
             } else if (status.status === 'error' || status.status === 'failed') {
@@ -165,10 +152,7 @@ const AISummary = ({
               
             } else if (status.status === 'generating' || status.status === 'pending') {
               // Still generating, continue polling
-              log.info(`🔄 Summary still generating (${status.status}), continuing to poll...`);
               
-            } else {
-              log.info('⏳ Summary not ready yet, continuing to poll...');
             }
             
             // Wait 2 seconds before next poll
@@ -177,7 +161,6 @@ const AISummary = ({
             
           } catch (pollError) {
             if (pollError.name === 'AbortError') {
-              log.debug('Polling cancelled');
               return;
             }
             throw pollError;
@@ -189,7 +172,7 @@ const AISummary = ({
       };
       
       // Start polling
-      await pollForCompletion();
+      await pollForCompletionWithSignal();
       
     } catch (err) {
       if (err.name === 'AbortError') {
@@ -254,47 +237,131 @@ const AISummary = ({
     };
   }, []);
 
+  // Check for existing summary status when component mounts or when selected
+  useEffect(() => {
+    if (isAIAssistSelected && flightId && !summary && !loading) {
+      log.info('🔍 AI Summary page selected - checking existing status', { flightId });
+      
+      // Check if there's an ongoing or completed summary
+      fetch(`http://localhost:5000/api/summary/${flightId}/status`)
+        .then(response => response.json())
+        .then(status => {
+          log.info('📊 Existing summary status:', status);
+          
+          if (status.has_summary && status.summary_result) {
+            // Summary already completed
+            log.info('✅ Found completed summary');
+            setSummary(status.summary_result);
+            updateCache(status.summary_result, reportType);
+            setLoading(false);
+            setIsWaitingForAI(false);
+            if (onAISummaryStateChange) {
+              onAISummaryStateChange('completed');
+            }
+          } else if (status.summary_status === 'generating') {
+            // Summary is still generating
+            log.info('⏳ Summary still generating');
+            setLoading(true);
+            setIsWaitingForAI(true);
+            if (onAISummaryStateChange) {
+              onAISummaryStateChange('generating');
+            }
+            // Start polling for completion
+            pollForCompletion();
+          }
+        })
+        .catch(error => {
+          log.error('Error checking existing summary status:', error);
+        });
+    }
+  }, [isAIAssistSelected, flightId]);
+
+  // Helper function for polling completion (extracted for reuse)
+  const pollForCompletion = async () => {
+    let attempts = 0;
+    const maxAttempts = 60; // 2 minutes with 2-second intervals
+    
+    const poll = async () => {
+      if (!flightId || attempts >= maxAttempts) {
+        setLoading(false);
+        setIsWaitingForAI(false);
+        if (attempts >= maxAttempts) {
+          setError('Summary generation timeout');
+          if (onAISummaryStateChange) {
+            onAISummaryStateChange('failed');
+          }
+        }
+        return;
+      }
+      
+      try {
+        const statusResponse = await fetch(`http://localhost:5000/api/summary/${flightId}/status`);
+        
+        if (!statusResponse.ok) {
+          throw new Error(`Status check failed: ${statusResponse.status}`);
+        }
+        
+        const status = await statusResponse.json();
+        log.info('📊 Summary status check', status);
+        
+        if (status.has_summary && status.summary_result) {
+          // Summary completed
+          log.info('✅ Summary generation completed');
+          setSummary(status.summary_result);
+          updateCache(status.summary_result, reportType);
+          setLoading(false);
+          setIsWaitingForAI(false);
+          
+          if (onAISummaryStateChange) {
+            onAISummaryStateChange('completed');
+          }
+          return;
+        } else if (status.summary_status === 'error') {
+          throw new Error(status.error || 'Summary generation failed');
+        } else if (status.summary_status === 'generating') {
+          // Still generating, continue polling
+          attempts++;
+          setTimeout(poll, 2000);
+        }
+      } catch (error) {
+        log.error('Error polling for summary completion:', error);
+        setError(`Error: ${error.message}`);
+        setLoading(false);
+        setIsWaitingForAI(false);
+        
+        if (onAISummaryStateChange) {
+          onAISummaryStateChange('failed');
+        }
+      }
+    };
+    
+    poll();
+  };
+
   // Reset initialization flag when results change (new file uploaded)
   useEffect(() => {
-    console.log('[AISummary] 🔄 Results changed, resetting hasNotifiedParent flag');
-    log.info('Results changed - resetting hasNotifiedParent flag');
     hasNotifiedParent.current = false; // Reset notification flag for new file
   }, [results]);
 
   // Auto-fetch AI summary when results are available (orchestrator-based approach)
   useEffect(() => {
-    console.log('[AISummary] 🔍 Results useEffect triggered:', {
-      hasResults: !!(results && results.length > 0),
-      resultsCount: results?.length || 0,
-      hasNotifiedParent: hasNotifiedParent.current,
-      hasCachedData: !!(summaryCache.data && summaryCache.reportType === reportType),
-      flightId
-    });
     
     if (results && results.length > 0) {
-      log.info('Results available - processing is complete with orchestrator approach');
-      log.info('hasNotifiedParent.current:', hasNotifiedParent.current);
       
       // Only notify parent and trigger actions once per file upload
       if (!hasNotifiedParent.current) {
-        console.log('[AISummary] 🎯 First time processing results - setting up auto-trigger');
         
         // Check if we have cached data for current report type
         if (summaryCache.data && summaryCache.reportType === reportType) {
-          console.log('[AISummary] ✅ Using cached summary data');
-          log.info('Using cached summary');
           setSummary(summaryCache.data);
           setReportType(summaryCache.reportType);
           setIsWaitingForAI(false);
           
           // Notify main app that AI analysis is completed (using cached data)
           if (onAISummaryStateChange) {
-            log.info('Notifying main app: AI analysis completed (cached)');
             onAISummaryStateChange('completed');
           }
         } else {
-          console.log('[AISummary] 🚀 No cache - setting up for orchestrator auto-generation');
-          log.info('No cache found - orchestrator will auto-start AI generation');
           
           // Set states to show waiting/loading UI
           setIsWaitingForAI(true);
@@ -302,49 +369,33 @@ const AISummary = ({
           setError(null);
           setSummary(null);
           
-          console.log('[AISummary] 📢 Notifying parent that AI will start');
           // Notify main app that AI analysis will start (orchestrator handles auto-trigger)
           if (onAISummaryStateChange) {
-            log.info('Notifying main app: AI analysis will start via orchestrator');
             onAISummaryStateChange('idle');
           }
         }
         
         // Mark that we've notified the parent for this processing cycle
-        console.log('[AISummary] ✅ Setting hasNotifiedParent = true');
-        log.info('Setting hasNotifiedParent = true');
         hasNotifiedParent.current = true;
-      } else {
-        console.log('[AISummary] ⏭️ Skipping - already notified parent for this upload');
-        log.info('Skipping auto-trigger - hasNotifiedParent is already true');
       }
-    } else {
-      console.log('[AISummary] ⏸️ No results available yet');
     }
   }, [results]); // Simplified dependencies - only watch results
 
   // Listen to AI summary state changes from parent's orchestrator polling
   useEffect(() => {
-    log.info('AI summary state changed from orchestrator:', aiSummaryState);
-    console.log('[AISummary] 🎯 aiSummaryState changed:', {
-      newState: aiSummaryState,
-      currentLoading: loading,
-      currentWaiting: isWaitingForAI,
-      hasSummary: !!summary,
-      flightId
-    });
     
     if (aiSummaryState === 'generating') {
       setLoading(true);
       setIsWaitingForAI(true);
       setError(null);
+    } else if (aiSummaryState === 'streaming') {
+      setLoading(false);  // CRITICAL FIX: Don't show spinner during streaming, show content
+      setIsWaitingForAI(true);
+      setError(null);
     } else if (aiSummaryState === 'completed') {
       setLoading(false);
       setIsWaitingForAI(false);
-      // Try to fetch the completed summary from the orchestrator
-      if (flightId) {
-        fetchCompletedSummaryFromOrchestrator(flightId);
-      }
+      // No need to fetch from orchestrator - streaming already provided the data
     } else if (aiSummaryState === 'failed') {
       setLoading(false);
       setIsWaitingForAI(false);
@@ -352,11 +403,26 @@ const AISummary = ({
     }
   }, [aiSummaryState, flightId]);
 
+  // CRITICAL FIX: Use streamed summary data from parent
+  useEffect(() => {
+    if (streamedSummary) {
+      
+      // Update local summary state with streamed data
+      setSummary(streamedSummary);
+      
+      // If streaming is complete, update waiting state
+      if (!streamedSummary.streaming && aiSummaryState === 'completed') {
+        setIsWaitingForAI(false);
+        setLoading(false);
+      }
+    }
+  }, [streamedSummary, aiSummaryState]);
+
   // Fetch completed summary from orchestrator status
   const fetchCompletedSummaryFromOrchestrator = async (flight_id) => {
     try {
       log.info('Fetching completed summary from orchestrator:', flight_id);
-      const response = await fetch(`/api/orchestration/${flight_id}/status`);
+              const response = await fetch(`http://localhost:5000/api/orchestration/${flight_id}/status`);
       if (response.ok) {
         const status = await response.json();
         if (status.summary?.status === 'completed' && status.summary?.result) {
@@ -580,11 +646,11 @@ const AISummary = ({
     summary.log_summaries !== undefined
   );
 
-  // Detect if we have raw text response (from new backend format)
+  // Detect if we have raw text response (from new backend format or streaming)
   const isRawTextResponse = summary && (
     typeof summary === 'object' && 
-    (summary.data?.summary || summary.summary || summary.raw_response) &&
-    typeof (summary.data?.summary || summary.summary || summary.raw_response) === 'string'
+    (summary.data?.summary || summary.summary || summary.raw_response || summary.partial_content) &&
+    typeof (summary.data?.summary || summary.summary || summary.raw_response || summary.partial_content) === 'string'
   );
 
   // Component for displaying raw text AI responses
@@ -599,6 +665,8 @@ const AISummary = ({
       rawText = summary.summary;
     } else if (summary.raw_response) {
       rawText = summary.raw_response;
+    } else if (summary.partial_content) {
+      rawText = summary.partial_content;  // CRITICAL FIX: Handle streamed content
     }
     
     if (!rawText) return null;
@@ -618,9 +686,10 @@ const AISummary = ({
       <div className="raw-text-analysis">
         <div className="ai-analysis-card">
           <div className="card-header">
-            <h3>AI Analysis</h3>
+            <h3>AI Analysis {summary.streaming ? '(Streaming...)' : ''}</h3>
             <div className="analysis-badge">
               <span className="badge-text">{reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report</span>
+              {summary.streaming && <span style={{ marginLeft: '8px', color: '#4ade80' }}>📡 Live</span>}
             </div>
           </div>
           <div className="analysis-content">
@@ -639,18 +708,9 @@ const AISummary = ({
     );
   };
 
-  // Debug logging to understand current state
-  log.info('Render state check:', {
-    isWaitingForAI,
-    hasSummary: !!summary,
-    loading,
-    error: !!error,
-    resultsLength: results?.length || 0
-  });
   
   // Show "Generate AI Summary" button when auto-trigger fails or as manual retry
   if (isWaitingForAI && !summary && !loading) {
-    console.log('[AISummary] Showing manual Generate button as fallback');
     return (
       <div className="ai-analysis-content">
         <div className="ai-summary-ready">
@@ -689,7 +749,7 @@ const AISummary = ({
   }
   
   // Show loading state when actively generating
-  if (loading && !summary) {
+  if (loading && !summary && aiSummaryState !== 'streaming') {
     return (
       <div className="ai-analysis-content">
         <div className="ai-summary-loading">
@@ -776,8 +836,7 @@ const AISummary = ({
   }
 
   if (summary) {
-    log.info('Rendering summary component, summary available:', !!summary);
-    return (
+      return (
       <div className="ai-analysis-content">
         <div className="ai-summary-content">
           <div className="summary-header">
@@ -828,22 +887,23 @@ const AISummary = ({
     );
   }
 
-  // Default fallback - show debug info if we reach here
-  log.warn('Reached fallback render - no conditions matched');
+  // Default fallback - show manual generate option
   return (
     <div className="ai-analysis-content">
-      <div className="ai-summary-debug">
-        <h3>Debug: AI Summary State</h3>
-        <pre>{JSON.stringify({
-          isWaitingForAI,
-          hasSummary: !!summary,
-          loading,
-          error: error?.toString(),
-          resultsCount: results?.length || 0
-        }, null, 2)}</pre>
-        <button onClick={handleGenerateClick} className="generate-button">
-          Manual Generate
-        </button>
+      <div className="ai-summary-ready">
+        <div className="ready-content">
+          <h3>🤖 AI Analysis Ready</h3>
+          <p>Your flight data has been processed and is ready for AI analysis.</p>
+          
+          <div className="generate-section">
+            <button 
+              className="generate-button large" 
+              onClick={handleGenerateClick}
+            >
+              🚀 Generate AI Summary
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

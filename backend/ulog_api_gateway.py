@@ -5,6 +5,7 @@ import yaml
 import json
 from flask import Flask, request, jsonify, Response, send_file
 from flask_cors import CORS
+from flask_socketio import SocketIO, emit, join_room, leave_room
 from pyulog import ULog
 from collections import OrderedDict
 import glob
@@ -32,6 +33,10 @@ class UlogApiGateway:
         CORS(self.app)
         self.logger = logging.getLogger(__name__)
         
+        # Initialize SocketIO for WebSocket support
+        self.socketio = SocketIO(self.app, cors_allowed_origins="*", logger=True, engineio_logger=True)
+        self.logger.info("[INIT] SocketIO initialized for WebSocket support")
+        
         # Setup dedicated frontend logger
         self.setup_frontend_logger()
         # Simplified model status - models are pre-warmed
@@ -43,7 +48,7 @@ class UlogApiGateway:
         
         # Initialize Simple Session Manager (replaces complex LangGraph orchestrator)
         self.logger.info("[INIT] Starting SimpleSessionManager initialization")
-        self.session_manager = SimpleSessionManager()
+        self.session_manager = SimpleSessionManager(websocket_emitter=self.emit_websocket_event)
         
         self.logger.info("SimpleSessionManager initialized")
         
@@ -85,6 +90,9 @@ class UlogApiGateway:
         
         # Register routes
         self._register_routes()
+        
+        # Register WebSocket events
+        self._register_websocket_events()
 
 
     def _register_routes(self):
@@ -108,6 +116,45 @@ class UlogApiGateway:
         # AI Summary endpoints (summary auto-triggers after processing, but frontend may still call request)
         self.app.route('/api/summary/<flight_id>/request', methods=['POST'])(self.request_summary_endpoint)
         self.app.route('/api/summary/<flight_id>/status', methods=['GET'])(self.get_summary_status_endpoint)
+
+    def _register_websocket_events(self):
+        """Register WebSocket event handlers"""
+        self.logger.info("[WS] Registering WebSocket event handlers")
+        
+        @self.socketio.on('connect')
+        def handle_connect():
+            """Handle WebSocket connection"""
+            self.logger.info(f"[WS] Client connected: {request.sid}")
+            emit('connected', {'status': 'connected', 'sid': request.sid})
+        
+        @self.socketio.on('disconnect')
+        def handle_disconnect():
+            """Handle WebSocket disconnection"""
+            self.logger.info(f"[WS] Client disconnected: {request.sid}")
+        
+        @self.socketio.on('join_flight')
+        def handle_join_flight(data):
+            """Join a flight room for real-time updates"""
+            flight_id = data.get('flight_id')
+            if flight_id:
+                join_room(flight_id)
+                self.logger.info(f"[WS] Client {request.sid} joined flight room: {flight_id}")
+                emit('joined_flight', {'flight_id': flight_id, 'status': 'joined'}, room=flight_id)
+            else:
+                self.logger.error(f"[WS] Invalid flight_id in join request: {data}")
+                emit('error', {'message': 'Invalid flight_id'})
+        
+        @self.socketio.on('leave_flight')
+        def handle_leave_flight(data):
+            """Leave a flight room"""
+            flight_id = data.get('flight_id')
+            if flight_id:
+                leave_room(flight_id)
+                self.logger.info(f"[WS] Client {request.sid} left flight room: {flight_id}")
+                emit('left_flight', {'flight_id': flight_id, 'status': 'left'})
+            else:
+                self.logger.error(f"[WS] Invalid flight_id in leave request: {data}")
+                emit('error', {'message': 'Invalid flight_id'})
 
     def _load_yaml_config(self, file_path):
         """Load YAML configuration file"""
@@ -592,8 +639,23 @@ class UlogApiGateway:
             self.logger.error(f"Error initializing LLM client: {str(e)}")
             raise
 
-    def run(self, host='0.0.0.0', debug=True):
-        self.app.run(host=host, debug=debug)
+    def emit_websocket_event(self, flight_id: str, event_type: str, data: dict):
+        """Emit WebSocket event to a specific flight room"""
+        try:
+            payload = {
+                'type': event_type,
+                'timestamp': datetime.now().isoformat(),
+                'data': data
+            }
+            self.socketio.emit(event_type, payload, room=flight_id)
+            self.logger.info(f"[WS] Emitted {event_type} event to flight {flight_id}: {data}")
+        except Exception as e:
+            self.logger.error(f"[WS] Failed to emit {event_type} event to flight {flight_id}: {e}")
+    
+    def run(self, host='0.0.0.0', debug=False):
+        """Run the Flask application with SocketIO"""
+        self.logger.info(f"Starting ULog API Gateway with WebSocket support on {host}:5000")
+        self.socketio.run(self.app, host=host, port=5000, debug=debug, allow_unsafe_werkzeug=True)
 
     def shutdown(self):
         """Shutdown the application gracefully"""

@@ -63,21 +63,20 @@ class SummaryAgent(BaseAgent):
     Runs independently and provides structured analysis results.
     """
     
-    def __init__(self, agent_id: str = "summary_agent", base_log_parser_module=None):
+    def __init__(self, agent_id: str = "summary_agent", base_log_parser_module=None, streaming_callback=None):
         """
         Initialize the Summary Agent.
         
         Args:
             agent_id: Unique identifier for this agent instance
             base_log_parser_module: Optional base log parser module for context
+            streaming_callback: Optional callback function for streaming partial results
         """
         super().__init__(agent_id, "SummaryAgent")
         
-        self.logger.info(f"[SUMMARY_AGENT] Initializing with agent_id: {agent_id}")
-        self.logger.info(f"[SUMMARY_AGENT] Base log parser module: {base_log_parser_module}")
-        
         self.base_log_parser_module = base_log_parser_module
         self.template_manager = TemplateManager()
+        self.streaming_callback = streaming_callback
         
         # Initialize LLM client based on provider
         self._init_llm_client()
@@ -86,10 +85,6 @@ class SummaryAgent(BaseAgent):
         self.default_report_type = "detailed"
         self.max_retries = 3
         self.retry_delay = 2
-        
-        self.logger.info(f"[SUMMARY_AGENT] Initialized successfully with status: {self.get_status()}")
-        self.logger.info(f"[SUMMARY_AGENT] Is running: {self.is_running()}")
-        self.logger.info(f"[SUMMARY_AGENT] Is completed: {self.is_completed()}")
     
     def _init_llm_client(self):
         """Initialize the appropriate LLM client for summary generation"""
@@ -129,7 +124,6 @@ class SummaryAgent(BaseAgent):
         log_file_path = kwargs.get("log_file_path")
         force_regenerate = kwargs.get("force_regenerate", False)
         
-        self.logger.info(f"Starting summary generation with report_type='{report_type}'")
         
         try:
             # Step 1: Get the log file and content
@@ -144,8 +138,6 @@ class SummaryAgent(BaseAgent):
                 log_content = self._read_log_file(log_file_path)
                 if not log_content or log_content.startswith("Error"):
                     raise ValueError(f"Failed to read log file: {log_content}")
-            
-            self.logger.info(f"Processing log file: {log_file_path} ({len(log_content)} chars)")
             
             # Step 2: Generate the prompt using template manager
             prompt = self.template_manager.render_summary_template(
@@ -166,7 +158,6 @@ class SummaryAgent(BaseAgent):
             # Step 4: Process and structure the response
             result = self._process_llm_response(llm_response, log_file_path, report_type)
             
-            self.logger.info("Summary generation completed successfully")
             return result
             
         except Exception as e:
@@ -209,8 +200,6 @@ class SummaryAgent(BaseAgent):
         
         for attempt in range(self.max_retries):
             try:
-                self.logger.debug(f"LLM call attempt {attempt + 1}/{self.max_retries}")
-                
                 # Simplified detection: check for LLM_PROVIDER instead of method introspection
                 if LLM_PROVIDER == "ollama":
                     response = self._call_ollama(prompt)
@@ -218,7 +207,6 @@ class SummaryAgent(BaseAgent):
                     response = self._call_openai(prompt)
                 
                 if response and not response.startswith("Error"):
-                    self.logger.debug("LLM call successful")
                     return response
                 else:
                     last_error = response or "Empty response from LLM"
@@ -235,15 +223,58 @@ class SummaryAgent(BaseAgent):
         return f"Error: LLM call failed after {self.max_retries} attempts: {last_error}"
     
     def _call_ollama(self, prompt: str) -> str:
-        """Call Ollama LLM using the standardized interface"""
+        """Call Ollama LLM using the standardized interface with streaming support"""
         try:
+            # Check if streaming is available
+            if self.streaming_callback and hasattr(self.llm_client, 'generate_stream'):
+                full_response = ""
+                
+                try:
+                    # Stream the response using the correct method
+                    for chunk in self.llm_client.generate_stream(
+                        prompt=prompt,
+                        temperature=0.3,
+                        max_tokens=1000,
+                        timeout=120
+                    ):
+                        if chunk:
+                            full_response += chunk
+                            # Send partial content via streaming callback
+                            self.streaming_callback(full_response, {
+                                'tokens_generated': len(full_response.split()),
+                                'streaming': True
+                            })
+                
+                    # CRITICAL FIX: Send completion callback after streaming finishes
+                    self.streaming_callback(full_response, {
+                        'tokens_generated': len(full_response.split()),
+                        'streaming': False,
+                        'completed': True
+                    })
+                    
+                    return full_response if full_response else "Error: Empty streaming response from Ollama"
+                except Exception as e:
+                    # Fall through to standard mode
+                    pass
+            
+            # Standard (non-streaming) mode
             response = self.llm_client.generate_response(
                 prompt=prompt,
                 temperature=0.3,  # Lower temperature for analysis
                 max_tokens=1000,
                 timeout=120
             )
+            
+            # Send the complete response via streaming callback if available
+            if self.streaming_callback and response:
+                self.streaming_callback(response, {
+                    'tokens_generated': len(response.split()),
+                    'streaming': False,
+                    'completed': True
+                })
+            
             return response if response else "Error: Empty response from Ollama"
+                
         except Exception as e:
             return f"Error calling Ollama: {str(e)}"
     

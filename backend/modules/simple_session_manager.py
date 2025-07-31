@@ -17,10 +17,11 @@ class SimpleSessionManager:
     Replaces the complex LangGraph orchestrator with straightforward session tracking.
     """
     
-    def __init__(self):
+    def __init__(self, websocket_emitter=None):
         self.sessions: Dict[str, Dict[str, Any]] = {}
         self.executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="session")
         self._lock = threading.Lock()
+        self.websocket_emitter = websocket_emitter  # Function to emit WebSocket events
     
     def create_session(self, flight_id: str) -> str:
         """Create a new session for flight processing"""
@@ -70,8 +71,8 @@ class SimpleSessionManager:
                 'chat_ready': True
             })
             
-            # Auto-start summary generation
-            self._generate_summary_async(flight_id, processing_results, base_log_parser_module)
+            # Auto-start summary generation in background thread
+            summary_future = self.executor.submit(self._generate_summary_async, flight_id, processing_results, base_log_parser_module)
             
         except Exception as e:
             self._update_session(flight_id, {
@@ -90,26 +91,89 @@ class SimpleSessionManager:
             })
             
             # Import and use existing SummaryAgent
-            from ..agents.summary_agent import SummaryAgent
+            try:
+                from modules.agents.summary_agent import SummaryAgent
+            except ImportError as e:
+                # Try alternative import paths
+                try:
+                    import sys
+                    import os
+                    sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+                    from agents.summary_agent import SummaryAgent
+                except ImportError as e2:
+                    print(f"[SimpleSessionManager] Error importing SummaryAgent: {e2}")
+                    raise
+            
+            # Create a streaming callback for WebSocket updates
+            def streaming_callback(partial_content, progress_info=None):
+                """Stream partial AI summary content via WebSocket"""
+                if self.websocket_emitter:
+                    # Check if this is a completion event
+                    if progress_info and progress_info.get('completed'):
+                        self.websocket_emitter(flight_id, 'summary_stream', {
+                            'status': 'completed',
+                            'partial_content': partial_content,
+                            'progress': progress_info,
+                            'message': 'AI summary generation completed!'
+                        })
+                        # Also emit final summary event for compatibility
+                        self.websocket_emitter(flight_id, 'summary', {
+                            'status': 'completed',
+                            'message': 'AI summary generation completed!',
+                            'summary_result': {'data': {'summary': partial_content}}
+                        })
+                    else:
+                        # Regular streaming update
+                        self.websocket_emitter(flight_id, 'summary_stream', {
+                            'status': 'streaming',
+                            'partial_content': partial_content,
+                            'progress': progress_info or {},
+                            'message': 'Generating AI summary...'
+                        })
             
             summary_agent = SummaryAgent(
                 agent_id=f"summary_{flight_id}",
-                base_log_parser_module=base_log_parser_module
+                base_log_parser_module=base_log_parser_module,
+                streaming_callback=streaming_callback
             )
             
             if processing_results:
                 summary_agent.processed_results = processing_results
             
-            summary_result = summary_agent.run(
-                log_file_path=None,
-                report_type="concise"
-            )
+            # Add timeout for summary generation
+            import threading
+            
+            def timeout_handler():
+                raise TimeoutError("Summary generation timeout")
+            
+            # Set a 60-second timeout
+            timer = threading.Timer(60.0, timeout_handler)
+            timer.start()
+            
+            try:
+                summary_result = summary_agent.run(
+                    log_file_path=None,
+                    report_type="concise"
+                )
+                timer.cancel()  # Cancel timeout if successful
+            except Exception as e:
+                timer.cancel()  # Cancel timeout
+                print(f"[SimpleSessionManager] SummaryAgent.run() failed for flight {flight_id}: {e}")
+                raise
             
             self._update_session(flight_id, {
                 'summary_status': 'completed',
                 'summary_result': summary_result,
                 'summary_completed_at': datetime.now().isoformat()
             })
+            
+            # Emit final completion event via WebSocket
+            if self.websocket_emitter:
+                self.websocket_emitter(flight_id, 'summary', {
+                    'status': 'completed',
+                    'message': 'AI summary generation completed!',
+                    'summary_result': summary_result
+                })
             
         except Exception as e:
             self._update_session(flight_id, {
@@ -137,7 +201,18 @@ class SimpleSessionManager:
         
         try:
             # Import and use existing ChatAgent
-            from ..agents.chat_agent import ChatAgent
+            try:
+                from modules.agents.chat_agent import ChatAgent
+            except ImportError as e:
+                # Try alternative import paths
+                try:
+                    import sys
+                    import os
+                    sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+                    from agents.chat_agent import ChatAgent
+                except ImportError as e2:
+                    print(f"[SimpleSessionManager] Error importing ChatAgent: {e2}")
+                    raise
             
             chat_agent = ChatAgent(agent_id=f"chat_{flight_id}")
             
@@ -275,11 +350,42 @@ class SimpleSessionManager:
         return {'status': 'generating', 'message': 'Summary generation started'}
     
     def _update_session(self, flight_id: str, updates: Dict[str, Any]):
-        """Thread-safe session updates"""
+        """Thread-safe session updates with WebSocket emission"""
         with self._lock:
             if flight_id in self.sessions:
                 self.sessions[flight_id].update(updates)
                 self.sessions[flight_id]['last_updated'] = datetime.now().isoformat()
+                
+                # Emit WebSocket event if emitter is available
+                if self.websocket_emitter:
+                    try:
+                        # Determine event type based on updates
+                        if 'processing_status' in updates:
+                            if updates['processing_status'] == 'processing':
+                                self.websocket_emitter(flight_id, 'processing', {
+                                    'status': 'processing',
+                                    'message': 'Processing flight data...'
+                                })
+                            elif updates['processing_status'] == 'completed':
+                                self.websocket_emitter(flight_id, 'processing', {
+                                    'status': 'completed',
+                                    'message': 'Processing complete!'
+                                })
+                        
+                        if 'summary_status' in updates:
+                            if updates['summary_status'] == 'generating':
+                                self.websocket_emitter(flight_id, 'summary', {
+                                    'status': 'generating',
+                                    'message': 'Generating AI summary...'
+                                })
+                            elif updates['summary_status'] == 'completed':
+                                self.websocket_emitter(flight_id, 'summary', {
+                                    'status': 'completed',
+                                    'message': 'Summary complete!'
+                                })
+                    except Exception as e:
+                        # Log error but don't fail the update
+                        pass
     
     def _determine_overall_status(self, session: Dict[str, Any]) -> str:
         """Determine overall session status"""

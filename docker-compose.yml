@@ -14,8 +14,8 @@ services:
       - LLM_PROVIDER=ollama
       - OLLAMA_BASE_URL=http://ollama:11434
       - OLLAMA_MODEL=llama3.2:1b
-      - OLLAMA_NUM_CTX=4096  # Increased from 1024 to 4096
-      - OLLAMA_NUM_THREAD=4
+      - OLLAMA_NUM_CTX=2048  # Reduced from 4096 to 2048 for faster processing  
+      - OLLAMA_NUM_THREAD=8
       - OLLAMA_NUM_GPU=1
       - LOGGING_LEVEL=DEBUG
       - LLM_THREAD_POOL_SIZE=5
@@ -60,17 +60,17 @@ services:
       ollama pull llama3.2:1b &&
       echo 'Model ready for use' &&
       wait $OLLAMA_PID"
-    # GPU configuration for Ollama (disabled due to driver mismatch)
-    # deploy:
-    #   resources:
-    #     limits:
-    #       memory: 8G  # Limit memory usage
-    #       cpus: '4'   # Limit CPU usage
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: all  # Use all available GPUs, or specify count: 1
-    #           capabilities: [gpu]
+    # GPU configuration for Ollama - ENABLE IF YOU HAVE NVIDIA GPU
+    deploy:
+      resources:
+        limits:
+          memory: 8G  # Limit memory usage
+          cpus: '8'   # Increased CPU limit
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1  # Use 1 GPU
+              capabilities: [gpu]
     environment:
       - OLLAMA_MODELS=/root/.ollama/models
       # Add performance tuning environment variables

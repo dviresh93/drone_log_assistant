@@ -17,7 +17,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   const fetchChatHistory = useCallback(async () => {
     try {
       // Use flight_id for chat API
-      const response = await fetch(`/api/chat/${flightId}/history`);
+              const response = await fetch(`http://localhost:5000/api/chat/${flightId}/history`);
       
       if (response.ok) {
         const data = await response.json();
@@ -136,7 +136,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
     
     try {
       // OPTIMIZATION: Use primary endpoint only with proper error handling
-      const endpoint = `/api/chat/${flightId}/message`;
+      const endpoint = `http://localhost:5000/api/chat/${flightId}/message`;
       console.log(`[ChatInterface] 💬 Using primary endpoint: ${endpoint}`);
       
       const requestBody = { 
