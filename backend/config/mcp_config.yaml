@@ -1,0 +1,41 @@
+# MCP Integration Configuration
+
+# MCP Server Settings
+mcp_server:
+  px4_agent_url: "http://localhost:8080"  # PX4 Agent MCP server URL
+  timeout: 30  # Request timeout in seconds
+  retry_attempts: 3  # Number of retry attempts
+  retry_delay: 1  # Base delay between retries in seconds
+
+# Tool Configuration
+tools:
+  px4_agent:
+    enabled: true
+    description: "PX4 firmware and codebase expert"
+    capabilities:
+      - "px4_systems"
+      - "failsafe_logic" 
+      - "parameter_explanations"
+      - "algorithm_details"
+    example_queries:
+      - "How does RC loss failsafe work in PX4?"
+      - "What causes roll oscillations in multicopter?"
+      - "Explain EKF GPS handling during outages"
+      - "What parameters affect battery failsafe?"
+
+# Response Synthesis Settings
+response_synthesis:
+  enable_source_attribution: true
+  enable_enhanced_templates: true
+  max_context_length: 2000  # Maximum context length for LLM prompts
+
+# Logging Settings
+logging:
+  mcp_level: "INFO"  # Logging level for MCP components
+  enable_debug_logs: false  # Enable detailed debug logging
+
+# Performance Settings
+performance:
+  enable_caching: true
+  cache_ttl: 300  # Cache TTL in seconds
+  max_concurrent_requests: 5  # Maximum concurrent MCP requests 

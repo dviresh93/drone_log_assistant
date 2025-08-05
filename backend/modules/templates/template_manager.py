@@ -10,7 +10,9 @@ from .summary_templates import (
 from .chat_templates import (
     ChatWithContextTemplate,
     ChatWaitingForContextTemplate,
-    ChatBasicTemplate
+    ChatBasicTemplate,
+    ChatWithToolsTemplate,
+    ToolSelectionTemplate
 )
 
 class TemplateManager:
@@ -49,6 +51,8 @@ class TemplateManager:
         self._register_template(ChatWithContextTemplate())
         self._register_template(ChatWaitingForContextTemplate())
         self._register_template(ChatBasicTemplate())
+        self._register_template(ChatWithToolsTemplate())
+        self._register_template(ToolSelectionTemplate())
     
     def _register_template(self, template: BaseTemplate):
         """Register a single template"""

@@ -140,21 +140,35 @@ class SimpleSessionManager:
             if processing_results:
                 summary_agent.processed_results = processing_results
             
-            # Add timeout for summary generation
+            # Add timeout for summary generation with proper thread coordination
             import threading
+            import concurrent.futures
+            
+            # Use a flag to coordinate between timeout and LLM call
+            timeout_occurred = threading.Event()
             
             def timeout_handler():
+                timeout_occurred.set()
                 raise TimeoutError("Summary generation timeout")
             
-            # Set a 60-second timeout
-            timer = threading.Timer(60.0, timeout_handler)
+            # Set a 120-second timeout (matching LLM timeout)
+            timer = threading.Timer(120.0, timeout_handler)
             timer.start()
             
             try:
+                # Check if timeout occurred before starting LLM call
+                if timeout_occurred.is_set():
+                    raise TimeoutError("Summary generation timeout")
+                
                 summary_result = summary_agent.run(
                     log_file_path=None,
                     report_type="concise"
                 )
+                
+                # Check if timeout occurred during LLM call
+                if timeout_occurred.is_set():
+                    raise TimeoutError("Summary generation timeout")
+                    
                 timer.cancel()  # Cancel timeout if successful
             except Exception as e:
                 timer.cancel()  # Cancel timeout
@@ -182,7 +196,7 @@ class SimpleSessionManager:
                 'summary_completed_at': datetime.now().isoformat()
             })
     
-    def process_chat_message(self, flight_id: str, message: str) -> Dict[str, Any]:
+    async def process_chat_message(self, flight_id: str, message: str) -> Dict[str, Any]:
         """Process chat message using existing ChatAgent"""
         session = self.sessions.get(flight_id)
         if not session:
@@ -224,7 +238,8 @@ class SimpleSessionManager:
             if session.get('summary_result'):
                 chat_agent.summary_context = session['summary_result']
             
-            response = chat_agent.process_message(message, flight_id)
+            # Now properly await the async call
+            response = await chat_agent.process_message(message, flight_id)
             
             return {
                 'status': 'success',

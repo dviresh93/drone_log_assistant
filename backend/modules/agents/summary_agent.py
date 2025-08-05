@@ -262,7 +262,7 @@ class SummaryAgent(BaseAgent):
                 prompt=prompt,
                 temperature=0.3,  # Lower temperature for analysis
                 max_tokens=1000,
-                timeout=120
+                timeout=90  # Reduced timeout to prevent hanging
             )
             
             # Send the complete response via streaming callback if available

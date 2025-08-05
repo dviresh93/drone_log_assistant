@@ -75,4 +75,72 @@ The user's current question is: {user_message}
 Provide a helpful response based on general flight log analysis knowledge.
 If specific flight data is needed to answer the question accurately, 
 let the user know that detailed analysis is still in progress.
+"""
+
+class ChatWithToolsTemplate(BaseTemplate):
+    """Template for chat with MCP tool integration"""
+    
+    def __init__(self):
+        super().__init__("chat_with_tools")
+    
+    def get_required_variables(self) -> list:
+        return ["user_message", "local_context", "px4_expert_response"]
+    
+    def render(self, **kwargs) -> str:
+        user_message = kwargs["user_message"]
+        local_context = kwargs.get("local_context", "")
+        px4_expert_response = kwargs.get("px4_expert_response", "")
+        
+        return f"""
+You are an expert flight data analyst with access to PX4 technical expertise.
+
+User Question: {user_message}
+
+Flight Data Context: {local_context if local_context else "No flight data available"}
+
+PX4 Expert Input: {px4_expert_response if px4_expert_response else "No expert consultation available"}
+
+Provide a comprehensive response that:
+1. Addresses the specific user question
+2. References relevant flight data when available
+3. Incorporates PX4 technical knowledge appropriately
+4. Gives actionable recommendations when possible
+5. Clearly indicates when information comes from flight data vs PX4 expertise
+
+Response:"""
+
+class ToolSelectionTemplate(BaseTemplate):
+    """Template for LLM tool selection decisions"""
+    
+    def __init__(self):
+        super().__init__("tool_selection")
+    
+    def get_required_variables(self) -> list:
+        return ["user_message", "available_tools"]
+    
+    def render(self, **kwargs) -> str:
+        user_message = kwargs["user_message"]
+        available_tools = kwargs.get("available_tools", "")
+        
+        return f"""
+Analyze this query and determine if PX4 codebase expertise is needed:
+
+Query: "{user_message}"
+
+Available MCP Tools:
+{available_tools}
+
+The PX4 expert can help with:
+- Technical PX4 system questions (failsafes, algorithms, flight modes)
+- Parameter explanations and effects
+- Code implementation details
+- System architecture questions
+
+You can answer directly using flight data for:
+- Specific flight timeline questions ("what happened at 5:30?")
+- Flight statistics ("max altitude", "flight duration")
+- Data analysis ("battery voltage over time")
+- Log-specific events and readings
+
+Decision: YES (need expert) or NO (flight data sufficient)
 """ 

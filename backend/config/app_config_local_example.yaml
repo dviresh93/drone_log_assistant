@@ -1,0 +1,41 @@
+# Example Local Configuration File
+# Copy this to app_config_local.yaml and modify with your settings
+# This file is ignored by git for security
+
+# LLM Provider Configuration
+llm:
+  provider: "ollama"  # "ollama" (local, free) or "openai" (cloud, requires API key)
+  
+  # OpenAI Configuration (only if using OpenAI)
+  openai:
+    model: "gpt-3.5-turbo"
+    max_tokens: 1000
+    temperature: 0.7
+
+# MCP Server Configuration
+mcp:
+  px4_agent_url: "http://localhost:8080"  # PX4 Agent MCP server URL
+
+# Security Configuration (API Keys)
+security:
+  openai_api_key: ""  # Your OpenAI API key (if using OpenAI)
+  px4_agent_api_key: ""  # PX4 Agent API key (if needed)
+
+# Logging Configuration
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  mcp_level: "INFO"
+  enable_debug_logs: false
+
+# Performance Configuration
+performance:
+  enable_caching: true
+  cache_ttl: 300
+  max_concurrent_requests: 5
+  llm_thread_pool_size: 5
+
+# Response Synthesis Configuration
+response_synthesis:
+  enable_source_attribution: true
+  enable_enhanced_templates: true
+  max_context_length: 2000 

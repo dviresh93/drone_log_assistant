@@ -7,6 +7,16 @@ from datetime import datetime
 from .base_agent import BaseAgent, AgentStatus
 from ..templates.template_manager import TemplateManager
 
+# Import MCP components
+try:
+    from ..mcp.mcp_client import MCPClient
+    from ..mcp.tool_registry import ToolRegistry
+    MCP_AVAILABLE = True
+except ImportError:
+    MCP_AVAILABLE = False
+    MCPClient = None
+    ToolRegistry = None
+
 # Try to import LLM settings with fallback
 try:
     from config.llm.llm_settings import LLM_PROVIDER, DEFAULT_OLLAMA_MODEL, OLLAMA_BASE_URL
@@ -61,6 +71,9 @@ class ChatAgent(BaseAgent):
         # Initialize LLM client based on provider
         self._init_llm_client()
         
+        # Initialize MCP components if available
+        self._init_mcp_components()
+        
         # Chat configuration
         self.max_retries = 3
         self.retry_delay = 1
@@ -92,6 +105,29 @@ class ChatAgent(BaseAgent):
         except Exception as e:
             self.logger.warning(f"LLM client initialization failed, using mock client: {str(e)}")
             self.llm_client = MockLLMClient()
+    
+    def _init_mcp_components(self):
+        """Initialize MCP components if available."""
+        if MCP_AVAILABLE:
+            try:
+                self.mcp_client = MCPClient()
+                self.tool_registry = ToolRegistry()
+                self._register_mcp_tools()
+                self.logger.info("MCP components initialized successfully")
+            except Exception as e:
+                self.logger.warning(f"MCP components initialization failed: {str(e)}")
+                self.mcp_client = None
+                self.tool_registry = None
+        else:
+            self.logger.info("MCP components not available")
+            self.mcp_client = None
+            self.tool_registry = None
+    
+    def _register_mcp_tools(self):
+        """Register available MCP tools."""
+        if self.tool_registry:
+            # Tools are already registered in ToolRegistry.__init__()
+            self.logger.info("MCP tools registered")
     
     def run(self, **kwargs) -> Dict[str, Any]:
         """
@@ -144,7 +180,7 @@ class ChatAgent(BaseAgent):
                 "flight_id": flight_id
             }
     
-    def process_message(self, user_message: str, flight_id: Optional[str] = None) -> Dict[str, Any]:
+    async def process_message(self, user_message: str, flight_id: Optional[str] = None) -> Dict[str, Any]:
         """
         Process a user message and generate a response.
         
@@ -200,7 +236,7 @@ class ChatAgent(BaseAgent):
             
             # Generate response with available context
             self.logger.info(f"[ChatAgent] Generating response with context_available={context_available}")
-            response_text = self._generate_response(user_message, context_available)
+            response_text = await self._generate_response(user_message, context_available)
             self.logger.info(f"[ChatAgent] Generated response: {response_text[:200]}...")
             
             # Add to chat history
@@ -233,9 +269,9 @@ class ChatAgent(BaseAgent):
             self.logger.error(f"[ChatAgent] Returning error result: {error_result}")
             return error_result
     
-    def process_message_stream(self, user_message: str, flight_id: Optional[str] = None):
+    async def process_message_stream(self, user_message: str, flight_id: Optional[str] = None):
         """
-        Process a user message and generate a streaming response.
+        Process a user message and generate a streaming response with MCP tool integration.
         
         Args:
             user_message: The user's message
@@ -267,25 +303,98 @@ class ChatAgent(BaseAgent):
                 
                 yield {
                     "chunk": response_text,
-                    "status": "success",  # Changed from "waiting_for_context" to "success"
+                    "status": "success",
                     "context_available": False,
                     "timestamp": datetime.now().isoformat(),
                     "complete": True,
-                    "waiting_for_context": True  # Add this flag for debugging
+                    "waiting_for_context": True
                 }
                 return
-            
-            # Generate streaming response with available context
-            self.logger.info(f"[ChatAgent] Generating streaming response with context_available={context_available}")
             
             # Add user message to history before generating response
             self._add_to_history("user", user_message)
             
+            # 1. Check if we need PX4 expert consultation
+            needs_px4_expert = await self._should_use_px4_expert(user_message)
+            self.logger.info(f"[ChatAgent] PX4 expert consultation needed: {needs_px4_expert}")
+            
+            # Extract decision details for streaming
+            needs_expert = needs_px4_expert.get("needs_expert", False) if isinstance(needs_px4_expert, dict) else needs_px4_expert
+            confidence = needs_px4_expert.get("confidence", "none") if isinstance(needs_px4_expert, dict) else "unknown"
+            reason = needs_px4_expert.get("reason", "unknown") if isinstance(needs_px4_expert, dict) else "unknown"
+            
+            self.logger.info(f"[ChatAgent] Decision confidence: {confidence}, reason: {reason}")
+            
+            # 2. Prepare local flight context
+            local_context = None
+            if context_available and hasattr(self, 'base_log_parser_module') and self.base_log_parser_module:
+                local_context = self._extract_processed_results_context()
+            
+            # 3. Consult px4_agent if needed and confident
+            px4_response = None
+            if needs_expert and confidence in ["high", "medium"] and self.mcp_client:
+                # Show consultation status
+                yield {
+                    "chunk": "🔍 Consulting PX4 expert...",
+                    "status": "consulting_tools",
+                    "tool": "px4_agent",
+                    "confidence": confidence,
+                    "complete": False
+                }
+                
+                try:
+                    # Prepare context for px4_agent
+                    px4_context = self._prepare_px4_context(user_message, local_context)
+                    px4_response = await self._call_px4_expert(user_message, px4_context)
+                    
+                    success = px4_response.get('success', False)
+                    if success:
+                        yield {
+                            "chunk": "✅ Expert consultation complete",
+                            "status": "tools_complete",
+                            "complete": False
+                        }
+                    else:
+                        yield {
+                            "chunk": "⚠️ Expert consultation failed, using local data only",
+                            "status": "tools_failed",
+                            "complete": False
+                        }
+                        
+                except Exception as e:
+                    self.logger.warning(f"[ChatAgent] px4_agent consultation failed: {e}")
+                    yield {
+                        "chunk": "⚠️ Expert consultation failed, using local data only",
+                        "status": "tools_failed",
+                        "complete": False
+                    }
+            else:
+                if not needs_expert:
+                    self.logger.info(f"[ChatAgent] Skipping px4_agent - not needed")
+                elif confidence not in ["high", "medium"]:
+                    self.logger.warning(f"[ChatAgent] Skipping px4_agent - low confidence ({confidence})")
+                    yield {
+                        "chunk": f"Note: I wasn't entirely sure about this decision ({reason}), so I'm using flight data analysis.",
+                        "status": "low_confidence",
+                        "confidence": confidence,
+                        "complete": False
+                    }
+                elif not self.mcp_client:
+                    self.logger.warning(f"[ChatAgent] Skipping px4_agent - MCP client not available")
+                    yield {
+                        "chunk": "Note: PX4 expert system is not available, using flight data analysis.",
+                        "status": "mcp_unavailable",
+                        "complete": False
+                    }
+            
+            # 4. Generate streaming response
+            self.logger.info(f"[ChatAgent] Generating streaming response with context_available={context_available}")
+            
             full_response = ""
             chunk_count = 0
             
-            # Stream the response
-            for chunk_text in self._generate_response_stream(user_message, context_available):
+            # Stream the response using enhanced generation
+            for chunk_text in self._generate_response_stream_enhanced(user_message, context_available, px4_response):
                 chunk_count += 1
                 full_response += chunk_text
                 
@@ -329,48 +438,566 @@ class ChatAgent(BaseAgent):
                 "complete": True
             }
     
-    def _generate_response(self, user_message: str, context_available: bool) -> str:
-        """Generate a response using the appropriate template and context"""
+    async def _generate_response(self, user_message: str, context_available: bool) -> str:
+        """Generate a response using the appropriate template and context with MCP tool integration"""
         try:
-            self.logger.info(f"[ChatAgent] _generate_response called with context_available={context_available}")
+            self.logger.info(f"[RESPONSE_GEN] Starting response generation for: '{user_message}'")
+            self.logger.info(f"[RESPONSE_GEN] Context available: {context_available}")
             
-            # Get chat history as formatted string
-            chat_history = self._format_chat_history()
-            self.logger.info(f"[ChatAgent] Chat history length: {len(chat_history)} chars")
+            # 1. Check if we need PX4 expert consultation
+            self.logger.info(f"[RESPONSE_GEN] Step 1: Checking if PX4 expert consultation needed...")
+            decision_result = await self._should_use_px4_expert(user_message)
             
-            # Get context directly from processed results (not from summary agent)
-            log_summary = None
+            # Extract decision and confidence
+            needs_px4_expert = decision_result.get("needs_expert", False)
+            confidence = decision_result.get("confidence", "none")
+            reason = decision_result.get("reason", "unknown")
+            fallback_used = decision_result.get("fallback_used")
+            
+            self.logger.info(f"[RESPONSE_GEN] PX4 expert consultation needed: {needs_px4_expert}")
+            self.logger.info(f"[RESPONSE_GEN] Confidence: {confidence}, Reason: {reason}")
+            if fallback_used:
+                self.logger.warning(f"[RESPONSE_GEN] Fallback used: {fallback_used}")
+            
+            # 2. Prepare local flight context
+            self.logger.info(f"[RESPONSE_GEN] Step 2: Preparing local flight context...")
+            local_context = None
             if context_available and hasattr(self, 'base_log_parser_module') and self.base_log_parser_module:
-                self.logger.info(f"[ChatAgent] Using direct processed results for context")
-                log_summary = self._extract_processed_results_context()
-                self.logger.info(f"[ChatAgent] Extracted processed results context: {log_summary[:200] if log_summary else None}...")
+                self.logger.info(f"[RESPONSE_GEN] Using direct processed results for context")
+                local_context = self._extract_processed_results_context()
+                self.logger.info(f"[RESPONSE_GEN] Extracted processed results context: {len(local_context) if local_context else 0} chars")
+                self.logger.debug(f"[RESPONSE_GEN] Context preview: {local_context[:200] if local_context else 'None'}...")
             else:
-                self.logger.info(f"[ChatAgent] No processed results context available - context_available={context_available}, base_log_parser_module={hasattr(self, 'base_log_parser_module')}")
+                self.logger.info(f"[RESPONSE_GEN] No processed results context available")
+            
+            # 3. Consult px4_agent if needed and confident
+            px4_response = None
+            if needs_px4_expert and confidence in ["high", "medium"] and self.mcp_client:
+                self.logger.info(f"[RESPONSE_GEN] Step 3: Consulting px4_agent (confidence: {confidence})...")
+                try:
+                    # Prepare context for px4_agent
+                    px4_context = self._prepare_px4_context(user_message, local_context)
+                    self.logger.debug(f"[RESPONSE_GEN] Prepared px4 context keys: {list(px4_context.keys())}")
+                    
+                    px4_response = await self._call_px4_expert(user_message, px4_context)
+                    success = px4_response.get('success', False)
+                    self.logger.info(f"[RESPONSE_GEN] px4_agent consultation completed: {'SUCCESS' if success else 'FAILED'}")
+                    
+                    if success:
+                        data = px4_response.get('data', {})
+                        response_text = data.get('response', '') if isinstance(data, dict) else str(data)
+                        self.logger.info(f"[RESPONSE_GEN] px4_agent response length: {len(response_text)} chars")
+                    else:
+                        error_msg = px4_response.get('error', 'Unknown error')
+                        user_msg = px4_response.get('user_message', 'I encountered an issue consulting the PX4 expert.')
+                        self.logger.warning(f"[RESPONSE_GEN] px4_agent consultation failed: {error_msg}")
+                        self.logger.info(f"[RESPONSE_GEN] User-friendly message: {user_msg}")
+                        
+                except Exception as e:
+                    self.logger.warning(f"[RESPONSE_GEN] px4_agent consultation failed: {e}")
+                    px4_response = {
+                        "success": False,
+                        "error": str(e),
+                        "user_message": "I encountered an unexpected issue while consulting the PX4 expert. I'll try to help with the flight data available."
+                    }
+            else:
+                if not needs_px4_expert:
+                    self.logger.info(f"[RESPONSE_GEN] Skipping px4_agent - not needed")
+                elif confidence not in ["high", "medium"]:
+                    self.logger.warning(f"[RESPONSE_GEN] Skipping px4_agent - low confidence ({confidence})")
+                elif not self.mcp_client:
+                    self.logger.warning(f"[RESPONSE_GEN] Skipping px4_agent - MCP client not available")
+            
+            # 4. Generate response using appropriate template
+            self.logger.info(f"[RESPONSE_GEN] Step 4: Generating final response...")
+            
+            # Include decision transparency in response if confidence is low
+            transparency_message = ""
+            if confidence == "low" and fallback_used:
+                transparency_message = f"Note: I wasn't entirely sure about this decision ({reason}), so I'm using flight data analysis. "
+            elif confidence == "none":
+                transparency_message = f"Note: I couldn't make a confident decision ({reason}), so I'm using flight data analysis. "
+            
+            if px4_response and px4_response.get("success"):
+                self.logger.info(f"[RESPONSE_GEN] Using enhanced template with both local and expert context")
+                response = await self._generate_enhanced_response(user_message, local_context, px4_response["data"])
+            else:
+                self.logger.info(f"[RESPONSE_GEN] Using standard template with local context only")
+                # If px4_agent failed, include the user-friendly error message in the response
+                if px4_response and not px4_response.get("success"):
+                    user_error_msg = px4_response.get("user_message", "")
+                    if user_error_msg:
+                        self.logger.info(f"[RESPONSE_GEN] Including user-friendly error message: {user_error_msg}")
+                        # Prepend the error message to the response
+                        standard_response = await self._generate_standard_response(user_message, local_context)
+                        response = f"{user_error_msg}\n\n{standard_response}"
+                    else:
+                        response = await self._generate_standard_response(user_message, local_context)
+                else:
+                    response = await self._generate_standard_response(user_message, local_context)
+            
+            # Add transparency message if needed
+            if transparency_message:
+                response = transparency_message + response
+            
+            self.logger.info(f"[RESPONSE_GEN] Final response generated: {len(response)} chars")
+            self.logger.debug(f"[RESPONSE_GEN] Response preview: {response[:200]}...")
+            
+            return response
+            
+        except Exception as e:
+            self.logger.error(f"[RESPONSE_GEN] Error generating response: {str(e)}", exc_info=True)
+            return "I encountered an error while processing your question. Please try again later."
+    
+    async def _generate_enhanced_response(self, user_message: str, local_context: str, px4_response: Dict[str, Any]) -> str:
+        """
+        Generate enhanced response combining local flight data with PX4 expert knowledge.
+        
+        Args:
+            user_message: The user's question
+            local_context: Local flight data context
+            px4_response: Response from px4_agent
+            
+        Returns:
+            Enhanced response combining both sources
+        """
+        try:
+            # Extract PX4 response text
+            px4_text = self._extract_px4_response_text(px4_response)
+            
+            # Use the proper template system for consistency
+            prompt = self.template_manager.render_template(
+                "chat_with_tools",
+                user_message=user_message,
+                local_context=local_context if local_context else "No flight data available",
+                px4_expert_response=px4_text if px4_text else "No expert consultation available"
+            )
+            
+            # Call LLM with rendered template
+            response = self._call_llm_with_retry(prompt)
+            
+            if not response or response.startswith("Error"):
+                self.logger.warning(f"[ChatAgent] Enhanced response generation failed: {response}")
+                return "I'm sorry, I couldn't generate an enhanced response at this time. Please try again."
+            
+            return response
+            
+        except Exception as e:
+            self.logger.error(f"[ChatAgent] Error generating enhanced response: {str(e)}", exc_info=True)
+            return "I encountered an error while generating an enhanced response. Please try again later."
+    
+    def _extract_px4_response_text(self, px4_response: Dict[str, Any]) -> str:
+        """
+        Extract text response from px4_agent response.
+        
+        Args:
+            px4_response: Response from px4_agent
+            
+        Returns:
+            Extracted response text
+        """
+        if not px4_response or not isinstance(px4_response, dict):
+            return ""
+        
+        # Try different response formats
+        if 'response' in px4_response:
+            return px4_response['response']
+        elif 'data' in px4_response and isinstance(px4_response['data'], dict):
+            return px4_response['data'].get('response', '')
+        elif 'data' in px4_response:
+            return str(px4_response['data'])
+        else:
+            return str(px4_response)
+    
+    async def _generate_standard_response(self, user_message: str, local_context: str) -> str:
+        """
+        Generate standard response using only local flight data.
+        
+        Args:
+            user_message: The user's question
+            local_context: Local flight data context
+            
+        Returns:
+            Standard response using flight data only
+        """
+        try:
+            # Get chat history
+            chat_history = self._format_chat_history()
             
             # Generate prompt using template manager
-            self.logger.info(f"[ChatAgent] Generating prompt with template manager")
             prompt = self.template_manager.render_chat_template(
                 user_message=user_message,
                 chat_history=chat_history,
-                log_summary=log_summary,
-                context_available=context_available
+                log_summary=local_context,
+                context_available=bool(local_context)
             )
-            self.logger.info(f"[ChatAgent] Generated prompt length: {len(prompt) if prompt else 0} chars")
             
             # Call LLM with retry logic
-            self.logger.info(f"[ChatAgent] Calling LLM with retry logic")
             response = self._call_llm_with_retry(prompt)
-            self.logger.info(f"[ChatAgent] LLM response: {response[:200] if response else None}...")
             
             if not response or response.startswith("Error"):
-                self.logger.warning(f"[ChatAgent] LLM returned error or empty response: {response}")
+                self.logger.warning(f"[ChatAgent] Standard response generation failed: {response}")
                 return "I'm sorry, I couldn't generate a response at this time. Please try again."
             
             return response
             
         except Exception as e:
-            self.logger.error(f"[ChatAgent] Error generating response: {str(e)}", exc_info=True)
+            self.logger.error(f"[ChatAgent] Error generating standard response: {str(e)}", exc_info=True)
             return "I encountered an error while processing your question. Please try again later."
+    
+    async def _should_use_px4_expert(self, user_message: str) -> Dict[str, Any]:
+        """
+        Determine if query needs PX4 codebase expertise using LLM.
+        Returns transparent decision with confidence level.
+        
+        Args:
+            user_message: The user's question
+            
+        Returns:
+            Dict with decision, confidence, reason, and any fallback used
+        """
+        if not self.mcp_client or not self.tool_registry:
+            self.logger.info(f"[TOOL_SELECTION] MCP components not available, skipping expert consultation")
+            return {
+                "needs_expert": False,
+                "confidence": "none",
+                "reason": "MCP components not available",
+                "fallback_used": None,
+                "error": "MCP client or tool registry not initialized"
+            }
+        
+        try:
+            self.logger.info(f"[TOOL_SELECTION] Analyzing query for PX4 expert consultation: '{user_message}'")
+            
+            # Create tool selection prompt
+            tool_descriptions = self.tool_registry.get_tools_for_llm()
+            self.logger.debug(f"[TOOL_SELECTION] Available tools: {tool_descriptions}")
+            
+            tool_selection_prompt = f"""
+You are a flight data analysis assistant. Analyze this user query and determine if you need to consult a PX4 codebase expert.
+
+User Query: "{user_message}"
+
+Available MCP Tools:
+{tool_descriptions}
+
+The PX4 expert can help with:
+- Technical PX4 system questions (failsafes, algorithms, flight modes)
+- Parameter explanations and effects
+- Code implementation details
+- System architecture questions
+
+You can answer directly using flight data for:
+- Specific flight timeline questions ("what happened at 5:30?")
+- Flight statistics ("max altitude", "flight duration")
+- Data analysis ("battery voltage over time")
+- Log-specific events and readings
+
+Respond with only: YES or NO
+YES = Need PX4 expert consultation
+NO = Can answer with flight data alone
+"""
+            
+            self.logger.debug(f"[TOOL_SELECTION] Tool selection prompt: {tool_selection_prompt}")
+            
+            # Call LLM to make decision
+            decision = self._call_llm_with_retry(tool_selection_prompt)
+            
+            # Parse response transparently
+            result = self._parse_tool_selection_response(decision, user_message)
+            
+            self.logger.info(f"[TOOL_SELECTION] Final decision: {result}")
+            
+            return result
+            
+        except Exception as e:
+            self.logger.error(f"[TOOL_SELECTION] Error in tool selection: {e}")
+            return {
+                "needs_expert": False,
+                "confidence": "none",
+                "reason": f"Tool selection failed: {str(e)}",
+                "fallback_used": None,
+                "error": str(e)
+            }
+    
+    def _parse_tool_selection_response(self, decision: str, user_message: str) -> Dict[str, Any]:
+        """
+        Transparently parse the LLM's tool selection response.
+        
+        Args:
+            decision: Raw LLM response
+            user_message: Original user message for context
+            
+        Returns:
+            Dict with decision, confidence, reason, and any fallback used
+        """
+        # Clean and normalize the response
+        decision = decision.strip().upper() if decision else ""
+        self.logger.info(f"[TOOL_SELECTION] LLM decision: '{decision}' for query: '{user_message}'")
+        
+        # Strategy 1: Direct YES/NO matching (highest confidence)
+        if decision in ["YES", "NO"]:
+            result = decision == "YES"
+            self.logger.debug(f"[TOOL_SELECTION] Direct match: {decision} -> {result}")
+            return {
+                "needs_expert": result,
+                "confidence": "high",
+                "reason": f"direct_match: {decision}",
+                "fallback_used": None,
+                "llm_response": decision
+            }
+        
+        # Strategy 2: Clear but non-standard response
+        if decision and len(decision) < 50:  # Reasonable length for a decision
+            # Check for clear intent with very strict matching
+            # Only classify as clear if it's unambiguous and contains specific words
+            decision_words = decision.split()
+            
+            # Check for clear YES intent (must contain YES or NEED without NO)
+            has_yes_intent = any(word in ["YES", "NEED", "EXPERT", "CONSULT"] for word in decision_words)
+            has_no_intent = any(word in ["NO"] for word in decision_words)
+            
+            if has_yes_intent and not has_no_intent:
+                return {
+                    "needs_expert": True,
+                    "confidence": "medium",
+                    "reason": "clear_intent_yes",
+                    "fallback_used": None,
+                    "llm_response": decision
+                }
+            elif has_no_intent and not has_yes_intent:
+                return {
+                    "needs_expert": False,
+                    "confidence": "medium", 
+                    "reason": "clear_intent_no",
+                    "fallback_used": None,
+                    "llm_response": decision
+                }
+        
+        # Strategy 3: Unclear response - fail transparently
+        if decision:
+            self.logger.warning(f"[TOOL_SELECTION] Unclear LLM response: '{decision}'")
+            return {
+                "needs_expert": False,  # Default to flight data for safety
+                "confidence": "low",
+                "reason": f"unclear_llm_response: '{decision}'",
+                "fallback_used": "default_to_flight_data",
+                "llm_response": decision,
+                "warning": "LLM response was unclear, defaulting to flight data analysis"
+            }
+        else:
+            self.logger.error(f"[TOOL_SELECTION] Empty LLM response")
+            return {
+                "needs_expert": False,
+                "confidence": "none",
+                "reason": "empty_llm_response",
+                "fallback_used": "default_to_flight_data",
+                "llm_response": "",
+                "error": "LLM returned empty response"
+            }
+    
+    def _analyze_user_message_keywords(self, user_message: str) -> bool:
+        """
+        DEPRECATED: This method used hardcoded keyword analysis.
+        Replaced with transparent error handling that fails fast and clearly.
+        
+        Args:
+            user_message: The user's message
+            
+        Returns:
+            Always returns False (use flight data) to avoid hardcoded decisions
+        """
+        self.logger.warning("[TOOL_SELECTION] DEPRECATED: _analyze_user_message_keywords called - using transparent error handling instead")
+        return False  # Default to flight data for safety
+    
+    async def _call_px4_expert(self, query: str, flight_context: Dict[str, Any] = None) -> Dict[str, Any]:
+        """
+        Call px4_agent with query and optional flight context.
+        
+        Args:
+            query: The query to send to px4_agent
+            flight_context: Optional flight data context
+            
+        Returns:
+            Standardized response from px4_agent with transparent error information
+        """
+        if not self.mcp_client:
+            self.logger.warning(f"[PX4_EXPERT] MCP client not available")
+            return {
+                "success": False, 
+                "data": None, 
+                "error": "MCP client not available",
+                "user_message": "The PX4 expert system is not available. Error: MCP client not initialized.",
+                "debug_info": "Check MCP server configuration and ensure px4_agent is running",
+                "error_type": "mcp_client_unavailable"
+            }
+        
+        try:
+            self.logger.info(f"[PX4_EXPERT] Calling px4_agent with query: '{query}'")
+            
+            # Prepare context for px4_agent
+            context = {
+                "query": query,
+                "timestamp": datetime.now().isoformat()
+            }
+            
+            if flight_context:
+                context["flight_data"] = flight_context
+                self.logger.debug(f"[PX4_EXPERT] Flight context provided: {len(str(flight_context))} chars")
+            else:
+                self.logger.debug(f"[PX4_EXPERT] No flight context provided")
+            
+            self.logger.debug(f"[PX4_EXPERT] Calling MCP tool with context: {json.dumps(context, indent=2)}")
+            
+            # Call px4_agent
+            result = await self.mcp_client.call_tool("px4_agent", query, context)
+            
+            success = result.get('success', False)
+            self.logger.info(f"[PX4_EXPERT] Consultation result: {'SUCCESS' if success else 'FAILED'}")
+            
+            if success:
+                data = result.get('data', {})
+                response_text = data.get('response', '') if isinstance(data, dict) else str(data)
+                self.logger.info(f"[PX4_EXPERT] Response length: {len(response_text)} chars")
+                self.logger.debug(f"[PX4_EXPERT] Full response: {response_text}")
+            else:
+                error = result.get('error', 'Unknown error')
+                self.logger.warning(f"[PX4_EXPERT] Consultation failed: {error}")
+                
+                # Provide specific user feedback based on error type
+                if "timeout" in error.lower():
+                    user_message = "The PX4 expert consultation timed out. I'll provide an answer based on the flight data available."
+                    error_type = "timeout"
+                elif "connection" in error.lower():
+                    user_message = "I couldn't connect to the PX4 expert system. I'll help you with the flight data I have access to."
+                    error_type = "connection_error"
+                elif "not found" in error.lower() or "404" in error:
+                    user_message = "The PX4 expert service is not available. I'll answer using the flight data."
+                    error_type = "service_unavailable"
+                else:
+                    user_message = "I encountered an issue consulting the PX4 expert. I'll try to help with the flight data available."
+                    error_type = "unknown_error"
+                
+                result["user_message"] = user_message
+                result["error_type"] = error_type
+                result["debug_info"] = f"Error details: {error}"
+            
+            return result
+            
+        except asyncio.TimeoutError:
+            self.logger.error(f"[PX4_EXPERT] Timeout calling px4_agent")
+            return {
+                "success": False, 
+                "data": None, 
+                "error": "Request timeout",
+                "user_message": "The PX4 expert consultation timed out. I'll provide an answer based on the flight data available.",
+                "error_type": "timeout",
+                "debug_info": "MCP server took too long to respond"
+            }
+        except aiohttp.ClientError as e:
+            self.logger.error(f"[PX4_EXPERT] Connection error calling px4_agent: {e}")
+            return {
+                "success": False, 
+                "data": None, 
+                "error": f"Connection error: {str(e)}",
+                "user_message": "I couldn't connect to the PX4 expert system. I'll help you with the flight data I have access to.",
+                "error_type": "connection_error",
+                "debug_info": f"Network error: {str(e)}"
+            }
+        except Exception as e:
+            self.logger.error(f"[PX4_EXPERT] Unexpected error calling px4_agent: {e}")
+            return {
+                "success": False, 
+                "data": None, 
+                "error": str(e),
+                "user_message": "I encountered an unexpected issue while consulting the PX4 expert. I'll try to help with the flight data available.",
+                "error_type": "unexpected_error",
+                "debug_info": f"Unexpected error: {str(e)}"
+            }
+    
+    def _prepare_px4_context(self, user_message: str, flight_context: str) -> Dict[str, Any]:
+        """
+        Prepare intelligent context for px4_agent.
+        
+        Args:
+            user_message: The user's question
+            flight_context: Available flight data context
+            
+        Returns:
+            Context dictionary for px4_agent
+        """
+        context = {
+            "user_query": user_message,
+            "timestamp": datetime.now().isoformat()
+        }
+        
+        # Extract flight summary if available
+        if hasattr(self, 'base_log_parser_module') and self.base_log_parser_module:
+            try:
+                context["flight_summary"] = self._extract_flight_summary()
+            except Exception as e:
+                self.logger.warning(f"Could not extract flight summary: {e}")
+        
+        # Extract detected issues if available
+        if hasattr(self, 'base_log_parser_module') and self.base_log_parser_module:
+            try:
+                context["detected_issues"] = self._extract_detected_issues()
+            except Exception as e:
+                self.logger.warning(f"Could not extract detected issues: {e}")
+        
+        # Extract relevant parameters based on user message
+        if hasattr(self, 'base_log_parser_module') and self.base_log_parser_module:
+            try:
+                context["relevant_parameters"] = self._extract_relevant_parameters(user_message)
+            except Exception as e:
+                self.logger.warning(f"Could not extract relevant parameters: {e}")
+        
+        return context
+    
+    def _extract_flight_summary(self) -> str:
+        """Extract flight summary from processed results."""
+        try:
+            if hasattr(self, 'base_log_parser_module') and self.base_log_parser_module:
+                results = self.base_log_parser_module.get_processed_results()
+                if results and 'summary' in results:
+                    return results['summary']
+        except Exception as e:
+            self.logger.warning(f"Could not extract flight summary: {e}")
+        return ""
+    
+    def _extract_detected_issues(self) -> List[str]:
+        """Extract detected issues from processed results."""
+        try:
+            if hasattr(self, 'base_log_parser_module') and self.base_log_parser_module:
+                results = self.base_log_parser_module.get_processed_results()
+                if results and 'health_check_results' in results:
+                    issues = []
+                    for check_name, check_result in results['health_check_results'].items():
+                        if check_result.get('status') == 'FAIL':
+                            issues.append(f"{check_name}: {check_result.get('message', 'Failed')}")
+                    return issues
+        except Exception as e:
+            self.logger.warning(f"Could not extract detected issues: {e}")
+        return []
+    
+    def _extract_relevant_parameters(self, user_message: str) -> Dict[str, Any]:
+        """Extract parameters relevant to the user's question."""
+        try:
+            if hasattr(self, 'base_log_parser_module') and self.base_log_parser_module:
+                results = self.base_log_parser_module.get_processed_results()
+                if results and 'parameters' in results:
+                    # Simple keyword matching for now
+                    relevant_params = {}
+                    message_lower = user_message.lower()
+                    
+                    for param_name, param_value in results['parameters'].items():
+                        if any(keyword in message_lower for keyword in [param_name.lower(), 'parameter', 'param']):
+                            relevant_params[param_name] = param_value
+                    
+                    return relevant_params
+        except Exception as e:
+            self.logger.warning(f"Could not extract relevant parameters: {e}")
+        return {}
     
     def _generate_response_stream(self, user_message: str, context_available: bool):
         """Generate a streaming response using the appropriate template and context"""
@@ -404,9 +1031,50 @@ class ChatAgent(BaseAgent):
             self.logger.info(f"[ChatAgent] Calling LLM with streaming")
             for chunk in self._call_llm_stream(prompt):
                 yield chunk
-            
+                
         except Exception as e:
             self.logger.error(f"[ChatAgent] Error generating streaming response: {str(e)}", exc_info=True)
+            yield "I encountered an error while processing your question. Please try again later."
+    
+    def _generate_response_stream_enhanced(self, user_message: str, context_available: bool, px4_response: Dict[str, Any] = None):
+        """Generate a streaming response with MCP tool integration"""
+        try:
+            self.logger.info(f"[ChatAgent] _generate_response_stream_enhanced called with context_available={context_available}")
+            
+            # Get local context
+            local_context = None
+            if context_available and hasattr(self, 'base_log_parser_module') and self.base_log_parser_module:
+                local_context = self._extract_processed_results_context()
+            
+            # Use enhanced response generation with MCP tools
+            if px4_response and px4_response.get("success"):
+                # Use enhanced template with both local and expert context
+                px4_text = self._extract_px4_response_text(px4_response)
+                
+                # Use the proper template system
+                prompt = self.template_manager.render_template(
+                    "chat_with_tools",
+                    user_message=user_message,
+                    local_context=local_context if local_context else "No flight data available",
+                    px4_expert_response=px4_text if px4_text else "No expert consultation available"
+                )
+            else:
+                # Use standard template with local context only
+                chat_history = self._format_chat_history()
+                prompt = self.template_manager.render_chat_template(
+                    user_message=user_message,
+                    chat_history=chat_history,
+                    log_summary=local_context,
+                    context_available=context_available
+                )
+            
+            # Call LLM with streaming
+            self.logger.info(f"[ChatAgent] Calling LLM with enhanced streaming")
+            for chunk in self._call_llm_stream(prompt):
+                yield chunk
+                
+        except Exception as e:
+            self.logger.error(f"[ChatAgent] Error generating enhanced streaming response: {str(e)}", exc_info=True)
             yield "I encountered an error while processing your question. Please try again later."
     
     def _is_summary_context_available(self) -> bool:

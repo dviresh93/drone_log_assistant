@@ -659,20 +659,37 @@ const AISummary = ({
     
     // Extract the raw text from various possible locations
     let rawText = '';
-    if (summary.data?.summary) {
-      rawText = summary.data.summary;
-    } else if (summary.summary) {
-      rawText = summary.summary;
-    } else if (summary.raw_response) {
-      rawText = summary.raw_response;
-    } else if (summary.partial_content) {
-      rawText = summary.partial_content;  // CRITICAL FIX: Handle streamed content
+    try {
+      if (summary.data?.summary) {
+        rawText = summary.data.summary;
+      } else if (summary.summary) {
+        rawText = summary.summary;
+      } else if (summary.raw_response) {
+        rawText = summary.raw_response;
+      } else if (summary.partial_content) {
+        rawText = summary.partial_content;  // CRITICAL FIX: Handle streamed content
+      }
+    } catch (error) {
+      console.error('Error extracting streaming content:', error);
+      rawText = 'Error displaying streaming content';
+    }
+
+    if (!rawText || typeof rawText !== 'string') {
+      return null;
     }
     
-    if (!rawText) return null;
-    
     // Convert markdown-style text to HTML for better display
-    const formatText = (text) => {
+    const formatText = (text, isStreaming = false) => {
+      // For streaming content, use minimal formatting to avoid corruption
+      if (isStreaming) {
+        return text
+          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
+          .replace(/### (.*?)$/gm, '<h3>$1</h3>') // H3 headers
+          .replace(/\n\n/g, '</p><p>') // Paragraphs
+          .replace(/\n/g, '<br/>'); // Line breaks
+      }
+      
+      // For completed content, use full formatting
       return text
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
         .replace(/### (.*?)$/gm, '<h3>$1</h3>') // H3 headers
@@ -690,8 +707,8 @@ const AISummary = ({
             <div className="analysis-badge">
               <span className="badge-text">{reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report</span>
               {summary.streaming && (
-                <span className="streaming-status-badge">
-                  📡 Live Stream
+                <span className="streaming-status-badge active">
+                  📡 Streaming...
                 </span>
               )}
             </div>
@@ -699,7 +716,9 @@ const AISummary = ({
           <div className="analysis-content">
             <div 
               className="raw-text-content"
-              dangerouslySetInnerHTML={{ __html: `<p>${formatText(rawText)}</p>` }}
+              dangerouslySetInnerHTML={{ 
+                __html: `<p>${formatText(rawText, summary.streaming)}</p>` 
+              }}
               style={{
                 lineHeight: '1.6',
                 fontSize: '14px',

@@ -49,3 +49,50 @@ Thumbs.db
 *.mov
 *.wmv
 
+# Environment and Configuration Files
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+config.env
+secrets.env
+*.env
+
+# API Keys and Secrets
+api_keys.json
+secrets.json
+credentials.json
+keys.json
+
+# Configuration files with sensitive data
+config/secrets.yaml
+config/keys.yaml
+config/credentials.yaml
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Cache directories
+.cache/
+cache/
+__pycache__/
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+tmp/
+
+
+px4_agent
+
+setup-nvidia-docker.sh
+
+fix-nvidia-docker.sh
+
+test_fixes.py
+
+backend/test_transparent_errors.py

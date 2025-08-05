@@ -1,229 +1,96 @@
-# ULog Parser Webapp - Architecture Discussion
+# Discussion Summary & Implementation Plan
 
-## Application Goal
-Analyze drone flight logs (.ulg files) and provide AI-powered insights through chat and summary interfaces.
+## Problem Statement
+Current chatbot has hardcoded expert selection in `chat_agent.py:648` - `_should_use_px4_expert()` method uses binary YES/NO logic for single expert (px4_agent only).
 
-## Current Architecture Issues
+**Goal**: Transform to multi-expert orchestration where LLM intelligently selects and coordinates multiple experts.
 
-**Overengineered**: You have a complex LangGraph orchestrator with state management when you just need:
-1. Process file → Get results
-2. Generate summary 
-3. Answer questions about results
+## Key Discussion Points
 
-**Major Bottlenecks**:
-- Ollama model loading (60s startup)
-- Synchronous LLM calls blocking everything
-- Complex workflow state management
-- Polling every 2s instead of WebSockets
+### Architecture Decision
+- **Considered**: LangGraph for workflow orchestration
+- **Decision**: Avoid LangGraph - over-engineered for our use case
+- **Chosen**: Enhance Chat Agent directly (no separate Router needed)
 
-## Current Flow Analysis
-```
-Frontend (React) 
-    ↓ (polling every 2s)
-Flask Gateway 
-    ↓ 
-LangGraph Orchestrator (complex state mgmt)
-    ↓
-ProcessUlogCallback (25-60s) → SummaryAgent (15-30s) → ChatAgent (5-15s/msg)
-    ↓
-Ollama Service (cold start 60s)
-```
+### Router Analysis
+- **Initial idea**: Chat Agent → Router → Experts
+- **Question**: Why is Router necessary?
+- **Conclusion**: Router unnecessary for single entry point with simple workflows
+- **Final approach**: Chat Agent handles expert selection directly
 
-## Simpler Architecture Proposal
+### Auto-Discovery Approach
+- Experts self-describe capabilities and availability
+- Expert Registry scans modules/experts/ at startup
+- LLM receives dynamic expert descriptions for routing decisions
+- Registry initializes once, no per-request queries
 
-```
-Frontend → FastAPI → Background Tasks
-                  ↓
-            [File Processing] → [Cache Results] 
-                  ↓
-            [LLM Service] → [Stream Responses]
-```
-
-**Key Changes**:
-1. **Remove LangGraph** - Use simple background tasks (Celery/FastAPI BackgroundTasks)
-2. **Pre-load models** - Keep LLM warm in container
-3. **Stream responses** - Don't block on LLM calls
-4. **WebSocket updates** - Replace polling
-5. **Cache everything** - Results, summaries, common queries
-
-## UX Flow Preserved
-- Same upload → process → chat/summary flow
-- Real-time updates via WebSocket
-- Faster responses (5s vs 60s)
-
-## WebSocket UX Flow Implementation
-
-### Target User Experience Flow
+## Final Architecture
 
 ```mermaid
-sequenceDiagram
-    participant User
-    participant Frontend
-    participant WebSocket
-    participant Backend
-    participant SessionManager
-    participant ProcessUlogCallback
-    participant SummaryAgent
-    participant Ollama
-
-    Note over User, Ollama: 1. FILE UPLOAD PHASE
-    User->>Frontend: Select .ulg file(s)
-    Frontend->>Backend: POST /upload (FormData)
-    Backend->>SessionManager: Create session(flight_id)
-    Backend->>Frontend: Return flight_id + WebSocket endpoint
-    Frontend->>WebSocket: Connect to /ws/{flight_id}
-    WebSocket->>Backend: Accept connection
+graph TD
+    A[User Query] --> B[Chat Agent]
+    B --> C{LLM Decision}
+    C --> D[PX4 Expert]
+    C --> E[Flight Data Expert] 
+    C --> F[Health Check Expert]
+    C --> G[Parameter Expert]
+    D --> H[Result Synthesis]
+    E --> H
+    F --> H
+    G --> H
+    H --> I[Response to User]
     
-    Note over User, Ollama: 2. PROCESSING PHASE (Real-time updates)
-    Backend->>ProcessUlogCallback: Start processing (background)
-    Backend->>WebSocket: Emit: {"status": "processing", "message": "Validating file..."}
-    Frontend->>User: Show spinner + "Validating file..."
-    
-    ProcessUlogCallback->>Backend: File validation complete
-    Backend->>WebSocket: Emit: {"status": "processing", "message": "Analyzing flight data..."}
-    Frontend->>User: Update spinner: "Analyzing flight data..."
-    
-    ProcessUlogCallback->>Backend: Processing complete
-    Backend->>WebSocket: Emit: {"status": "completed", "results": {...}}
-    Frontend->>User: Hide spinner, show results tabs
-    
-    Note over User, Ollama: 3. AI SUMMARY PHASE (Auto-triggered)
-    Backend->>SummaryAgent: Start summary generation
-    Backend->>WebSocket: Emit: {"summary_status": "generating", "message": "Generating AI summary..."}
-    Frontend->>User: Show AI Summary tab with spinner
-    
-    SummaryAgent->>Ollama: Generate summary (streaming)
-    Ollama-->>SummaryAgent: Stream chunks
-    SummaryAgent->>Backend: Stream each chunk
-    Backend->>WebSocket: Emit: {"summary_chunk": "text..."}
-    Frontend->>User: Append text progressively
-    
-    SummaryAgent->>Backend: Summary complete
-    Backend->>WebSocket: Emit: {"summary_status": "completed"}
-    Frontend->>User: Show complete summary, enable chat
-    
-    Note over User, Ollama: 4. CHAT PHASE (User-initiated)
-    User->>Frontend: Type question in chat
-    Frontend->>Backend: POST /chat/{flight_id}/message
-    Backend->>Ollama: Generate response (streaming)
-    Ollama-->>Backend: Stream response chunks
-    Backend->>Frontend: Stream response chunks
-    Frontend->>User: Show response progressively
+    subgraph Startup["Initialization"]
+        J[Expert Registry] --> K[Scan modules/experts/]
+        K --> L[Build expert descriptions]
+        L --> B
+    end
 ```
 
-### Key UX Improvements
+## Implementation Plan
 
-**Before (Polling):**
-- 2-second delay between status changes
-- 30-90 HTTP requests per session
-- Frozen UI during long operations
-- No progress indication during AI operations
+### Current State
+- `chat_agent.py` has `_should_use_px4_expert()` binary decision
+- Single px4_agent via MCP integration
+- Hardcoded YES/NO logic
 
-**After (WebSocket):**
-- **Real-time status updates** (0-100ms delay)
-- **Single persistent connection** (1 request vs 30-90)
-- **Progressive text building** for AI responses
-- **Live progress indicators** with specific messages
-- **Immediate UI feedback** for all state changes
+### Target State
+- Chat Agent with expert auto-discovery
+- Multiple experts (px4, flight_data, health_check, parameter)
+- LLM-driven intelligent expert selection
+- Result synthesis from multiple experts
 
-### Technical Implementation Points
+### Steps
+1. **Create Expert Infrastructure**
+   - `backend/modules/experts/base_expert.py` - Expert interface
+   - `backend/modules/experts/expert_registry.py` - Auto-discovery system
 
-**Backend WebSocket Events:**
-```javascript
-// Processing events
-{"type": "processing", "status": "processing", "message": "Validating file..."}
-{"type": "processing", "status": "processing", "message": "Analyzing flight data..."}
-{"type": "processing", "status": "completed", "results": {...}}
+2. **Implement Experts**
+   - `backend/modules/experts/px4_expert.py` - Wrap existing MCP px4_agent
+   - `backend/modules/experts/flight_data_expert.py` - Direct flight data analysis
+   - Additional experts as needed
 
-// Summary events  
-{"type": "summary", "status": "generating", "message": "Generating AI summary..."}
-{"type": "summary", "status": "streaming", "chunk": "The flight analysis shows..."}
-{"type": "summary", "status": "completed"}
+3. **Enhance Chat Agent**
+   - Replace `_should_use_px4_expert()` with multi-expert selection
+   - Add expert registry initialization
+   - Implement result synthesis from multiple experts
+   - Maintain existing streaming functionality
 
-// Chat events
-{"type": "chat", "status": "streaming", "chunk": "Based on the analysis..."}
-{"type": "chat", "status": "completed"}
-```
+4. **Testing & Validation**
+   - Ensure responses maintain current quality
+   - Verify streaming performance
+   - Test auto-discovery of new experts
 
-**Frontend WebSocket Handling:**
-```javascript
-const ws = new WebSocket(`ws://localhost:5000/ws/${flightId}`);
+## Key Files to Modify
+- `backend/modules/agents/chat_agent.py` - Main integration point
+- New expert system files (base_expert.py, expert_registry.py, individual experts)
 
-ws.onmessage = (event) => {
-  const data = JSON.parse(event.data);
-  
-  switch(data.type) {
-    case 'processing':
-      updateProcessingStatus(data);
-      break;
-    case 'summary':
-      updateSummaryStatus(data);
-      break;
-    case 'chat':
-      updateChatResponse(data);
-      break;
-  }
-};
-```
-
-### Logging Strategy for Troubleshooting
-
-**Backend Logging:**
-```python
-# WebSocket connection events
-logger.info(f"[WS] Client connected: {flight_id}")
-logger.info(f"[WS] Client disconnected: {flight_id}")
-
-# Status emission events
-logger.info(f"[WS] Emitting status: {status} for {flight_id}")
-logger.debug(f"[WS] Status payload: {payload}")
-
-# Error handling
-logger.error(f"[WS] Connection error: {error} for {flight_id}")
-logger.error(f"[WS] Message send failed: {error} for {flight_id}")
-```
-
-**Frontend Logging:**
-```javascript
-// Connection events
-console.log(`[WS] Connecting to ${wsUrl}`);
-console.log(`[WS] Connected successfully`);
-console.log(`[WS] Connection closed: ${event.code} - ${event.reason}`);
-
-// Message handling
-console.log(`[WS] Received: ${event.data}`);
-console.log(`[WS] Parsed message:`, parsedData);
-
-// Error handling
-console.error(`[WS] Connection error:`, error);
-console.error(`[WS] Message handling error:`, error);
-```
-
-### Fallback Strategy
-
-**WebSocket Failure Handling:**
-1. **Connection lost**: Automatically fallback to polling
-2. **Initial connection failed**: Start polling immediately
-3. **Message parsing errors**: Log error, continue with valid messages
-4. **Backend errors**: Emit error events to frontend
-
-**Graceful Degradation:**
-```javascript
-// Frontend fallback logic
-if (!websocketConnected) {
-  console.warn('[WS] WebSocket unavailable, falling back to polling');
-  startPolling(flightId);
-}
-```
-
-## Critical Questions
-1. Do we need LangGraph complexity for this use case?
-2. Is the current workflow state management necessary?
-3. Can we achieve the same UX with simpler architecture?
-4. What are the must-preserve features?
-
-## Bottom Line
-Your current system is like using a Ferrari to deliver pizza. The goal is simple but the implementation is complex. A basic async task queue + streaming LLM would be 10x simpler and faster.
+## Success Criteria
+- LLM can dynamically discover and select appropriate experts
+- Multiple experts can be called for complex queries
+- Results properly synthesized into coherent responses
+- New experts automatically discovered when added
+- Current functionality preserved
 
 ---
-*Discussion points for optimization planning*
+*Ready for todo implementation*

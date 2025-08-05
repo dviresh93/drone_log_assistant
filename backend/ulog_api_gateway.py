@@ -17,6 +17,7 @@ import time
 import subprocess
 import signal
 import json
+import asyncio
 from functools import lru_cache
 
 from modules.process_ulog_callback import ProcessUlogCallback
@@ -106,8 +107,8 @@ class UlogApiGateway:
         self.app.route('/model_status', methods=['GET'])(self.model_status)
         self.app.route('/admin/llm_logs', methods=['GET'])(self.view_llm_logs)
         self.app.route('/get_model_info', methods=['GET'])(self.get_model_info)
-        # self.app.route('/api/frontend_log', methods=['POST'])(self.frontend_log_endpoint)
-        # self.app.route('/api/frontend_logs', methods=['GET'])(self.view_frontend_logs)
+        self.app.route('/api/frontend_log', methods=['POST'])(self.frontend_log_endpoint)
+        self.app.route('/api/frontend_logs', methods=['GET'])(self.view_frontend_logs)
         
         # LangGraph orchestration endpoints - now using flight_id as session key
         self.app.route('/api/orchestration/<flight_id>/status', methods=['GET'])(self.get_orchestration_status_endpoint)
@@ -280,8 +281,6 @@ class UlogApiGateway:
                 return jsonify({'error': 'No batch log files found'}), 404
                 
             if os.path.exists(log_file_path):
-                self.base_log_parser_module.log_files = log_file_path
-                
                 # Create response without AI summary in headers
                 response = send_file(
                     log_file_path,
@@ -398,16 +397,39 @@ class UlogApiGateway:
             # Save uploaded files to disk first (Flask FileStorage streams close after request)
             saved_files = []
             for file_obj in files:
-                if hasattr(file_obj, 'filename') and hasattr(file_obj, 'save'):  # Flask FileStorage
-                    # Save to data directory with flight_id prefix
-                    filename = f"{flight_id}_{file_obj.filename}"
-                    file_path = os.path.join(self.data_dir, filename)
-                    file_obj.save(file_path)
-                    saved_files.append(file_path)
-                    self.logger.info(f"[UPLOAD] Saved file: {file_path}")
-                else:
-                    # Already a file path
-                    saved_files.append(file_obj)
+                try:
+                    if hasattr(file_obj, 'filename') and hasattr(file_obj, 'save'):  # Flask FileStorage
+                        # Handle uploaded file objects with robust path handling
+                        original_path = file_obj.filename.replace('\\', '/').lstrip('/')
+                        
+                        # Skip non-.ulg files
+                        if not original_path.lower().endswith('.ulg'):
+                            self.logger.warning(f"[UPLOAD] Skipping non-ULG file: {original_path}")
+                            continue
+                        
+                        # Create safe filename preserving directory structure
+                        safe_filename = f"{flight_id}_{original_path}"
+                        file_path = os.path.join(self.data_dir, safe_filename)
+                        
+                        # Ensure directory exists
+                        os.makedirs(os.path.dirname(file_path), exist_ok=True)
+                        
+                        # Save file
+                        file_obj.save(file_path)
+                        saved_files.append(file_path)
+                        self.logger.info(f"[UPLOAD] Saved: {original_path} → {file_path}")
+                        
+                    elif isinstance(file_obj, str):
+                        # Handle file paths
+                        if file_obj.lower().endswith('.ulg'):
+                            saved_files.append(file_obj)
+                            self.logger.info(f"[UPLOAD] Added existing file: {file_obj}")
+                        else:
+                            self.logger.warning(f"[UPLOAD] Skipping non-ULG file path: {file_obj}")
+                            
+                except Exception as e:
+                    self.logger.error(f"[UPLOAD] Error saving file {getattr(file_obj, 'filename', file_obj)}: {e}")
+                    # Continue with other files instead of failing completely
             
             # Create ProcessUlogCallback to handle processing with saved file paths
             if len(saved_files) == 1:
@@ -502,7 +524,7 @@ class UlogApiGateway:
             if self.session_manager.get_unified_status(flight_id).get('exists', False):
                 self.logger.info(f"[UNIFIED_CHAT] 💬 Found session for flight {flight_id}, using session context")
                 # Use session manager with existing session context
-                response_data = self.session_manager.process_chat_message(flight_id, message)
+                response_data = asyncio.run(self.session_manager.process_chat_message(flight_id, message))
                 self.logger.info(f"[UNIFIED_CHAT] 💬 Session manager response: {response_data}")
                 response_data["context_source"] = "session_manager"
                 response_data["flight_id"] = flight_id

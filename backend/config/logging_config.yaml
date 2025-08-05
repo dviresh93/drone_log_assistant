@@ -1,0 +1,87 @@
+# Logging Configuration for MCP Integration
+
+# Root logger configuration
+root:
+  level: INFO
+  handlers: [console, file]
+
+# Console handler
+handlers:
+  console:
+    class: logging.StreamHandler
+    level: INFO
+    formatter: detailed
+    stream: ext://sys.stdout
+
+  file:
+    class: logging.handlers.RotatingFileHandler
+    level: DEBUG
+    formatter: detailed
+    filename: logs/mcp_integration.log
+    maxBytes: 10485760  # 10MB
+    backupCount: 5
+
+# Formatters
+formatters:
+  detailed:
+    format: '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    datefmt: '%Y-%m-%d %H:%M:%S'
+
+  simple:
+    format: '%(levelname)s - %(message)s'
+
+# Logger configurations
+loggers:
+  # MCP Client logging
+  modules.mcp.mcp_client:
+    level: DEBUG
+    handlers: [console, file]
+    propagate: false
+
+  # Tool Registry logging
+  modules.mcp.tool_registry:
+    level: INFO
+    handlers: [console, file]
+    propagate: false
+
+  # ChatAgent MCP integration logging
+  modules.agents.chat_agent:
+    level: DEBUG
+    handlers: [console, file]
+    propagate: false
+
+  # Response synthesis logging
+  modules.response.response_synthesizer:
+    level: DEBUG
+    handlers: [console, file]
+    propagate: false
+
+  # Template manager logging
+  modules.templates.template_manager:
+    level: INFO
+    handlers: [console, file]
+    propagate: false
+
+  # LLM client logging
+  modules.llm:
+    level: INFO
+    handlers: [console, file]
+    propagate: false
+
+  # MCP Debug logger
+  mcp_debug:
+    level: DEBUG
+    handlers: [console, file]
+    propagate: false
+
+  # Tool selection debug logger
+  tool_selection_debug:
+    level: DEBUG
+    handlers: [console, file]
+    propagate: false
+
+  # Response generation debug logger
+  response_gen_debug:
+    level: DEBUG
+    handlers: [console, file]
+    propagate: false 

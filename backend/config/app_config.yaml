@@ -1,0 +1,59 @@
+# Application Configuration Template
+# Copy this file to app_config_local.yaml and add your actual values
+
+# LLM Provider Configuration
+llm:
+  provider: "ollama"  # "ollama" or "openai"
+  
+  # Ollama Configuration (for local LLM)
+  ollama:
+    base_url: "http://ollama:11434"
+    model: "llama3.2:1b"
+    num_ctx: 2048
+    num_thread: 8
+    num_gpu: 1
+    optimization_timeout: 120
+  
+  # OpenAI Configuration (for cloud LLM)
+  openai:
+    model: "gpt-3.5-turbo"
+    max_tokens: 1000
+    temperature: 0.7
+
+# MCP Server Configuration
+mcp:
+  px4_agent_url: "http://localhost:8080"
+  timeout: 30
+  retry_attempts: 3
+  retry_delay: 1
+
+# Database Configuration
+database:
+  chromadb_host: "chromadb"
+  chromadb_port: 8000
+  chromadb_persist_dir: "/tmp/chromadb"
+
+# Logging Configuration
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  mcp_level: "INFO"
+  enable_debug_logs: false
+
+# Performance Configuration
+performance:
+  enable_caching: true
+  cache_ttl: 300
+  max_concurrent_requests: 5
+  llm_thread_pool_size: 5
+
+# Response Synthesis Configuration
+response_synthesis:
+  enable_source_attribution: true
+  enable_enhanced_templates: true
+  max_context_length: 2000
+
+# Security Configuration
+security:
+  # These values should be set in app_config_local.yaml
+  openai_api_key: ""  # Set in local config
+  px4_agent_api_key: ""  # Set in local config if needed 
