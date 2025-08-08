@@ -1,0 +1,11 @@
+rules:
+  - "Use `docs/context/ACTIVE.md` as the single active context file."
+  - "Append concise bullets to sections via:"
+  - "backend/scripts/update_context.py discuss \"...\""
+  - "backend/scripts/update_context.py plan \"...\""
+  - "backend/scripts/update_context.py todo \"...\""
+  - "backend/scripts/update_context.py feedback \"...\""
+  - "backend/scripts/update_context.py summary \"...\""
+  - "backend/scripts/update_context.py issues \"...\" --target split (goes to `issues.md`)"
+  - "Prefer bullets over long replies; always cite files/functions with backticks."
+  - "Keep --target both as default to sync `ACTIVE.md` and split files." 

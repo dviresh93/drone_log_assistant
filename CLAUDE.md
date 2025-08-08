@@ -182,7 +182,7 @@ Use a single active file: `docs/context/ACTIVE.md`. Append concise bullets under
 Operational rules for Claude:
 - Prefer appending to `ACTIVE.md` via short bullets over long chat.
 - Cite exact files/functions with backticks (e.g., `backend/modules/agents/chat_agent.py`).
-- Use `backend/scripts/update_context.py <section> <text>` to update sections.
+- Use `backend/scripts/update_context.py <section> <text> [--target active|split|both]` to update sections or split files (`discussion.md`, `plan.md`, `todo.md`, `feedback.md`, `issues.md`, `summary.md`).
 - Treat `README.md` as overview and `docs/context/PROCESS.md` as process reference.
 
 ## Architecture Review Guidelines
