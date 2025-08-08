@@ -160,3 +160,235 @@ graph TD
 3. **OpenAI API**: Verify API key and rate limits
 4. **Transparency**: Confirm expert failures return clear messages
 5. **Response Synthesis**: Ensure Ollama generates appropriate responses
+
+## Chat Flow Optimization Strategies
+
+### 1. Parallel Processing Optimizations
+
+**Current Sequential Flow:**
+```
+Context Prep → Expert Consultation → Response Synthesis
+```
+
+**Optimized Parallel Flow:**
+```
+Context Prep ─┐
+              ├─→ Response Generation
+Expert Query ─┘
+```
+
+**Implementation:**
+- Start expert consultation immediately after query classification
+- Prepare context in parallel with expert call
+- Use `asyncio.gather()` for concurrent operations
+- Return partial responses while waiting for expert
+
+### 2. Caching Strategies
+
+**MCP Tool Discovery Cache:**
+```python
+# Cache tool discovery for 5 minutes
+@lru_cache(maxsize=1, ttl=300)
+async def get_mcp_tools():
+    return await mcp_client.discover_tools()
+```
+
+**PX4 Query Cache:**
+```python
+# Cache common PX4 queries
+@lru_cache(maxsize=1000, ttl=3600)
+async def cached_px4_query(query: str, context: dict):
+    return await px4_expert.consult(query, context)
+```
+
+**Flight Context Cache:**
+```python
+# Cache processed flight data
+@lru_cache(maxsize=100, ttl=1800)
+async def get_flight_context(flight_id: str):
+    return await process_flight_data(flight_id)
+```
+
+### 3. Smart Query Classification
+
+**Fast Pre-filtering:**
+```python
+def needs_expert_consultation(query: str) -> bool:
+    px4_keywords = ['nav_state', 'px4', 'firmware', 'parameter', 'ekf']
+    return any(keyword in query.lower() for keyword in px4_keywords)
+```
+
+**Response Type Classification:**
+```python
+def classify_response_type(query: str) -> str:
+    if 'nav_state' in query.lower():
+        return 'direct_technical'  # Skip synthesis
+    elif 'explain' in query.lower():
+        return 'detailed_explanation'  # Full synthesis
+    else:
+        return 'standard'  # Normal flow
+```
+
+### 4. Streaming Response Optimization
+
+**Progressive Response:**
+```python
+async def stream_response(query: str):
+    # 1. Immediate acknowledgment
+    yield {"type": "ack", "message": "Processing your query..."}
+    
+    # 2. Start parallel operations
+    context_task = asyncio.create_task(prepare_context())
+    expert_task = asyncio.create_task(consult_expert(query))
+    
+    # 3. Stream context preparation
+    context = await context_task
+    yield {"type": "context", "data": context}
+    
+    # 4. Stream expert response
+    expert_response = await expert_task
+    yield {"type": "expert", "data": expert_response}
+    
+    # 5. Final synthesis
+    final_response = await synthesize_response(context, expert_response)
+    yield {"type": "final", "data": final_response}
+```
+
+### 5. Connection Optimization
+
+**Persistent MCP Connection:**
+```python
+class OptimizedMCPClient:
+    def __init__(self):
+        self.session = aiohttp.ClientSession()
+        self._connection_pool = {}
+    
+    async def get_connection(self, url: str):
+        if url not in self._connection_pool:
+            self._connection_pool[url] = await self.create_connection(url)
+        return self._connection_pool[url]
+```
+
+**OpenAI Connection Pooling:**
+```python
+# Reuse OpenAI client connections
+openai_client = AsyncOpenAI(
+    api_key=os.getenv("OPENAI_API_KEY"),
+    max_retries=3,
+    timeout=30.0
+)
+```
+
+### 6. Response Type Optimization
+
+**Direct Technical Responses:**
+```python
+async def handle_technical_query(query: str, expert_response: dict):
+    if query.startswith("what is nav_state"):
+        # Return expert response directly, no synthesis needed
+        return expert_response.get("answer", "Unknown nav_state")
+    
+    # For other technical queries, minimal synthesis
+    return f"Based on PX4 documentation: {expert_response.get('answer')}"
+```
+
+**Template-Based Responses:**
+```python
+RESPONSE_TEMPLATES = {
+    "nav_state": "nav_state {code} in PX4 means {meaning}",
+    "parameter": "Parameter {param} is {description}",
+    "error": "Error {code} indicates {explanation}"
+}
+```
+
+### 7. Context Optimization
+
+**Incremental Context Updates:**
+```python
+class OptimizedContextManager:
+    def __init__(self):
+        self._context_cache = {}
+        self._context_versions = {}
+    
+    async def get_context(self, flight_id: str, query: str):
+        # Return cached context if query type matches
+        context_key = f"{flight_id}:{self._classify_query(query)}"
+        if context_key in self._context_cache:
+            return self._context_cache[context_key]
+        
+        # Generate new context
+        context = await self._generate_context(flight_id, query)
+        self._context_cache[context_key] = context
+        return context
+```
+
+### 8. Model Optimization
+
+**Fast Classification Model:**
+```python
+# Use smaller model for query classification
+class QueryClassifier:
+    def __init__(self):
+        self.model = load_quantized_model("llama3.2:1b")  # Smaller, faster
+    
+    async def classify(self, query: str) -> dict:
+        return {
+            "needs_expert": self._needs_expert(query),
+            "response_type": self._response_type(query),
+            "priority": self._priority(query)
+        }
+```
+
+**Model Switching:**
+```python
+async def get_optimal_model(query_complexity: str):
+    if query_complexity == "simple":
+        return "llama3.2:1b"  # Fast, local
+    elif query_complexity == "complex":
+        return "gpt-4o-mini"  # Accurate, cloud
+    else:
+        return "llama3.2:1b"  # Default
+```
+
+### Performance Impact Estimates
+
+| Optimization | Speed Improvement | Accuracy Impact | Implementation Effort |
+|-------------|------------------|-----------------|---------------------|
+| Parallel Processing | 40-60% | None | Medium |
+| MCP Caching | 20-30% | None | Low |
+| Query Classification | 30-50% | None | Low |
+| Streaming Responses | 50-70% | None | High |
+| Connection Pooling | 10-20% | None | Medium |
+| Direct Technical Responses | 60-80% | None | Low |
+| Context Caching | 25-40% | None | Medium |
+| Model Optimization | 20-40% | Minimal | High |
+
+### Implementation Priority
+
+**Phase 1 (Quick Wins):**
+1. Query classification pre-filtering
+2. MCP tool discovery caching
+3. Direct technical responses for simple queries
+
+**Phase 2 (Medium Impact):**
+1. Parallel context preparation and expert consultation
+2. Connection pooling for MCP and OpenAI
+3. Flight context caching
+
+**Phase 3 (High Impact):**
+1. Streaming response implementation
+2. Model switching based on complexity
+3. Advanced caching strategies
+
+### Monitoring and Validation
+
+**Performance Metrics:**
+- Response time per query type
+- Cache hit rates
+- Expert consultation success rate
+- User satisfaction scores
+
+**Accuracy Validation:**
+- A/B testing with different optimization levels
+- Expert review of technical responses
+- User feedback on response quality
