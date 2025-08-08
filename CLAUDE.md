@@ -170,21 +170,20 @@ Access at: http://localhost:3000
 4. **Testing**: Comprehensive testing for all components
 5. **Documentation**: Update README files for major changes
 
-## Claude Alignment: Context Workflow
+## Claude Alignment: Context Workflow (Simplified)
 
-Follow the 5-step context workflow for every feature/bug and keep session context in `docs/context/SESSIONS/`:
-- 1) Discuss → `01_DISCUSS.md`
-- 2) Plan → `02_PLAN.md`
-- 3) TODO → `03_TODO.md` (what, why, how, tests)
-- 4) Feedback → `04_FEEDBACK.md`
-- 5) Summary → `05_SUMMARY.md`
+Use a single active file: `docs/context/ACTIVE.md`. Append concise bullets under:
+- 1) Discuss
+- 2) Plan
+- 3) TODO (what, why, how, tests)
+- 4) Feedback
+- 5) Summary
 
 Operational rules for Claude:
-- Prefer updating the active session files over long free-form replies.
-- Cite exact files/functions changed using inline code (`path/to/file.py`).
-- When you finish a task, ensure `05_SUMMARY.md` is concise and high-signal.
-- Use `backend/scripts/new_context_session.py <slug>` to scaffold a new session.
-- Treat `README.md` as project overview and `docs/context/PROCESS.md` as the workflow source of truth.
+- Prefer appending to `ACTIVE.md` via short bullets over long chat.
+- Cite exact files/functions with backticks (e.g., `backend/modules/agents/chat_agent.py`).
+- Use `backend/scripts/update_context.py <section> <text>` to update sections.
+- Treat `README.md` as overview and `docs/context/PROCESS.md` as process reference.
 
 ## Architecture Review Guidelines
 

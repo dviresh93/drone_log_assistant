@@ -708,7 +708,7 @@ const AISummary = ({
               <span className="badge-text">{reportType.charAt(0).toUpperCase() + reportType.slice(1)} Report</span>
               {summary.streaming && (
                 <span className="streaming-status-badge active">
-                  📡 Streaming...
+                  Streaming...
                 </span>
               )}
             </div>
@@ -738,7 +738,7 @@ const AISummary = ({
       <div className="ai-analysis-content">
         <div className="ai-summary-ready">
           <div className="ready-content">
-            <h3>🤖 AI Analysis Ready</h3>
+            <h3>AI Analysis Ready</h3>
             <p>Your flight data has been processed and is ready for AI analysis.</p>
             <p className="model-info">
               Ready to analyze with {modelInfo?.display_name || 'AI Model'}
@@ -762,7 +762,7 @@ const AISummary = ({
                 className="generate-button large" 
                 onClick={handleGenerateClick}
               >
-                🚀 Generate AI Summary
+                Generate AI Summary
               </button>
             </div>
           </div>
@@ -783,7 +783,7 @@ const AISummary = ({
           </div>
           <div className="loading-content">
             <p className="loading-text">
-              🤖 AI analyzing data...
+              AI analyzing data...
             </p>
             <p className="loading-subtext">
               {modelInfo?.display_name || 'AI Model'} is processing your flight data
@@ -915,7 +915,7 @@ const AISummary = ({
     <div className="ai-analysis-content">
       <div className="ai-summary-ready">
         <div className="ready-content">
-          <h3>🤖 AI Analysis Ready</h3>
+          <h3>AI Analysis Ready</h3>
           <p>Your flight data has been processed and is ready for AI analysis.</p>
           
           <div className="generate-section">
@@ -923,7 +923,7 @@ const AISummary = ({
               className="generate-button large" 
               onClick={handleGenerateClick}
             >
-              🚀 Generate AI Summary
+              Generate AI Summary
             </button>
           </div>
         </div>

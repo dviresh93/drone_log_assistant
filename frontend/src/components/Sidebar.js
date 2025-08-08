@@ -54,6 +54,8 @@ const Sidebar = ({
         <button
           onClick={onAIAssistClick}
           className={`ai-assist-button ${isAIAssistSelected ? 'active' : ''}`}
+          aria-label="Open AI Summary"
+          title="AI Summary"
         >
           AI Summary
         </button>

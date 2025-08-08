@@ -29,7 +29,7 @@
 }
 
 .ai-summary-header h2 {
-  color: #4ade80;
+  color: #86efac;
   margin: 0;
   font-size: 22px;
   font-weight: 500;
@@ -55,9 +55,9 @@
 }
 
 .report-type-dropdown {
-  background-color: #222;
+  background-color: #1a1f23;
   color: #fff;
-  border: 1px solid #444;
+  border: 1px solid #2a3138;
   border-radius: 3px;
   padding: 8px 10px;
   font-size: 14px;
@@ -72,14 +72,14 @@
 
 .report-type-dropdown:focus {
   outline: none;
-  border-color: #4ade80;
+  border-color: #16a34a;
 }
 
 /* Regenerate Button */
 .regenerate-button {
-  background-color: #2a2a2a;
-  color: #4ade80;
-  border: 1px solid #4ade80;
+  background-color: #14181b;
+  color: #86efac;
+  border: 1px solid rgba(134,239,172,0.45);
   border-radius: 4px;
   padding: 8px 16px;
   font-size: 14px;
@@ -92,8 +92,8 @@
 }
 
 .regenerate-button:hover {
-  background-color: #4ade80;
-  color: #000;
+  background-color: #1a1f23;
+  color: #a7f3d0;
 }
 
 .regenerate-button:disabled {
@@ -121,8 +121,8 @@
 }
 
 .status-badge.pass {
-  background-color: #4ade80;
-  color: #000;
+  background-color: #86efac;
+  color: #0b0f0d;
 }
 
 .status-badge.warning {
@@ -226,8 +226,8 @@
 }
 
 .analysis-card h3 {
-  background-color: #333;
-  color: #4ade80;
+  background-color: #1a1f23;
+  color: #a7f3d0;
   margin: 0;
   padding: 10px 15px;
   font-size: 16px;
@@ -295,7 +295,7 @@
 .metric-value {
   font-size: 16px;
   font-weight: 500;
-  color: #4ade80;
+  color: #86efac;
 }
 
 /* Batch Metrics */
@@ -413,7 +413,7 @@
   cursor: pointer;
   color: #aaa;
   padding: 10px;
-  background-color: #2a2a2a;
+  background-color: #1a1f23;
   border-radius: 4px;
   font-size: 14px;
 }
@@ -423,14 +423,14 @@
 }
 
 .raw-data-content {
-  background-color: #222;
+  background-color: #111315;
   padding: 15px;
   border-radius: 4px;
   margin-top: 10px;
   overflow: auto;
   max-height: 300px;
   font-size: 12px;
-  color: #f0f0f0;
+  color: #e8edf1;
   white-space: pre-wrap;
 }
 
@@ -1055,8 +1055,8 @@
 /* Enhanced Cards - Better color scheme */
 .single-log-analysis.enhanced .flight-overview-card,
 .single-log-analysis.enhanced .ai-analysis-card {
-  background: #2a2a2a;
-  border: 1px solid #3a3a3c;
+  background: #14181b;
+  border: 1px solid #232a31;
   border-radius: 12px;
   margin-bottom: 1.5rem;
   overflow: hidden;
@@ -1076,8 +1076,8 @@
   justify-content: space-between;
   align-items: center;
   padding: 1.25rem 1.5rem;
-  background: #333333;
-  border-bottom: 1px solid #3a3a3c;
+  background: #1a1f23;
+  border-bottom: 1px solid #232a31;
 }
 
 .card-header h3 {
@@ -1097,7 +1097,7 @@
 /* Remove yellow badge, use subtle green badge */
 .analysis-badge .badge-text {
   background: rgba(16, 185, 129, 0.1);
-  color: #10b981;
+  color: #86efac;
   padding: 0.3rem 0.6rem;
   border-radius: 15px;
   font-size: 0.7rem;
@@ -1129,7 +1129,7 @@
 .single-log-analysis.enhanced .info-value.file-name {
   font-family: 'Monaco', 'Menlo', monospace;
   font-size: 0.85rem;
-  color: #10b981;
+  color: #86efac;
 }
 
 /* Flight Metrics Section */
@@ -1164,7 +1164,7 @@
   display: block;
   font-size: 1.25rem;
   font-weight: 600;
-  color: #10b981;
+  color: #86efac;
   margin-bottom: 0.25rem;
 }
 
@@ -1209,8 +1209,8 @@
 }
 
 .issue-card {
-  background: #1a1a1a;
-  border: 1px solid #333333;
+  background: #111315;
+  border: 1px solid #232a31;
   border-radius: 8px;
   padding: 1rem;
   transition: all 0.2s ease;
@@ -1218,8 +1218,8 @@
 }
 
 .issue-card:hover {
-  background: #1e1e1e;
-  border-color: #444444;
+  background: #13171a;
+  border-color: #2a3138;
 }
 
 .issue-card.severity-minor {
@@ -1276,15 +1276,15 @@
 .no-issues-section {
   text-align: center;
   padding: 2rem;
-  background: #1e1e1e;
-  border: 1px solid #333333;
+  background: #14181b;
+  border: 1px solid #232a31;
   border-radius: 8px;
   margin-top: 1rem;
 }
 
 .success-icon {
   font-size: 2rem;
-  color: #10b981;
+  color: #86efac;
   margin-bottom: 0.5rem;
 }
 
@@ -1350,8 +1350,8 @@
 }
 
 .raw-text-content {
-  background: #1e1e1e;
-  border: 1px solid #333;
+  background: #14181b;
+  border: 1px solid #232a31;
   border-radius: 8px;
   padding: 1.5rem;
   margin: 0;
@@ -1400,7 +1400,7 @@
   align-items: center;
   gap: 0.5rem;
   background: rgba(16, 185, 129, 0.1);
-  color: #10b981;
+  color: #86efac;
   padding: 0.4rem 0.8rem;
   border-radius: 20px;
   font-size: 0.8rem;
@@ -1470,7 +1470,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
-  background: #2a2a2a;
+  background: #1a1f23;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1497,12 +1497,12 @@
   margin-top: 0.5rem;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid #3a3a3c;
+  border: 1px solid #232a31;
 }
 
 .raw-data-content {
-  background: #1a1a1a;
-  color: #e5e5e5;
+  background: #111315;
+  color: #e8edf1;
   padding: 1.25rem;
   margin: 0;
   font-family: 'Monaco', 'Menlo', monospace;
