@@ -22,9 +22,11 @@ services:
       - OLLAMA_OPTIMIZATION_TIMEOUT=120  # Seconds to wait for optimization
       - CHROMADB_HOST=chromadb
       - CHROMADB_PORT=8000
+      - PX4_AGENT_URL=http://mcp-server:8080
     depends_on:
       - ollama
       - chromadb
+      - mcp-server
     command: ["python", "ulog_api_gateway.py"]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
@@ -89,35 +91,30 @@ services:
   chromadb:
     image: chromadb/chroma:latest
     ports:
-      - "8000:8000"
+      - "8001:8000"
     volumes:
       - chromadb_data:/chroma/chroma
     environment:
       - CHROMA_SERVER_HOST=0.0.0.0
       - CHROMA_SERVER_HTTP_PORT=8000
 
-  px4-agent:
-    build: ./px4_agent
+  mcp-server:
+    build: ./backend
+    working_dir: /app
+    command: ["python", "mcp_server_main.py"]
     ports:
       - "8080:8080"
     volumes:
-      - ./px4_agent:/app
-      - ./px4_agent/logs:/app/logs
+      - ./backend:/app
     environment:
       - PYTHONUNBUFFERED=1
       - LOG_LEVEL=INFO
-      - MCP_SERVER_PORT=8080
-      - CHROMADB_HOST=chromadb
-      - CHROMADB_PORT=8000
-    depends_on:
-      - chromadb
-    command: ["python", "px4_mcp_server.py"]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 15s
       timeout: 10s
       retries: 5
-      start_period: 45s
+      start_period: 30s
 
 volumes:
   ollama_data:

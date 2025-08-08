@@ -7,15 +7,36 @@ from datetime import datetime
 from .base_agent import BaseAgent, AgentStatus
 from ..templates.template_manager import TemplateManager
 
-# Import MCP components
+# Legacy MCP components removed
+LEGACY_MCP_AVAILABLE = False
+MCPClient = None
+ToolRegistry = None
+
+# Import MCP components (proper)
 try:
-    from ..mcp.mcp_client import MCPClient
-    from ..mcp.tool_registry import ToolRegistry
-    MCP_AVAILABLE = True
+    from ..mcp.mcp_client_proper import ProperMCPClient as NewMCPClient
+    from ..mcp.tool_registry_enhanced import EnhancedToolRegistry as NewToolRegistry
+    NEW_MCP_AVAILABLE = True
 except ImportError:
-    MCP_AVAILABLE = False
-    MCPClient = None
-    ToolRegistry = None
+    NewMCPClient = None
+    NewToolRegistry = None
+    NEW_MCP_AVAILABLE = False
+
+# Import expert components
+try:
+    from ..experts.expert_registry import ExpertRegistry
+    from ..experts.px4_expert import PX4Expert
+    EXPERTS_AVAILABLE = True
+except ImportError:
+    EXPERTS_AVAILABLE = False
+    ExpertRegistry = None
+    PX4Expert = None
+
+# NEW: smart consultation
+try:
+    from ..experts.smart_consultation_manager import SmartConsultationManager
+except Exception:
+    SmartConsultationManager = None
 
 # Try to import LLM settings with fallback
 try:
@@ -56,13 +77,6 @@ class ChatAgent(BaseAgent):
     """
     
     def __init__(self, agent_id: str = "chat_agent", summary_agent=None):
-        """
-        Initialize the Chat Agent.
-        
-        Args:
-            agent_id: Unique identifier for this agent instance
-            summary_agent: Reference to the summary agent for context
-        """
         super().__init__(agent_id, "ChatAgent")
         
         self.summary_agent = summary_agent
@@ -73,6 +87,12 @@ class ChatAgent(BaseAgent):
         
         # Initialize MCP components if available
         self._init_mcp_components()
+        
+        # Initialize expert registry
+        self._init_expert_registry()
+        
+        # Initialize smart consultation manager (reused instance)
+        self.smart_consultation = SmartConsultationManager() if SmartConsultationManager else None
         
         # Chat configuration
         self.max_retries = 3
@@ -107,19 +127,18 @@ class ChatAgent(BaseAgent):
             self.llm_client = MockLLMClient()
     
     def _init_mcp_components(self):
-        """Initialize MCP components if available."""
-        if MCP_AVAILABLE:
-            try:
-                self.mcp_client = MCPClient()
-                self.tool_registry = ToolRegistry()
-                self._register_mcp_tools()
-                self.logger.info("MCP components initialized successfully")
-            except Exception as e:
-                self.logger.warning(f"MCP components initialization failed: {str(e)}")
+        """Initialize MCP components using the proper MCP client/registry only."""
+        try:
+            if NEW_MCP_AVAILABLE and NewMCPClient and NewToolRegistry:
+                self.mcp_client = NewMCPClient()
+                self.tool_registry = NewToolRegistry(self.mcp_client)
+                self.logger.info("Initialized Proper MCP components (client + enhanced registry)")
+            else:
                 self.mcp_client = None
                 self.tool_registry = None
-        else:
-            self.logger.info("MCP components not available")
+                self.logger.info("MCP components not available")
+        except Exception as e:
+            self.logger.warning(f"MCP components initialization failed: {str(e)}")
             self.mcp_client = None
             self.tool_registry = None
     
@@ -128,6 +147,28 @@ class ChatAgent(BaseAgent):
         if self.tool_registry:
             # Tools are already registered in ToolRegistry.__init__()
             self.logger.info("MCP tools registered")
+    
+    def _init_expert_registry(self):
+        """Initialize expert registry and register available experts."""
+        if EXPERTS_AVAILABLE:
+            try:
+                self.expert_registry = ExpertRegistry()
+                
+                # Manually register PX4 expert with MCP components
+                if self.mcp_client and self.tool_registry:
+                    px4_expert = PX4Expert(self.mcp_client, self.tool_registry)
+                    self.expert_registry.register_expert("PX4 Expert", px4_expert)
+                    self.logger.info("PX4 Expert registered successfully")
+                else:
+                    self.logger.warning("MCP components not available, PX4 Expert not registered")
+                
+                self.logger.info("Expert registry initialized successfully")
+            except Exception as e:
+                self.logger.warning(f"Expert registry initialization failed: {str(e)}")
+                self.expert_registry = None
+        else:
+            self.logger.info("Expert components not available")
+            self.expert_registry = None
     
     def run(self, **kwargs) -> Dict[str, Any]:
         """
@@ -444,20 +485,18 @@ class ChatAgent(BaseAgent):
             self.logger.info(f"[RESPONSE_GEN] Starting response generation for: '{user_message}'")
             self.logger.info(f"[RESPONSE_GEN] Context available: {context_available}")
             
-            # 1. Check if we need PX4 expert consultation
-            self.logger.info(f"[RESPONSE_GEN] Step 1: Checking if PX4 expert consultation needed...")
-            decision_result = await self._should_use_px4_expert(user_message)
+            # 1. Find appropriate expert for this query
+            self.logger.info(f"[RESPONSE_GEN] Step 1: Finding appropriate expert for query...")
+            expert = self._get_available_expert(user_message)
             
-            # Extract decision and confidence
-            needs_px4_expert = decision_result.get("needs_expert", False)
-            confidence = decision_result.get("confidence", "none")
-            reason = decision_result.get("reason", "unknown")
-            fallback_used = decision_result.get("fallback_used")
-            
-            self.logger.info(f"[RESPONSE_GEN] PX4 expert consultation needed: {needs_px4_expert}")
-            self.logger.info(f"[RESPONSE_GEN] Confidence: {confidence}, Reason: {reason}")
-            if fallback_used:
-                self.logger.warning(f"[RESPONSE_GEN] Fallback used: {fallback_used}")
+            if expert:
+                self.logger.info(f"[RESPONSE_GEN] Found expert: {expert.get_capabilities()['name']}")
+                needs_expert = True
+                expert_name = expert.get_capabilities()['name']
+            else:
+                self.logger.info(f"[RESPONSE_GEN] No expert found for query")
+                needs_expert = False
+                expert_name = None
             
             # 2. Prepare local flight context
             self.logger.info(f"[RESPONSE_GEN] Step 2: Preparing local flight context...")
@@ -470,62 +509,97 @@ class ChatAgent(BaseAgent):
             else:
                 self.logger.info(f"[RESPONSE_GEN] No processed results context available")
             
-            # 3. Consult px4_agent if needed and confident
-            px4_response = None
-            if needs_px4_expert and confidence in ["high", "medium"] and self.mcp_client:
-                self.logger.info(f"[RESPONSE_GEN] Step 3: Consulting px4_agent (confidence: {confidence})...")
+            # 3. Consult expert if found
+            expert_response = None
+            if needs_expert and expert:
+                self.logger.info(f"[RESPONSE_GEN] Step 3: Consulting {expert_name}...")
+                self.logger.info(f"[RESPONSE_GEN] User query: '{user_message}'")
+                self.logger.info(f"[RESPONSE_GEN] Local context available: {bool(local_context)}")
+                if local_context:
+                    self.logger.info(f"[RESPONSE_GEN] Local context length: {len(local_context)} chars")
+                
                 try:
-                    # Prepare context for px4_agent
-                    px4_context = self._prepare_px4_context(user_message, local_context)
-                    self.logger.debug(f"[RESPONSE_GEN] Prepared px4 context keys: {list(px4_context.keys())}")
+                    # Prepare context for expert
+                    expert_context = self._prepare_px4_context(user_message, local_context)
+                    self.logger.info(f"[RESPONSE_GEN] Prepared expert context with {len(expert_context)} keys: {list(expert_context.keys())}")
+                    self.logger.debug(f"[RESPONSE_GEN] Expert context details: {expert_context}")
                     
-                    px4_response = await self._call_px4_expert(user_message, px4_context)
-                    success = px4_response.get('success', False)
-                    self.logger.info(f"[RESPONSE_GEN] px4_agent consultation completed: {'SUCCESS' if success else 'FAILED'}")
+                    # Log consultation start
+                    consultation_start = time.time()
+                    self.logger.info(f"[RESPONSE_GEN] Starting {expert_name} consultation at {consultation_start}")
                     
-                    if success:
-                        data = px4_response.get('data', {})
-                        response_text = data.get('response', '') if isinstance(data, dict) else str(data)
-                        self.logger.info(f"[RESPONSE_GEN] px4_agent response length: {len(response_text)} chars")
+                    # Use smart consultation instead of direct expert call
+                    from modules.experts.smart_consultation_manager import SmartConsultationManager
+                    from modules.templates.conversational_templates import ConversationalTemplate
+                    
+                    if not hasattr(self, "smart_consultation") or self.smart_consultation is None:
+                        self.smart_consultation = SmartConsultationManager()
+                    consultation_result = await self.smart_consultation.consult_with_intelligence(
+                        expert, user_message, expert_context
+                    )
+                    
+                    consultation_duration = time.time() - consultation_start
+                    self.logger.info(f"[RESPONSE_GEN] {expert_name} smart consultation completed in {consultation_duration:.2f}s")
+                    
+                    # Format response based on completeness
+                    if consultation_result.complete:
+                        # Complete response - format with confidence
+                        response_text = ConversationalTemplate.format_complete_response(
+                            consultation_result.response, 
+                            consultation_result.confidence
+                        )
+                        expert_response = {
+                            "success": True,
+                            "data": {"response": response_text},
+                            "complete": True,
+                            "confidence": consultation_result.confidence
+                        }
+                        self.logger.info(f"[RESPONSE_GEN] {expert_name} consultation complete (confidence: {consultation_result.confidence:.2f})")
                     else:
-                        error_msg = px4_response.get('error', 'Unknown error')
-                        user_msg = px4_response.get('user_message', 'I encountered an issue consulting the PX4 expert.')
-                        self.logger.warning(f"[RESPONSE_GEN] px4_agent consultation failed: {error_msg}")
-                        self.logger.info(f"[RESPONSE_GEN] User-friendly message: {user_msg}")
+                        # Incomplete response - format with follow-up questions
+                        partial_result = {
+                            "partial_response": consultation_result.partial_response,
+                            "follow_up_questions": consultation_result.follow_up_questions,
+                            "missing_aspects": consultation_result.missing_aspects
+                        }
+                        response_text = ConversationalTemplate.format_partial_response(partial_result)
+                        expert_response = {
+                            "success": True,
+                            "data": {"response": response_text},
+                            "complete": False,
+                            "awaiting_clarification": True,
+                            "confidence": consultation_result.confidence
+                        }
+                        self.logger.info(f"[RESPONSE_GEN] {expert_name} consultation incomplete - follow-up questions provided")
+                    
+                    self.logger.info(f"[RESPONSE_GEN] {expert_name} response length: {len(response_text)} chars")
+                    self.logger.debug(f"[RESPONSE_GEN] Full {expert_name} response: {expert_response}")
                         
                 except Exception as e:
-                    self.logger.warning(f"[RESPONSE_GEN] px4_agent consultation failed: {e}")
-                    px4_response = {
+                    self.logger.warning(f"[RESPONSE_GEN] {expert_name} consultation failed with exception: {e}")
+                    self.logger.debug(f"[RESPONSE_GEN] Exception details:", exc_info=True)
+                    expert_response = {
                         "success": False,
                         "error": str(e),
-                        "user_message": "I encountered an unexpected issue while consulting the PX4 expert. I'll try to help with the flight data available."
+                        "user_message": f"I encountered an unexpected issue while consulting the {expert_name}. I'll try to help with the flight data available."
                     }
             else:
-                if not needs_px4_expert:
-                    self.logger.info(f"[RESPONSE_GEN] Skipping px4_agent - not needed")
-                elif confidence not in ["high", "medium"]:
-                    self.logger.warning(f"[RESPONSE_GEN] Skipping px4_agent - low confidence ({confidence})")
-                elif not self.mcp_client:
-                    self.logger.warning(f"[RESPONSE_GEN] Skipping px4_agent - MCP client not available")
+                if not needs_expert:
+                    self.logger.info(f"[RESPONSE_GEN] Skipping expert consultation - not needed")
+                elif not expert:
+                    self.logger.warning(f"[RESPONSE_GEN] Skipping expert consultation - no expert available")
             
             # 4. Generate response using appropriate template
             self.logger.info(f"[RESPONSE_GEN] Step 4: Generating final response...")
             
-            # Include decision transparency in response if confidence is low
-            transparency_message = ""
-            if confidence == "low" and fallback_used:
-                transparency_message = f"Note: I wasn't entirely sure about this decision ({reason}), so I'm using flight data analysis. "
-            elif confidence == "none":
-                transparency_message = f"Note: I couldn't make a confident decision ({reason}), so I'm using flight data analysis. "
-            
-            if px4_response and px4_response.get("success"):
+            if expert_response and expert_response.get("success"):
                 self.logger.info(f"[RESPONSE_GEN] Using enhanced template with both local and expert context")
-                response = await self._generate_enhanced_response(user_message, local_context, px4_response["data"])
+                response = await self._generate_enhanced_response(user_message, local_context, expert_response["data"])
             else:
                 self.logger.info(f"[RESPONSE_GEN] Using standard template with local context only")
-                # If px4_agent failed, include the user-friendly error message in the response
-                if px4_response and not px4_response.get("success"):
-                    user_error_msg = px4_response.get("user_message", "")
+                # If expert consultation failed, include the user-friendly error message in the response
+                if expert_response and not expert_response.get("success"):
+                    user_error_msg = expert_response.get("user_message", "")
                     if user_error_msg:
                         self.logger.info(f"[RESPONSE_GEN] Including user-friendly error message: {user_error_msg}")
                         # Prepend the error message to the response
@@ -536,9 +610,7 @@ class ChatAgent(BaseAgent):
                 else:
                     response = await self._generate_standard_response(user_message, local_context)
             
-            # Add transparency message if needed
-            if transparency_message:
-                response = transparency_message + response
+            # No transparency message needed with new expert system
             
             self.logger.info(f"[RESPONSE_GEN] Final response generated: {len(response)} chars")
             self.logger.debug(f"[RESPONSE_GEN] Response preview: {response[:200]}...")
@@ -596,18 +668,58 @@ class ChatAgent(BaseAgent):
         Returns:
             Extracted response text
         """
+        self.logger.info(f"[PX4_EXPERT] Starting response extraction")
+        
         if not px4_response or not isinstance(px4_response, dict):
+            self.logger.warning(f"[PX4_EXPERT] Invalid px4_response: {px4_response}")
             return ""
+        
+        # Log the full response structure for debugging
+        self.logger.info(f"[PX4_EXPERT] Response type: {type(px4_response)}")
+        self.logger.info(f"[PX4_EXPERT] Response keys: {list(px4_response.keys()) if isinstance(px4_response, dict) else 'N/A'}")
+        self.logger.debug(f"[PX4_EXPERT] Full px4_response structure: {px4_response}")
         
         # Try different response formats
         if 'response' in px4_response:
-            return px4_response['response']
+            response_text = px4_response['response']
+            self.logger.info(f"[PX4_EXPERT] Found response in top level: {len(response_text)} chars")
+            self.logger.debug(f"[PX4_EXPERT] Top level response preview: {response_text[:100]}...")
+            return response_text
         elif 'data' in px4_response and isinstance(px4_response['data'], dict):
-            return px4_response['data'].get('response', '')
+            # The MCP server returns: {"success": true, "data": {"response": "...", "tool": "...", "metadata": {...}}}
+            self.logger.info(f"[PX4_EXPERT] Data field type: {type(px4_response['data'])}")
+            self.logger.info(f"[PX4_EXPERT] Data field keys: {list(px4_response['data'].keys())}")
+            
+            if 'response' in px4_response['data']:
+                response_text = px4_response['data']['response']
+                self.logger.info(f"[PX4_EXPERT] Found response in data.response: {len(response_text)} chars")
+                self.logger.debug(f"[PX4_EXPERT] Data.response preview: {response_text[:100]}...")
+                return response_text
+            # Check if data has a nested data field (fallback)
+            elif 'data' in px4_response['data'] and isinstance(px4_response['data']['data'], dict):
+                if 'response' in px4_response['data']['data']:
+                    response_text = px4_response['data']['data']['response']
+                    self.logger.info(f"[PX4_EXPERT] Found response in data.data.response: {len(response_text)} chars")
+                    self.logger.debug(f"[PX4_EXPERT] Data.data.response preview: {response_text[:100]}...")
+                    return response_text
+            # If data is a dict but no response field, convert to string
+            else:
+                response_text = str(px4_response['data'])
+                self.logger.info(f"[PX4_EXPERT] Converting data to string: {len(response_text)} chars")
+                self.logger.debug(f"[PX4_EXPERT] Converted data preview: {response_text[:100]}...")
+                return response_text
         elif 'data' in px4_response:
-            return str(px4_response['data'])
+            # Data is not a dict, convert to string
+            response_text = str(px4_response['data'])
+            self.logger.info(f"[PX4_EXPERT] Converting non-dict data to string: {len(response_text)} chars")
+            self.logger.debug(f"[PX4_EXPERT] Non-dict data preview: {response_text[:100]}...")
+            return response_text
         else:
-            return str(px4_response)
+            # No recognizable structure, convert entire response to string
+            response_text = str(px4_response)
+            self.logger.info(f"[PX4_EXPERT] Converting entire response to string: {len(response_text)} chars")
+            self.logger.debug(f"[PX4_EXPERT] Full response preview: {response_text[:100]}...")
+            return response_text
     
     async def _generate_standard_response(self, user_message: str, local_context: str) -> str:
         """
@@ -645,80 +757,36 @@ class ChatAgent(BaseAgent):
             self.logger.error(f"[ChatAgent] Error generating standard response: {str(e)}", exc_info=True)
             return "I encountered an error while processing your question. Please try again later."
     
-    async def _should_use_px4_expert(self, user_message: str) -> Dict[str, Any]:
+    def _get_available_expert(self, query: str):
         """
-        Determine if query needs PX4 codebase expertise using LLM.
-        Returns transparent decision with confidence level.
+        Find appropriate expert for this query using the expert registry.
         
         Args:
-            user_message: The user's question
+            query: The user's query
             
         Returns:
-            Dict with decision, confidence, reason, and any fallback used
+            Expert instance or None if no expert available
         """
-        if not self.mcp_client or not self.tool_registry:
-            self.logger.info(f"[TOOL_SELECTION] MCP components not available, skipping expert consultation")
-            return {
-                "needs_expert": False,
-                "confidence": "none",
-                "reason": "MCP components not available",
-                "fallback_used": None,
-                "error": "MCP client or tool registry not initialized"
-            }
+        if not self.expert_registry:
+            self.logger.info(f"[EXPERT_SELECTION] Expert registry not available")
+            return None
         
         try:
-            self.logger.info(f"[TOOL_SELECTION] Analyzing query for PX4 expert consultation: '{user_message}'")
+            self.logger.info(f"[EXPERT_SELECTION] Finding expert for query: '{query}'")
             
-            # Create tool selection prompt
-            tool_descriptions = self.tool_registry.get_tools_for_llm()
-            self.logger.debug(f"[TOOL_SELECTION] Available tools: {tool_descriptions}")
+            # Use registry to find the best expert for this query
+            expert = self.expert_registry.get_expert_by_query(query)
             
-            tool_selection_prompt = f"""
-You are a flight data analysis assistant. Analyze this user query and determine if you need to consult a PX4 codebase expert.
-
-User Query: "{user_message}"
-
-Available MCP Tools:
-{tool_descriptions}
-
-The PX4 expert can help with:
-- Technical PX4 system questions (failsafes, algorithms, flight modes)
-- Parameter explanations and effects
-- Code implementation details
-- System architecture questions
-
-You can answer directly using flight data for:
-- Specific flight timeline questions ("what happened at 5:30?")
-- Flight statistics ("max altitude", "flight duration")
-- Data analysis ("battery voltage over time")
-- Log-specific events and readings
-
-Respond with only: YES or NO
-YES = Need PX4 expert consultation
-NO = Can answer with flight data alone
-"""
-            
-            self.logger.debug(f"[TOOL_SELECTION] Tool selection prompt: {tool_selection_prompt}")
-            
-            # Call LLM to make decision
-            decision = self._call_llm_with_retry(tool_selection_prompt)
-            
-            # Parse response transparently
-            result = self._parse_tool_selection_response(decision, user_message)
-            
-            self.logger.info(f"[TOOL_SELECTION] Final decision: {result}")
-            
-            return result
-            
+            if expert:
+                self.logger.info(f"[EXPERT_SELECTION] Found expert: {expert.get_capabilities()['name']}")
+                return expert
+            else:
+                self.logger.info(f"[EXPERT_SELECTION] No expert found for query")
+                return None
+                
         except Exception as e:
-            self.logger.error(f"[TOOL_SELECTION] Error in tool selection: {e}")
-            return {
-                "needs_expert": False,
-                "confidence": "none",
-                "reason": f"Tool selection failed: {str(e)}",
-                "fallback_used": None,
-                "error": str(e)
-            }
+            self.logger.error(f"[EXPERT_SELECTION] Error finding expert: {e}")
+            return None
     
     def _parse_tool_selection_response(self, decision: str, user_message: str) -> Dict[str, Any]:
         """
@@ -857,7 +925,29 @@ NO = Can answer with flight data alone
             
             if success:
                 data = result.get('data', {})
-                response_text = data.get('response', '') if isinstance(data, dict) else str(data)
+                self.logger.debug(f"[PX4_EXPERT] Raw MCP response data: {data}")
+                
+                # Handle different response structures from px4-agent
+                response_text = ""
+                if isinstance(data, dict):
+                    # The MCP server returns: {"success": true, "data": {"response": "...", "tool": "...", "metadata": {...}}}
+                    if 'response' in data:
+                        response_text = data['response']
+                        self.logger.debug(f"[PX4_EXPERT] Found response in data.response")
+                    elif 'data' in data and isinstance(data['data'], dict):
+                        if 'response' in data['data']:
+                            response_text = data['data']['response']
+                            self.logger.debug(f"[PX4_EXPERT] Found response in data.data.response")
+                        else:
+                            response_text = str(data['data'])
+                            self.logger.debug(f"[PX4_EXPERT] Converting data.data to string")
+                    else:
+                        response_text = str(data)
+                        self.logger.debug(f"[PX4_EXPERT] Converting entire data to string")
+                else:
+                    response_text = str(data)
+                    self.logger.debug(f"[PX4_EXPERT] Converting non-dict data to string")
+                
                 self.logger.info(f"[PX4_EXPERT] Response length: {len(response_text)} chars")
                 self.logger.debug(f"[PX4_EXPERT] Full response: {response_text}")
             else:
@@ -987,7 +1077,7 @@ NO = Can answer with flight data alone
                 results = self.base_log_parser_module.get_processed_results()
                 if results and 'parameters' in results:
                     # Simple keyword matching for now
-                    relevant_params = {}
+                    relevant_params = {} 
                     message_lower = user_message.lower()
                     
                     for param_name, param_value in results['parameters'].items():
@@ -1046,18 +1136,45 @@ NO = Can answer with flight data alone
             if context_available and hasattr(self, 'base_log_parser_module') and self.base_log_parser_module:
                 local_context = self._extract_processed_results_context()
             
-            # Use enhanced response generation with MCP tools
-            if px4_response and px4_response.get("success"):
-                # Use enhanced template with both local and expert context
-                px4_text = self._extract_px4_response_text(px4_response)
-                
-                # Use the proper template system
-                prompt = self.template_manager.render_template(
-                    "chat_with_tools",
-                    user_message=user_message,
-                    local_context=local_context if local_context else "No flight data available",
-                    px4_expert_response=px4_text if px4_text else "No expert consultation available"
-                )
+                            # Use enhanced response generation with MCP tools
+                if px4_response and px4_response.get("success"):
+                    # Use enhanced template with both local and expert context
+                    px4_text = self._extract_px4_response_text(px4_response)
+                    
+                    # Check if we have validation information
+                    validation_info = ""
+                    if px4_response.get("data", {}).get("validation"):
+                        validation = px4_response["data"]["validation"]
+                        if hasattr(validation, 'quality_score'):
+                            validation_info = f" (Quality: {validation.quality_score:.1f}/100)"
+                    
+                    # Use the proper template system
+                    prompt = self.template_manager.render_template(
+                        "chat_with_tools",
+                        user_message=user_message,
+                        local_context=local_context if local_context else "No flight data available",
+                        px4_expert_response=px4_text if px4_text else "No expert consultation available"
+                    )
+                    
+                    # Add validation info to logging
+                    if validation_info:
+                        self.logger.info(f"[ChatAgent] PX4 expert consultation successful{validation_info}")
+                elif px4_response and not px4_response.get("success"):
+                    # Handle failed consultation with proper error message
+                    error_msg = px4_response.get("user_message", "PX4 expert consultation failed")
+                    self.logger.warning(f"[ChatAgent] PX4 expert consultation failed: {error_msg}")
+                    
+                    # Use standard template but include error information
+                    chat_history = self._format_chat_history()
+                    prompt = self.template_manager.render_chat_template(
+                        user_message=user_message,
+                        chat_history=chat_history,
+                        log_summary=local_context,
+                        context_available=context_available
+                    )
+                    
+                    # Add error context to the prompt
+                    prompt += f"\n\nNote: PX4 expert consultation failed. Error: {error_msg}"
             else:
                 # Use standard template with local context only
                 chat_history = self._format_chat_history()

@@ -1,0 +1,19 @@
+# Exclude large directories (main space savers)
+logs/
+data/
+cache/
+**/*.log
+**/*.ulg
+
+# Exclude Python cache and test files
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.pytest_cache/
+test_*.py
+*_test.py
+debug_*.py
+results.txt
+
+# Exclude MCP server directory (built separately)
+mcp_server/

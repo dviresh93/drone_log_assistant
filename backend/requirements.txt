@@ -24,3 +24,8 @@ transformers>=4.30.0
 # MCP Integration Dependencies
 aiohttp>=3.8.0
 async-timeout>=4.0.0
+
+# New MCP Server + Validation
+fastapi
+uvicorn
+jsonschema

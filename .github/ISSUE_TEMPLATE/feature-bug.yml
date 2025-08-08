@@ -1,0 +1,43 @@
+name: Feature/Bug Work Item
+description: Use the 5-step context workflow
+labels: [triage]
+body:
+  - type: input
+    id: session_path
+    attributes:
+      label: Session path
+      description: Folder in `docs/context/SESSIONS/` (e.g., 2025-08-08-short-slug)
+      placeholder: 2025-08-08-fix-xyz
+    validations:
+      required: true
+  - type: textarea
+    id: discuss
+    attributes:
+      label: 1) Discuss
+      description: Background, problem, impact, evidence
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: 2) Plan
+      description: Goal, approach, risks, acceptance criteria
+    validations:
+      required: true
+  - type: textarea
+    id: todo
+    attributes:
+      label: 3) TODO
+      description: What, why, how, and how to test
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: 4) Feedback
+      description: Reviewer notes, issues, fixes, evidence
+  - type: textarea
+    id: summary
+    attributes:
+      label: 5) Summary
+      description: What changed, learnings, references, follow-ups 

@@ -1,9 +1,14 @@
 """
 MCP (Model Context Protocol) integration module for ulog_parser_webapp.
-Provides standardized interfaces for communicating with MCP servers like px4_agent.
+Proper MCP client and enhanced tool registry are the supported interfaces.
 """
 
-from .mcp_client import MCPClient
-from .tool_registry import ToolRegistry, ToolInfo
+from .mcp_client_proper import ProperMCPClient, MCPTool, MCPToolResult
+from .tool_registry_enhanced import EnhancedToolRegistry
 
-__all__ = ['MCPClient', 'ToolRegistry', 'ToolInfo'] 
+__all__ = [
+    'ProperMCPClient',
+    'MCPTool',
+    'MCPToolResult',
+    'EnhancedToolRegistry',
+] 

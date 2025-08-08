@@ -1,0 +1,29 @@
+# Exclude large log directories and data files (main space savers)
+logs/
+backend/logs/
+backend/data/
+**/*.log
+**/*.ulg
+
+# Exclude cache and temporary files
+backend/cache/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.pytest_cache/
+**/node_modules/
+
+# Exclude git and build artifacts
+.git/
+frontend/build/
+
+# Exclude specific test files but keep important scripts
+test_*.py
+**/test_*/
+test.ulg
+filename_diff_ulg_parser.py
+
+# Keep essential documentation and scripts
+# docker-reset*.sh - KEPT for Docker management
+# *.md - KEPT for documentation
+# setup scripts - KEPT for deployment

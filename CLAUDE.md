@@ -170,6 +170,44 @@ Access at: http://localhost:3000
 4. **Testing**: Comprehensive testing for all components
 5. **Documentation**: Update README files for major changes
 
+## Claude Alignment: Context Workflow
+
+Follow the 5-step context workflow for every feature/bug and keep session context in `docs/context/SESSIONS/`:
+- 1) Discuss → `01_DISCUSS.md`
+- 2) Plan → `02_PLAN.md`
+- 3) TODO → `03_TODO.md` (what, why, how, tests)
+- 4) Feedback → `04_FEEDBACK.md`
+- 5) Summary → `05_SUMMARY.md`
+
+Operational rules for Claude:
+- Prefer updating the active session files over long free-form replies.
+- Cite exact files/functions changed using inline code (`path/to/file.py`).
+- When you finish a task, ensure `05_SUMMARY.md` is concise and high-signal.
+- Use `backend/scripts/new_context_session.py <slug>` to scaffold a new session.
+- Treat `README.md` as project overview and `docs/context/PROCESS.md` as the workflow source of truth.
+
+## Architecture Review Guidelines
+
+### **Multi-Perspective Review Requirements**
+Complex changes require different expert viewpoints:
+- **Security Focus**: Authentication, input validation, exposed endpoints
+- **Architecture Focus**: Request flows, integration patterns, scalability
+- **Implementation Focus**: Protocol compliance, specific technical details
+
+### **Integration Change Checklist**
+Before any major integration changes:
+- [ ] Map complete request/response flows
+- [ ] Identify all implementations of the same functionality  
+- [ ] Test integration scenarios end-to-end
+- [ ] Remove deprecated code paths completely
+- [ ] Document new patterns and contracts
+
+### **Red Flags Requiring Deep Analysis**
+- Multiple implementations of same functionality
+- Service-to-service communication failures (404s, timeouts)
+- Recursive service dependencies
+- Legacy code active after upgrades
+
 ## External Dependencies
 
 - **Ollama**: Local LLM server (Llama 3.2)
