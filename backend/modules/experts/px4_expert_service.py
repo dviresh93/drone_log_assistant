@@ -42,6 +42,5 @@ class PX4ExpertService:
                 return f"nav_state {code} is not in the basic mapping used here."
             return "PX4 nav_state is an integer code for vehicle navigation state (e.g., MANUAL, ALTCTL, POSCTL)."
 
-        # Generic fallback
-        context_hint = " with provided context" if context else ""
-        return f"PX4 expert service received your question{context_hint} and is available, but no specific handler was found for this query." 
+        # Explicit error for unhandled queries
+        return f"PX4 expert service: Query '{query}' not handled by current implementation. Please check PX4 documentation or contact support." 

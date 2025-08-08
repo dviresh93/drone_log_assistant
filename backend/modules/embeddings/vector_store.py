@@ -16,56 +16,9 @@ try:
     CHROMADB_AVAILABLE = True
 except ImportError:
     CHROMADB_AVAILABLE = False
-    logging.warning("chromadb not available, using mock vector store")
+    logging.error("chromadb not available - vector store service will be unavailable")
 
 logger = logging.getLogger(__name__)
-
-class MockVectorStore:
-    """Mock vector store for testing without ChromaDB dependency"""
-    
-    def __init__(self):
-        self.data = {}
-        self.logger = logging.getLogger(__name__)
-        self.logger.info("Using mock vector store for testing")
-    
-    def add_documents(self, collection_name: str, documents: List[Dict[str, Any]]) -> bool:
-        """Mock add documents"""
-        if collection_name not in self.data:
-            self.data[collection_name] = []
-        
-        self.data[collection_name].extend(documents)
-        self.logger.info(f"Mock: Added {len(documents)} documents to {collection_name}")
-        return True
-    
-    def search(self, collection_name: str, query_embedding: List[float], 
-               limit: int = 5, filter_dict: Optional[Dict] = None) -> List[Dict[str, Any]]:
-        """Mock search"""
-        if collection_name not in self.data:
-            return []
-        
-        # Return first N documents as mock results
-        documents = self.data[collection_name][:limit]
-        
-        # Add mock scores
-        results = []
-        for i, doc in enumerate(documents):
-            results.append({
-                'id': doc.get('id', f'mock_{i}'),
-                'score': 0.9 - (i * 0.1),  # Decreasing mock scores
-                'metadata': doc.get('metadata', {}),
-                'content': doc.get('content', '')
-            })
-        
-        return results
-    
-    def get_collection_info(self, collection_name: str) -> Dict[str, Any]:
-        """Mock collection info"""
-        count = len(self.data.get(collection_name, []))
-        return {
-            'name': collection_name,
-            'count': count,
-            'status': 'mock'
-        }
 
 class VectorStore:
     """
@@ -89,7 +42,7 @@ class VectorStore:
         self.port = int(port or os.environ.get('CHROMADB_PORT', 8000))
         self.persist_directory = persist_directory or os.environ.get('CHROMADB_PERSIST_DIR', '/tmp/chromadb')
         
-        # Initialize client with fallback
+        # Initialize client with explicit error handling
         self._init_client()
         
         # Collection names
@@ -109,7 +62,7 @@ class VectorStore:
         self.logger.info(f"VectorStore initialized with host={self.host}:{self.port}")
     
     def _init_client(self):
-        """Initialize ChromaDB client with fallback handling"""
+        """Initialize ChromaDB client with explicit error handling"""
         try:
             if CHROMADB_AVAILABLE:
                 # Try HTTP client first (for Docker deployment)
@@ -117,31 +70,24 @@ class VectorStore:
                     self.client = chromadb.HttpClient(
                         host=self.host,
                         port=self.port,
-                        settings=Settings(allow_reset=True)
+                        settings=chromadb.config.Settings(
+                            chroma_db_impl="duckdb+parquet",
+                            persist_directory=self.persist_directory
+                        )
                     )
-                    # Test connection
-                    self.client.heartbeat()
-                    self.logger.info(f"Connected to ChromaDB server at {self.host}:{self.port}")
-                    self.client_type = "http"
-                except Exception as e:
-                    self.logger.warning(f"Failed to connect to ChromaDB server: {str(e)}")
-                    self.logger.info("Falling back to persistent client")
-                    
+                    self.logger.info(f"ChromaDB HTTP client initialized successfully")
+                except Exception as http_error:
+                    self.logger.warning(f"HTTP client failed, trying persistent client: {http_error}")
                     # Fallback to persistent client
-                    os.makedirs(self.persist_directory, exist_ok=True)
-                    self.client = chromadb.PersistentClient(path=self.persist_directory)
-                    self.logger.info(f"Using persistent ChromaDB client at {self.persist_directory}")
-                    self.client_type = "persistent"
+                    self.client = chromadb.PersistentClient(
+                        path=self.persist_directory
+                    )
+                    self.logger.info(f"ChromaDB persistent client initialized successfully")
             else:
-                self.logger.warning("ChromaDB not available, using mock client")
-                self.client = MockVectorStore()
-                self.client_type = "mock"
-                
+                raise RuntimeError("ChromaDB not available")
         except Exception as e:
-            self.logger.error(f"Error initializing ChromaDB client: {str(e)}")
-            self.logger.info("Falling back to mock vector store")
-            self.client = MockVectorStore()
-            self.client_type = "mock"
+            self.logger.error(f"ChromaDB client initialization failed: {e}")
+            raise RuntimeError(f"Vector store service unavailable: {e}")
     
     def create_collection(self, collection_name: str) -> bool:
         """
@@ -154,8 +100,9 @@ class VectorStore:
             bool: True if successful
         """
         try:
-            if self.client_type == "mock":
-                return True
+            if not CHROMADB_AVAILABLE:
+                self.logger.warning("ChromaDB not available, cannot create collection")
+                return False
             
             # Check if collection already exists
             try:
@@ -187,13 +134,13 @@ class VectorStore:
             bool: True if successful
         """
         try:
+            if not CHROMADB_AVAILABLE:
+                self.logger.warning("ChromaDB not available, cannot add documents")
+                return False
+            
             if not documents:
                 self.logger.warning("No documents provided to add")
                 return False
-            
-            # Handle mock client
-            if self.client_type == "mock":
-                return self.client.add_documents(collection_name, documents)
             
             # Ensure collection exists
             if not self.create_collection(collection_name):
@@ -265,9 +212,9 @@ class VectorStore:
         start_time = time.time()
         
         try:
-            # Handle mock client
-            if self.client_type == "mock":
-                return self.client.search(collection_name, query_embedding, limit, filter_dict)
+            if not CHROMADB_AVAILABLE:
+                self.logger.warning("ChromaDB not available, cannot perform search")
+                return []
             
             # Get collection
             try:
@@ -342,8 +289,8 @@ class VectorStore:
     def get_collection_info(self, collection_name: str) -> Dict[str, Any]:
         """Get information about a collection"""
         try:
-            if self.client_type == "mock":
-                return self.client.get_collection_info(collection_name)
+            if not CHROMADB_AVAILABLE:
+                return {'error': 'Vector store service unavailable'}
             
             collection = self.client.get_collection(collection_name)
             count = collection.count()
@@ -361,8 +308,8 @@ class VectorStore:
     def list_collections(self) -> List[Dict[str, Any]]:
         """List all collections"""
         try:
-            if self.client_type == "mock":
-                return [{'name': name, 'count': len(data)} for name, data in self.client.data.items()]
+            if not CHROMADB_AVAILABLE:
+                return []
             
             collections = self.client.list_collections()
             return [{'name': col.name, 'metadata': col.metadata} for col in collections]
@@ -374,10 +321,9 @@ class VectorStore:
     def delete_collection(self, collection_name: str) -> bool:
         """Delete a collection"""
         try:
-            if self.client_type == "mock":
-                if collection_name in self.client.data:
-                    del self.client.data[collection_name]
-                return True
+            if not CHROMADB_AVAILABLE:
+                self.logger.warning("ChromaDB not available, cannot delete collection")
+                return False
             
             self.client.delete_collection(collection_name)
             self.logger.info(f"Deleted collection '{collection_name}'")

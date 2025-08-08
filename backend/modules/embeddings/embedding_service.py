@@ -19,29 +19,6 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-class MockEmbeddingModel:
-    """Mock embedding model for testing without dependencies"""
-    def __init__(self, *args, **kwargs):
-        self.embedding_dim = 384  # Match all-MiniLM-L6-v2 dimensions
-        logger.info("Using mock embedding model for testing")
-    
-    def encode(self, texts, **kwargs):
-        """Generate mock embeddings"""
-        if isinstance(texts, str):
-            texts = [texts]
-        
-        # Generate deterministic but varied embeddings based on text hash
-        embeddings = []
-        for text in texts:
-            # Create a simple hash-based embedding
-            text_hash = hash(text) % 10000
-            embedding = np.random.RandomState(text_hash).random(self.embedding_dim)
-            # Normalize to unit vector
-            embedding = embedding / np.linalg.norm(embedding)
-            embeddings.append(embedding)
-        
-        return np.array(embeddings)
-
 class EmbeddingService:
     """
     Service for generating embeddings using sentence-transformers.
@@ -58,7 +35,7 @@ class EmbeddingService:
         self.model_name = model_name
         self.logger = logging.getLogger(__name__)
         
-        # Initialize model with fallback
+        # Initialize model with explicit error handling
         self._init_model()
         
         # Performance tracking
@@ -69,7 +46,7 @@ class EmbeddingService:
         self.logger.info(f"EmbeddingService initialized with model: {model_name}")
     
     def _init_model(self):
-        """Initialize the embedding model with fallback handling"""
+        """Initialize the embedding model with explicit error handling"""
         try:
             if SENTENCE_TRANSFORMERS_AVAILABLE:
                 self.logger.info(f"Loading sentence-transformer model: {self.model_name}")
@@ -77,14 +54,10 @@ class EmbeddingService:
                 self.embedding_dim = self.model.get_sentence_embedding_dimension()
                 self.logger.info(f"Model loaded successfully, embedding dimension: {self.embedding_dim}")
             else:
-                self.logger.warning("sentence-transformers not available, using mock model")
-                self.model = MockEmbeddingModel()
-                self.embedding_dim = self.model.embedding_dim
+                raise RuntimeError("sentence-transformers not available")
         except Exception as e:
             self.logger.error(f"Error loading embedding model: {str(e)}")
-            self.logger.info("Falling back to mock embedding model")
-            self.model = MockEmbeddingModel()
-            self.embedding_dim = self.model.embedding_dim
+            raise RuntimeError(f"Embedding service unavailable: {str(e)}")
     
     def generate_embedding(self, text: str, use_cache: bool = True) -> List[float]:
         """

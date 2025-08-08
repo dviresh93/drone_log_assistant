@@ -4,6 +4,7 @@ import json
 import time
 from typing import Dict, Any, Optional
 from datetime import datetime
+import logging
 
 from .base_agent import BaseAgent
 from ..templates.template_manager import TemplateManager
@@ -33,29 +34,21 @@ except ImportError:
     DEFAULT_OLLAMA_MODEL = "mock"
     OLLAMA_BASE_URL = "mock"
 
-# Fallback for testing without LLM dependencies
-class MockLLMClient:
-    def __init__(self, *args, **kwargs):
-        pass
-    def generate_response(self, prompt):
-        return "Mock response for testing"
-    def invoke(self, prompt):
-        class MockResponse:
-            content = "Mock response for testing"
-        return MockResponse()
+# Import LLM clients based on provider - with explicit error handling
+OLLAMA_AVAILABLE = False
+OPENAI_AVAILABLE = False
 
-# Import LLM clients based on provider - with fallback
 try:
     if LLM_PROVIDER == "ollama":
         from modules.llm.ollama_client import OllamaClient
+        OLLAMA_AVAILABLE = True
     else:
         from langchain_openai import ChatOpenAI
         from config.llm.llm_settings import DEFAULT_OPENAI_MODEL, DEFAULT_TEMPERATURE
-except ImportError:
-    OllamaClient = MockLLMClient
-    ChatOpenAI = MockLLMClient
-    DEFAULT_OPENAI_MODEL = "mock"
-    DEFAULT_TEMPERATURE = 0.7
+        OPENAI_AVAILABLE = True
+except ImportError as e:
+    logging.error(f"LLM client import failed: {e}")
+    raise RuntimeError(f"LLM service unavailable: {e}")
 
 class SummaryAgent(BaseAgent):
     """
@@ -90,6 +83,8 @@ class SummaryAgent(BaseAgent):
         """Initialize the appropriate LLM client for summary generation"""
         try:
             if LLM_PROVIDER == "ollama":
+                if not OLLAMA_AVAILABLE:
+                    raise RuntimeError("Ollama LLM service not available")
                 # Create dedicated summary instance
                 self.llm_client = OllamaClient(
                     base_url=OLLAMA_BASE_URL,
@@ -97,6 +92,8 @@ class SummaryAgent(BaseAgent):
                 )
                 self.logger.info(f"Summary agent using dedicated Ollama instance")
             else:
+                if not OPENAI_AVAILABLE:
+                    raise RuntimeError("OpenAI LLM service not available")
                 # Default to OpenAI
                 self.llm_client = ChatOpenAI(
                     model=DEFAULT_OPENAI_MODEL, 
@@ -104,8 +101,8 @@ class SummaryAgent(BaseAgent):
                 )
                 self.logger.info(f"Using OpenAI LLM provider with model {DEFAULT_OPENAI_MODEL}")
         except Exception as e:
-            self.logger.warning(f"LLM client initialization failed, using mock client: {str(e)}")
-            self.llm_client = MockLLMClient()
+            self.logger.error(f"LLM client initialization failed: {str(e)}")
+            raise RuntimeError(f"LLM service unavailable: {str(e)}")
     
     def run(self, **kwargs) -> Dict[str, Any]:
         """

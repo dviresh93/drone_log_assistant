@@ -15,7 +15,6 @@ import json
 
 from .base_expert import BaseExpert
 from .response_validator import ResponseValidator
-from .consultation_manager import ConsultationManager
 
 
 class PX4Expert(BaseExpert):
@@ -33,9 +32,8 @@ class PX4Expert(BaseExpert):
         self.tool_registry = tool_registry
         self.logger = logging.getLogger(__name__)
         
-        # Initialize response validation and consultation management
+        # Initialize response validation
         self.response_validator = ResponseValidator()
-        self.consultation_manager = ConsultationManager(max_attempts=3, min_quality_threshold=60.0)
     
     def get_capabilities(self) -> Dict[str, Any]:
         """Return PX4 expert capabilities"""
@@ -58,7 +56,7 @@ class PX4Expert(BaseExpert):
     
     async def consult(self, query: str, context: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Enhanced consultation with response validation and iterative retry logic.
+        Single consultation with response validation.
         
         Args:
             query: The user's question
@@ -77,41 +75,31 @@ class PX4Expert(BaseExpert):
                 "error_type": "mcp_client_unavailable"
             }
         
-        # Use consultation manager for iterative consultation with validation
-        consultation_result = await self.consultation_manager.consult_with_retries(
-            self._single_consultation,
-            query,
-            context
-        )
+        # Single consultation attempt
+        consultation_result = await self._single_consultation(query, context)
         
         # Return standardized response format
-        if consultation_result.consultation_successful:
+        if consultation_result.get('success', False):
             return {
                 "success": True,
                 "data": {
-                    "response": consultation_result.final_response,
-                    "validation": consultation_result.final_validation,
-                    "consultation_summary": self.consultation_manager.get_consultation_summary(consultation_result)
+                    "response": consultation_result.get('response', ''),
+                    "validation": consultation_result.get('validation', {}),
                 },
-                "response": consultation_result.final_response,
+                "response": consultation_result.get('response', ''),
                 "error": None,
                 "user_message": None,
                 "error_type": None,
-                "debug_info": f"PX4 expert consultation successful after {consultation_result.total_attempts} attempts"
+                "debug_info": "PX4 expert consultation successful"
             }
         else:
             return {
                 "success": False,
-                "data": {
-                    "response": consultation_result.final_response,
-                    "validation": consultation_result.final_validation,
-                    "consultation_summary": self.consultation_manager.get_consultation_summary(consultation_result)
-                },
-                "response": consultation_result.final_response,
-                "error": "All consultation attempts failed",
-                "user_message": "The PX4 expert consultation failed after multiple attempts. Please contact support if this issue persists.",
-                "error_type": "consultation_failed",
-                "debug_info": f"Consultation failed after {consultation_result.total_attempts} attempts"
+                "data": None,
+                "error": consultation_result.get('error', 'Unknown error'),
+                "user_message": consultation_result.get('user_message', 'PX4 expert consultation failed'),
+                "debug_info": consultation_result.get('debug_info', ''),
+                "error_type": consultation_result.get('error_type', 'consultation_failed')
             }
     
     async def _single_consultation(self, query: str, context: Dict[str, Any]) -> Dict[str, Any]:

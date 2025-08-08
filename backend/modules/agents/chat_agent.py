@@ -1,8 +1,10 @@
 import os
 import json
 import time
+import asyncio
 from typing import Dict, Any, Optional, List
 from datetime import datetime
+import logging
 
 from .base_agent import BaseAgent, AgentStatus
 from ..templates.template_manager import TemplateManager
@@ -35,8 +37,10 @@ except ImportError:
 # NEW: smart consultation
 try:
     from ..experts.smart_consultation_manager import SmartConsultationManager
+    from ..templates.conversational_templates import ConversationalTemplate
 except Exception:
     SmartConsultationManager = None
+    ConversationalTemplate = None
 
 # Try to import LLM settings with fallback
 try:
@@ -46,29 +50,21 @@ except ImportError:
     DEFAULT_OLLAMA_MODEL = "mock"
     OLLAMA_BASE_URL = "mock"
 
-# Fallback for testing without LLM dependencies
-class MockLLMClient:
-    def __init__(self, *args, **kwargs):
-        pass
-    def generate_response(self, prompt):
-        return "Mock chat response for testing"
-    def invoke(self, prompt):
-        class MockResponse:
-            content = "Mock chat response for testing"
-        return MockResponse()
+# Import LLM clients based on provider - with explicit error handling
+OLLAMA_AVAILABLE = False
+OPENAI_AVAILABLE = False
 
-# Import LLM clients based on provider - with fallback
 try:
     if LLM_PROVIDER == "ollama":
         from modules.llm.ollama_client import OllamaClient
+        OLLAMA_AVAILABLE = True
     else:
         from langchain_openai import ChatOpenAI
         from config.llm.llm_settings import DEFAULT_OPENAI_MODEL, DEFAULT_TEMPERATURE
-except ImportError:
-    OllamaClient = MockLLMClient
-    ChatOpenAI = MockLLMClient
-    DEFAULT_OPENAI_MODEL = "mock"
-    DEFAULT_TEMPERATURE = 0.7
+        OPENAI_AVAILABLE = True
+except ImportError as e:
+    logging.error(f"LLM client import failed: {e}")
+    raise RuntimeError(f"LLM service unavailable: {e}")
 
 class ChatAgent(BaseAgent):
     """
@@ -93,11 +89,19 @@ class ChatAgent(BaseAgent):
         
         # Initialize smart consultation manager (reused instance)
         self.smart_consultation = SmartConsultationManager() if SmartConsultationManager else None
+        self.conversational_template = ConversationalTemplate() if ConversationalTemplate else None
         
         # Chat configuration
         self.max_retries = 3
         self.retry_delay = 1
         self.context_timeout = 30  # seconds to wait for summary context
+        
+        # OPTIMIZATION 1.2: Caching system
+        self._context_cache = {}
+        self._mcp_tools_cache = None
+        self._cache_timestamp = None
+        self._cache_ttl = 1800  # 30 minutes for context cache
+        self._mcp_cache_ttl = 300  # 5 minutes for MCP tools cache
         
         # Chat state
         self._chat_history: List[Dict[str, Any]] = []
@@ -109,6 +113,8 @@ class ChatAgent(BaseAgent):
         """Initialize the appropriate LLM client for chat"""
         try:
             if LLM_PROVIDER == "ollama":
+                if not OLLAMA_AVAILABLE:
+                    raise RuntimeError("Ollama LLM service not available")
                 # Create dedicated chat instance
                 self.llm_client = OllamaClient(
                     base_url=OLLAMA_BASE_URL,
@@ -116,6 +122,8 @@ class ChatAgent(BaseAgent):
                 )
                 self.logger.info(f"Chat agent using dedicated Ollama instance")
             else:
+                if not OPENAI_AVAILABLE:
+                    raise RuntimeError("OpenAI LLM service not available")
                 # Default to OpenAI
                 self.llm_client = ChatOpenAI(
                     model=DEFAULT_OPENAI_MODEL, 
@@ -123,8 +131,8 @@ class ChatAgent(BaseAgent):
                 )
                 self.logger.info(f"Using OpenAI LLM provider with model {DEFAULT_OPENAI_MODEL}")
         except Exception as e:
-            self.logger.warning(f"LLM client initialization failed, using mock client: {str(e)}")
-            self.llm_client = MockLLMClient()
+            self.logger.error(f"LLM client initialization failed: {str(e)}")
+            raise RuntimeError(f"LLM service unavailable: {str(e)}")
     
     def _init_mcp_components(self):
         """Initialize MCP components using the proper MCP client/registry only."""
@@ -313,6 +321,7 @@ class ChatAgent(BaseAgent):
     async def process_message_stream(self, user_message: str, flight_id: Optional[str] = None):
         """
         Process a user message and generate a streaming response with MCP tool integration.
+        OPTIMIZED: Parallel processing of context preparation and expert consultation.
         
         Args:
             user_message: The user's message
@@ -355,9 +364,43 @@ class ChatAgent(BaseAgent):
             # Add user message to history before generating response
             self._add_to_history("user", user_message)
             
-            # 1. Check if we need PX4 expert consultation
-            needs_px4_expert = await self._should_use_px4_expert(user_message)
-            self.logger.info(f"[ChatAgent] PX4 expert consultation needed: {needs_px4_expert}")
+            # OPTIMIZATION 1.1: Start concurrent operations
+            self.logger.info(f"[ChatAgent] Starting parallel processing for: {user_message[:50]}...")
+            
+            # Create tasks for parallel execution
+            context_task = asyncio.create_task(self._extract_processed_results_context_async())
+            expert_task = asyncio.create_task(self._should_use_px4_expert(user_message))
+            
+            # Show immediate acknowledgment
+            yield {
+                "chunk": "🔍 Analyzing your question...",
+                "status": "processing",
+                "complete": False
+            }
+            
+            # Wait for both tasks to complete
+            try:
+                local_context, needs_px4_expert = await asyncio.gather(context_task, expert_task)
+                self.logger.info(f"[ChatAgent] Parallel processing completed - Context: {len(local_context) if local_context else 0} chars, Expert needed: {needs_px4_expert}")
+                
+                # Show context preparation feedback
+                if local_context:
+                    yield {
+                        "chunk": "📊 Flight data context prepared...",
+                        "status": "context_prep",
+                        "complete": False
+                    }
+                
+            except Exception as e:
+                self.logger.error(f"[ChatAgent] Parallel processing failed: {e}")
+                # Fallback to sequential processing
+                yield {
+                    "chunk": "⚠️ Using fallback processing...",
+                    "status": "fallback",
+                    "complete": False
+                }
+                local_context = await self._extract_processed_results_context_async()
+                needs_px4_expert = await self._should_use_px4_expert(user_message)
             
             # Extract decision details for streaming
             needs_expert = needs_px4_expert.get("needs_expert", False) if isinstance(needs_px4_expert, dict) else needs_px4_expert
@@ -365,11 +408,6 @@ class ChatAgent(BaseAgent):
             reason = needs_px4_expert.get("reason", "unknown") if isinstance(needs_px4_expert, dict) else "unknown"
             
             self.logger.info(f"[ChatAgent] Decision confidence: {confidence}, reason: {reason}")
-            
-            # 2. Prepare local flight context
-            local_context = None
-            if context_available and hasattr(self, 'base_log_parser_module') and self.base_log_parser_module:
-                local_context = self._extract_processed_results_context()
             
             # 3. Consult px4_agent if needed and confident
             px4_response = None
@@ -385,17 +423,70 @@ class ChatAgent(BaseAgent):
                 
                 try:
                     # Prepare context for px4_agent
+                    yield {
+                        "chunk": "📋 Preparing technical context...",
+                        "status": "preparing_context",
+                        "complete": False
+                    }
                     px4_context = self._prepare_px4_context(user_message, local_context)
-                    px4_response = await self._call_px4_expert(user_message, px4_context)
+                    
+                    yield {
+                        "chunk": "🤖 Querying PX4 knowledge base...",
+                        "status": "querying_expert",
+                        "complete": False
+                    }
+                    
+                    # OPTIMIZATION 2.4: Use SmartConsultationManager for intelligent consultation
+                    if self.smart_consultation:
+                        self.logger.info(f"[SMART_CONSULTATION] Using smart consultation for: {user_message[:50]}...")
+                        
+                        # Get the PX4 expert from the registry
+                        px4_expert = self._get_available_expert("px4")
+                        if px4_expert:
+                            consultation_result = await self.smart_consultation.consult_with_intelligence(
+                                px4_expert, user_message, px4_context
+                            )
+                            
+                            if consultation_result.complete:
+                                # Complete response
+                                px4_response = {
+                                    'success': True,
+                                    'response': consultation_result.response,
+                                    'confidence': consultation_result.confidence,
+                                    'expert_name': consultation_result.expert_name,
+                                    'consultation_time': consultation_result.consultation_time
+                                }
+                                yield {
+                                    "chunk": "✅ Expert consultation complete",
+                                    "status": "tools_complete",
+                                    "complete": False
+                                }
+                            else:
+                                # Partial response with follow-up questions
+                                px4_response = {
+                                    'success': True,
+                                    'response': consultation_result.partial_response,
+                                    'confidence': consultation_result.confidence,
+                                    'expert_name': consultation_result.expert_name,
+                                    'consultation_time': consultation_result.consultation_time,
+                                    'follow_up_questions': consultation_result.follow_up_questions,
+                                    'missing_aspects': consultation_result.missing_aspects,
+                                    'analysis_reasoning': consultation_result.analysis_reasoning
+                                }
+                                yield {
+                                    "chunk": "⚠️ Expert consultation incomplete - follow-up questions provided",
+                                    "status": "tools_partial",
+                                    "complete": False
+                                }
+                        else:
+                            # Fallback to old consultation method
+                            px4_response = await self._call_px4_expert(user_message, px4_context)
+                    else:
+                        # Fallback to old consultation method if smart consultation not available
+                        px4_response = await self._call_px4_expert(user_message, px4_context)
                     
                     success = px4_response.get('success', False)
-                    if success:
-                        yield {
-                            "chunk": "✅ Expert consultation complete",
-                            "status": "tools_complete",
-                            "complete": False
-                        }
-                    else:
+                    if not success:
                         yield {
                             "chunk": "⚠️ Expert consultation failed, using local data only",
                             "status": "tools_failed",
@@ -434,7 +525,62 @@ class ChatAgent(BaseAgent):
             full_response = ""
             chunk_count = 0
             
-            # Stream the response using enhanced generation
+            # OPTIMIZATION 1.3: Check for direct technical response
+            if px4_response and px4_response.get('success', False):
+                if self._is_direct_technical_query(user_message, px4_response):
+                    self.logger.info(f"[DIRECT_RESPONSE] Using direct technical response for: {user_message[:50]}...")
+                    direct_response = self._format_direct_response(px4_response, user_message)
+                    
+                    # Stream the direct response
+                    yield {
+                        "chunk": direct_response,
+                        "status": "direct_technical",
+                        "context_available": context_available,
+                        "timestamp": datetime.now().isoformat(),
+                        "complete": True,
+                        "chunk_number": 1,
+                        "optimization": "direct_technical_response"
+                    }
+                    
+                    # Add the complete response to history
+                    self._add_to_history("assistant", direct_response)
+                    
+                    # Save chat history if flight_id is available
+                    if self._current_flight_id:
+                        self.logger.info(f"[ChatAgent] Saving chat history for flight {self._current_flight_id}")
+                        self._save_chat_history(self._current_flight_id)
+                    
+                    return
+                
+                # OPTIMIZATION 2.4: Check for partial response with follow-up questions
+                elif px4_response.get('follow_up_questions') or px4_response.get('missing_aspects'):
+                    self.logger.info(f"[PARTIAL_RESPONSE] Using partial response with follow-up questions for: {user_message[:50]}...")
+                    partial_response = self._format_partial_response(px4_response, user_message)
+                    
+                    # Stream the partial response
+                    yield {
+                        "chunk": partial_response,
+                        "status": "partial_technical",
+                        "context_available": context_available,
+                        "timestamp": datetime.now().isoformat(),
+                        "complete": True,
+                        "chunk_number": 1,
+                        "optimization": "partial_response_with_followup",
+                        "follow_up_questions": px4_response.get('follow_up_questions', []),
+                        "missing_aspects": px4_response.get('missing_aspects', [])
+                    }
+                    
+                    # Add the complete response to history
+                    self._add_to_history("assistant", partial_response)
+                    
+                    # Save chat history if flight_id is available
+                    if self._current_flight_id:
+                        self.logger.info(f"[ChatAgent] Saving chat history for flight {self._current_flight_id}")
+                        self._save_chat_history(self._current_flight_id)
+                    
+                    return
+            
+            # Stream the response using enhanced generation (for non-direct queries)
             for chunk_text in self._generate_response_stream_enhanced(user_message, context_available, px4_response):
                 chunk_count += 1
                 full_response += chunk_text
@@ -1517,3 +1663,210 @@ class ChatAgent(BaseAgent):
         except Exception as e:
             self.logger.error(f"Error extracting processed results context: {str(e)}", exc_info=True)
             return "Error extracting processed results context."
+
+    async def _extract_processed_results_context_async(self) -> str:
+        """
+        Async version of _extract_processed_results_context for parallel processing.
+        OPTIMIZATION: Uses caching for better performance.
+        
+        Returns:
+            Formatted string containing key insights from processed results
+        """
+        # Check cache first
+        if hasattr(self, '_current_flight_id') and self._current_flight_id:
+            cached_context = self._get_cached_flight_context(self._current_flight_id)
+            if cached_context:
+                return cached_context
+        
+        # Generate context if not cached
+        context = self._extract_processed_results_context()
+        
+        # Cache the result
+        if hasattr(self, '_current_flight_id') and self._current_flight_id:
+            self._cache_flight_context(self._current_flight_id, context)
+        
+        return context
+
+    def _get_cached_flight_context(self, flight_id: str) -> Optional[str]:
+        """
+        Get cached flight context if available and not expired.
+        
+        Args:
+            flight_id: The flight ID to get context for
+            
+        Returns:
+            Cached context string or None if not available/expired
+        """
+        if flight_id in self._context_cache:
+            cache_entry = self._context_cache[flight_id]
+            if time.time() - cache_entry['timestamp'] < self._cache_ttl:
+                self.logger.info(f"[CACHE] Using cached flight context for {flight_id}")
+                return cache_entry['context']
+            else:
+                # Remove expired cache entry
+                del self._context_cache[flight_id]
+                self.logger.info(f"[CACHE] Removed expired cache entry for {flight_id}")
+        
+        return None
+
+    def _cache_flight_context(self, flight_id: str, context: str):
+        """
+        Cache flight context with timestamp.
+        
+        Args:
+            flight_id: The flight ID to cache context for
+            context: The context string to cache
+        """
+        self._context_cache[flight_id] = {
+            'context': context,
+            'timestamp': time.time()
+        }
+        self.logger.info(f"[CACHE] Cached flight context for {flight_id}")
+
+    def _get_cached_mcp_tools(self) -> Optional[list]:
+        """
+        Get cached MCP tools if available and not expired.
+        
+        Returns:
+            Cached tools list or None if not available/expired
+        """
+        if self._mcp_tools_cache and self._cache_timestamp:
+            if time.time() - self._cache_timestamp < self._mcp_cache_ttl:
+                self.logger.info("[CACHE] Using cached MCP tools")
+                return self._mcp_tools_cache
+            else:
+                # Clear expired cache
+                self._mcp_tools_cache = None
+                self._cache_timestamp = None
+                self.logger.info("[CACHE] Removed expired MCP tools cache")
+        
+        return None
+
+    def _cache_mcp_tools(self, tools: list):
+        """
+        Cache MCP tools with timestamp.
+        
+        Args:
+            tools: The tools list to cache
+        """
+        self._mcp_tools_cache = tools
+        self._cache_timestamp = time.time()
+        self.logger.info(f"[CACHE] Cached {len(tools)} MCP tools")
+
+    def _is_direct_technical_query(self, query: str, px4_response: Dict) -> bool:
+        """
+        Detect queries that need direct technical answers without LLM synthesis.
+        
+        Args:
+            query: The user's query
+            px4_response: The PX4 expert response
+            
+        Returns:
+            True if this is a direct technical query that can skip LLM synthesis
+        """
+        query_lower = query.lower().strip()
+        
+        # Direct technical patterns that can be answered directly
+        direct_patterns = [
+            "what is nav_state",
+            "nav_state meaning", 
+            "nav_state code",
+            "parameter value",
+            "parameter meaning",
+            "ekf status",
+            "failsafe mode",
+            "flight mode",
+            "mission mode"
+        ]
+        
+        # Check if query matches direct patterns
+        is_direct = any(pattern in query_lower for pattern in direct_patterns)
+        
+        # Additional check: if PX4 response is short and technical, it's likely direct
+        if px4_response and isinstance(px4_response, dict):
+            response_text = px4_response.get('response', '') or px4_response.get('answer', '')
+            if response_text and len(response_text) < 200:  # Short technical response
+                is_direct = True
+        
+        self.logger.info(f"[DIRECT_RESPONSE] Query '{query[:50]}...' is direct technical: {is_direct}")
+        return is_direct
+
+    def _format_direct_response(self, px4_response: Dict, query: str) -> str:
+        """
+        Format direct technical response without LLM synthesis.
+        
+        Args:
+            px4_response: The PX4 expert response
+            query: The user's original query
+            
+        Returns:
+            Formatted direct technical response
+        """
+        try:
+            # Extract response text from PX4 response
+            response_text = ""
+            if isinstance(px4_response, dict):
+                response_text = px4_response.get('response', '') or px4_response.get('answer', '') or px4_response.get('data', {}).get('response', '')
+            
+            if not response_text:
+                return "Based on PX4 documentation: Information not available."
+            
+            # Format based on query type
+            query_lower = query.lower()
+            if "nav_state" in query_lower:
+                return f"**PX4 Navigation State**: {response_text}"
+            elif "parameter" in query_lower:
+                return f"**PX4 Parameter**: {response_text}"
+            elif "ekf" in query_lower:
+                return f"**PX4 EKF Status**: {response_text}"
+            elif "failsafe" in query_lower:
+                return f"**PX4 Failsafe**: {response_text}"
+            else:
+                return f"**PX4 Technical Answer**: {response_text}"
+                
+        except Exception as e:
+            self.logger.error(f"Error formatting direct response: {e}")
+            return f"Based on PX4 documentation: {px4_response.get('response', 'Information not available.')}"
+
+    def _format_partial_response(self, px4_response: Dict, query: str) -> str:
+        """
+        Format partial response with follow-up questions using ConversationalTemplate.
+        
+        Args:
+            px4_response: The PX4 expert response with follow-up questions
+            query: The user's original query
+            
+        Returns:
+            Formatted partial response with follow-up questions
+        """
+        try:
+            if not self.conversational_template:
+                # Fallback formatting if template not available
+                response_text = px4_response.get('response', '') or px4_response.get('partial_response', '')
+                follow_up_questions = px4_response.get('follow_up_questions', [])
+                missing_aspects = px4_response.get('missing_aspects', [])
+                
+                parts = [f"**PX4 Expert Response:**\n{response_text}"]
+                if missing_aspects:
+                    parts.append(f"\n**Missing Information:**\n" + "\n".join([f"• {aspect}" for aspect in missing_aspects]))
+                if follow_up_questions:
+                    parts.append(f"\n**To provide a complete answer, I need to know:**\n" + "\n".join([f"{i}. {q}" for i, q in enumerate(follow_up_questions, 1)]))
+                
+                return "\n".join(parts)
+            
+            # Use ConversationalTemplate for professional formatting
+            from ..templates.conversational_templates import PartialResponseData
+            
+            partial_data = PartialResponseData(
+                partial_response=px4_response.get('response', '') or px4_response.get('partial_response', ''),
+                follow_up_questions=px4_response.get('follow_up_questions', []),
+                missing_aspects=px4_response.get('missing_aspects', []),
+                expert_name=px4_response.get('expert_name', 'PX4'),
+                confidence=px4_response.get('confidence', 0.0)
+            )
+            
+            return self.conversational_template.format_partial_response(partial_data)
+            
+        except Exception as e:
+            self.logger.error(f"Error formatting partial response: {e}")
+            return f"PX4 Expert Response: {px4_response.get('response', 'Information not available.')}"

@@ -1,203 +1,344 @@
 """
-Response Completeness Analyzer for intelligent conversational retries.
+Response Completeness Analyzer for intelligent expert consultation.
 
-This module uses LLM to analyze if expert responses fully address user queries
-and generates intelligent follow-up questions when responses are incomplete.
+This module provides LLM-based analysis of expert responses to determine
+completeness and generate contextually relevant follow-up questions.
 """
 
 import json
-import logging
 import re
-import asyncio
-from typing import List, Dict, Any, Optional
 from dataclasses import dataclass
+from typing import List, Dict, Any, Optional
+from datetime import datetime
 
 from ..llm.ollama_client import OllamaClient
 
 
 @dataclass
 class ResponseCompleteness:
-    """Result of response completeness analysis."""
+    """Data class for response completeness analysis results."""
     complete: bool
     missing_aspects: List[str]
     partial_info: str
     confidence: float
+    follow_up_questions: List[str]
+    analysis_reasoning: str
 
 
 class LLMResponseAnalyzer:
-    """Uses LLM to intelligently analyze response completeness and generate follow-up questions."""
+    """
+    LLM-based response analyzer for determining completeness and generating follow-up questions.
+    
+    Uses Ollama LLM to analyze expert responses and determine if they fully address
+    the user's query, identifying missing aspects and generating relevant follow-up questions.
+    """
     
     def __init__(self, llm_client: Optional[OllamaClient] = None):
         """
-        Initialize the LLM response analyzer.
+        Initialize the response analyzer.
         
         Args:
-            llm_client: LLM client for analysis (creates default if None)
+            llm_client: Ollama LLM client for analysis. If None, creates a new one.
         """
-        self.llm_client = llm_client or OllamaClient(instance_name="analysis")
-        self.logger = logging.getLogger(__name__)
-        
-    async def analyze_completeness(self, expert_response: str, user_query: str) -> ResponseCompleteness:
+        self.llm_client = llm_client or OllamaClient()
+        self.logger = self._setup_logger()
+    
+    def _setup_logger(self):
+        """Setup logger for the analyzer."""
+        import logging
+        logger = logging.getLogger(__name__)
+        if not logger.handlers:
+            handler = logging.StreamHandler()
+            formatter = logging.Formatter(
+                '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+            )
+            handler.setFormatter(formatter)
+            logger.addHandler(handler)
+            logger.setLevel(logging.INFO)
+        return logger
+    
+    async def analyze_completeness(self, expert_response: str, user_query: str, context: Dict[str, Any] = None) -> ResponseCompleteness:
         """
-        Use LLM to analyze if expert response fully addresses user query.
+        Analyze the completeness of an expert response using LLM.
         
         Args:
-            expert_response: The response from the expert
+            expert_response: The expert's response text
             user_query: The original user query
+            context: Optional context about the flight or query
             
         Returns:
-            ResponseCompleteness with analysis results
+            ResponseCompleteness object with analysis results
         """
-        analysis_prompt = f"""
-        Analyze if this expert response fully addresses the user's query.
-        
-        User Query: "{user_query}"
-        Expert Response: "{expert_response}"
-        
-        Evaluate the response and return a JSON object with:
-        1. "complete": boolean - does the response fully answer the user's question?
-        2. "missing_aspects": array of strings - what specific aspects are missing or unclear?
-        3. "partial_info": string - what useful information was provided (even if incomplete)?
-        4. "confidence": float 0-1 - how confident are you in this analysis?
-        
-        Focus on aviation/PX4 domain knowledge. Be specific about what's missing.
-        """
-        
         try:
-            loop = asyncio.get_running_loop()
-            analysis_text = await loop.run_in_executor(
-                None,
-                lambda: self.llm_client.generate(
-                    prompt=analysis_prompt,
-                    temperature=0.3,
-                    max_tokens=300
-                )
-            )
+            self.logger.info(f"[RESPONSE_ANALYZER] Analyzing completeness for query: {user_query[:50]}...")
             
-            return self.parse_analysis(analysis_text)
+            # Build analysis prompt
+            analysis_prompt = self._build_analysis_prompt(expert_response, user_query, context)
+            
+            # Get LLM analysis
+            llm_analysis = await self._get_llm_analysis(analysis_prompt)
+            
+            # Parse the analysis
+            completeness_result = self._parse_analysis(llm_analysis)
+            
+            # Generate follow-up questions if needed
+            if not completeness_result.complete:
+                follow_up_prompt = self._build_follow_up_prompt(
+                    expert_response, user_query, completeness_result.missing_aspects, context
+                )
+                llm_questions = await self._get_llm_analysis(follow_up_prompt)
+                completeness_result.follow_up_questions = self._parse_questions(llm_questions)
+            else:
+                completeness_result.follow_up_questions = []
+            
+            self.logger.info(f"[RESPONSE_ANALYZER] Analysis complete - Complete: {completeness_result.complete}, Confidence: {completeness_result.confidence}")
+            
+            return completeness_result
             
         except Exception as e:
-            self.logger.error(f"Error analyzing response completeness: {str(e)}")
-            # Fallback to basic analysis
-            return self._fallback_analysis(expert_response, user_query)
+            self.logger.error(f"[RESPONSE_ANALYZER] Error analyzing completeness: {e}")
+            # Return default incomplete result
+            return ResponseCompleteness(
+                complete=False,
+                missing_aspects=["analysis_failed"],
+                partial_info=expert_response,
+                confidence=0.0,
+                follow_up_questions=["Could you please rephrase your question?"],
+                analysis_reasoning=f"Analysis failed: {str(e)}"
+            )
     
-    async def generate_follow_up_questions(self, partial_response: str, user_query: str) -> List[str]:
+    def _build_analysis_prompt(self, expert_response: str, user_query: str, context: Dict[str, Any] = None) -> str:
         """
-        Use LLM to generate intelligent follow-up questions.
+        Build the LLM prompt for response completeness analysis.
         
         Args:
-            partial_response: The incomplete response from the expert
-            user_query: The original user query
+            expert_response: The expert's response
+            user_query: The user's original query
+            context: Optional context
             
         Returns:
-            List of specific clarifying questions
+            Formatted analysis prompt
         """
-        questions_prompt = f"""
-        The user asked: "{user_query}"
-        The expert provided: "{partial_response}"
+        context_str = ""
+        if context:
+            context_str = f"\nContext: {json.dumps(context, indent=2)}"
         
-        This response is incomplete. Generate 2-3 specific clarifying questions that would help 
-        get a more complete answer from the expert. Focus on:
-        - Missing technical details about PX4 parameters, modes, or implementation
-        - Unclear aspects that need clarification
-        - Additional context that would improve the response
-        - Specific aviation/flight data domain questions
-        
-        Return only the questions as a JSON array of strings.
-        Make questions specific and actionable for the expert.
+        return f"""
+You are an expert aviation analyst evaluating the completeness of technical responses.
+
+User Query: {user_query}
+
+Expert Response: {expert_response}{context_str}
+
+Analyze if the expert response COMPLETELY addresses the user's query. Consider:
+
+1. **Technical Accuracy**: Does the response provide accurate technical information?
+2. **Completeness**: Does it answer all aspects of the user's question?
+3. **Relevance**: Is the response directly relevant to the query?
+4. **Detail Level**: Is the level of detail appropriate for the query?
+
+Respond in JSON format:
+{{
+    "complete": true/false,
+    "confidence": 0.0-1.0,
+    "missing_aspects": ["aspect1", "aspect2"],
+    "partial_info": "summary of what was provided",
+    "reasoning": "detailed explanation of why complete/incomplete"
+}}
+
+Focus on aviation/PX4 technical queries. Be strict about completeness - if any aspect is missing, mark as incomplete.
+"""
+    
+    def _build_follow_up_prompt(self, expert_response: str, user_query: str, missing_aspects: List[str], context: Dict[str, Any] = None) -> str:
         """
+        Build the LLM prompt for generating follow-up questions.
         
+        Args:
+            expert_response: The expert's response
+            user_query: The user's original query
+            missing_aspects: List of missing aspects
+            context: Optional context
+            
+        Returns:
+            Formatted follow-up prompt
+        """
+        context_str = ""
+        if context:
+            context_str = f"\nContext: {json.dumps(context, indent=2)}"
+        
+        return f"""
+You are an expert aviation analyst generating follow-up questions for incomplete responses.
+
+User Query: {user_query}
+
+Expert Response: {expert_response}
+
+Missing Aspects: {', '.join(missing_aspects)}{context_str}
+
+Generate 2-3 specific, actionable follow-up questions that would help complete the user's query.
+Focus on aviation/PX4 technical details and be specific to the missing aspects.
+
+Respond in JSON format:
+{{
+    "questions": [
+        "Specific question about missing aspect 1",
+        "Specific question about missing aspect 2",
+        "General clarification question if needed"
+    ]
+}}
+
+Make questions specific, technical, and actionable for aviation users.
+"""
+    
+    async def _get_llm_analysis(self, prompt: str) -> str:
+        """
+        Get LLM analysis for the given prompt.
+        
+        Args:
+            prompt: The analysis prompt
+            
+        Returns:
+            LLM response text
+        """
         try:
-            loop = asyncio.get_running_loop()
-            questions_text = await loop.run_in_executor(
-                None,
-                lambda: self.llm_client.generate(
-                    prompt=questions_prompt,
-                    temperature=0.5,
-                    max_tokens=200
-                )
+            # Use the Ollama client to get analysis
+            response = self.llm_client.generate_response(
+                prompt=prompt,
+                temperature=0.3,  # Lower temperature for more consistent analysis
+                max_tokens=500,
+                timeout=30
             )
             
-            return self.parse_questions(questions_text)
+            if not response or response.startswith("Error"):
+                raise Exception(f"LLM analysis failed: {response}")
+            
+            return response.strip()
             
         except Exception as e:
-            self.logger.error(f"Error generating follow-up questions: {str(e)}")
-            # Fallback to generic questions
-            return self._fallback_questions(user_query)
+            self.logger.error(f"[RESPONSE_ANALYZER] LLM analysis failed: {e}")
+            raise
     
-    def parse_analysis(self, llm_analysis: str) -> ResponseCompleteness:
-        """Parse LLM analysis response into structured format."""
+    def _parse_analysis(self, llm_analysis: str) -> ResponseCompleteness:
+        """
+        Parse the LLM analysis response into a ResponseCompleteness object.
+        
+        Args:
+            llm_analysis: The LLM analysis response
+            
+        Returns:
+            Parsed ResponseCompleteness object
+        """
         try:
             # Try to extract JSON from the response
             json_match = re.search(r'\{.*\}', llm_analysis, re.DOTALL)
             if json_match:
                 analysis_json = json.loads(json_match.group())
             else:
-                # Try to parse the entire response as JSON
-                analysis_json = json.loads(llm_analysis)
+                # Fallback parsing
+                analysis_json = self._fallback_parse_analysis(llm_analysis)
             
             return ResponseCompleteness(
                 complete=analysis_json.get('complete', False),
                 missing_aspects=analysis_json.get('missing_aspects', []),
                 partial_info=analysis_json.get('partial_info', ''),
-                confidence=analysis_json.get('confidence', 0.5)
+                confidence=float(analysis_json.get('confidence', 0.0)),
+                follow_up_questions=[],  # Will be populated later
+                analysis_reasoning=analysis_json.get('reasoning', '')
             )
             
-        except (json.JSONDecodeError, KeyError) as e:
-            self.logger.warning(f"Failed to parse LLM analysis: {str(e)}")
-            return self._fallback_analysis("", "")
+        except Exception as e:
+            self.logger.error(f"[RESPONSE_ANALYZER] Error parsing analysis: {e}")
+            # Return default incomplete result
+            return ResponseCompleteness(
+                complete=False,
+                missing_aspects=["parsing_failed"],
+                partial_info="",
+                confidence=0.0,
+                follow_up_questions=[],
+                analysis_reasoning=f"Parsing failed: {str(e)}"
+            )
     
-    def parse_questions(self, llm_questions: str) -> List[str]:
-        """Parse LLM questions response into list format."""
+    def _fallback_parse_analysis(self, llm_analysis: str) -> Dict[str, Any]:
+        """
+        Fallback parsing when JSON extraction fails.
+        
+        Args:
+            llm_analysis: The LLM analysis response
+            
+        Returns:
+            Parsed analysis dictionary
+        """
+        # Simple keyword-based parsing
+        analysis_lower = llm_analysis.lower()
+        
+        complete = any(word in analysis_lower for word in ['complete', 'fully', 'comprehensive'])
+        confidence = 0.8 if complete else 0.3
+        
+        missing_aspects = []
+        if 'missing' in analysis_lower or 'incomplete' in analysis_lower:
+            missing_aspects = ['technical_details', 'context']
+        
+        return {
+            'complete': complete,
+            'confidence': confidence,
+            'missing_aspects': missing_aspects,
+            'partial_info': 'Analysis parsing failed',
+            'reasoning': llm_analysis[:200] + '...' if len(llm_analysis) > 200 else llm_analysis
+        }
+    
+    def _parse_questions(self, llm_questions: str) -> List[str]:
+        """
+        Parse follow-up questions from LLM response.
+        
+        Args:
+            llm_questions: The LLM questions response
+            
+        Returns:
+            List of parsed questions
+        """
         try:
-            # Try to extract JSON array from the response
-            json_match = re.search(r'\[.*\]', llm_questions, re.DOTALL)
+            # Try to extract JSON from the response
+            json_match = re.search(r'\{.*\}', llm_questions, re.DOTALL)
             if json_match:
                 questions_json = json.loads(json_match.group())
+                return questions_json.get('questions', [])
             else:
-                # Try to parse the entire response as JSON
-                questions_json = json.loads(llm_questions)
-            
-            if isinstance(questions_json, list):
-                return [str(q) for q in questions_json if q]
-            else:
-                return []
+                # Fallback: extract questions using regex
+                questions = re.findall(r'["\']([^"\']*\?)["\']', llm_questions)
+                if not questions:
+                    # Last resort: split by newlines and look for question marks
+                    lines = llm_questions.split('\n')
+                    questions = [line.strip() for line in lines if '?' in line and line.strip()]
                 
-        except (json.JSONDecodeError, TypeError) as e:
-            self.logger.warning(f"Failed to parse LLM questions: {str(e)}")
-            return self._fallback_questions("")
+                return questions[:3]  # Limit to 3 questions
+                
+        except Exception as e:
+            self.logger.error(f"[RESPONSE_ANALYZER] Error parsing questions: {e}")
+            return ["Could you please provide more details about your question?"]
     
-    def _fallback_analysis(self, expert_response: str, user_query: str) -> ResponseCompleteness:
-        """Fallback analysis when LLM fails."""
-        # Simple rule-based fallback
-        response_lower = expert_response.lower()
-        query_lower = user_query.lower()
+    async def generate_follow_up_questions(self, partial_response: str, user_query: str, missing_aspects: List[str] = None) -> List[str]:
+        """
+        Generate follow-up questions for partial responses.
         
-        # Check for placeholder responses
-        placeholder_phrases = [
-            "i can help with px4", "common topics include", "placeholder response"
-        ]
-        
-        is_placeholder = any(phrase in response_lower for phrase in placeholder_phrases)
-        
-        # Check for technical content
-        technical_terms = ["parameter", "mode", "failsafe", "com_", "rtl", "mission"]
-        has_technical_content = any(term in response_lower for term in technical_terms)
-        
-        # Simple completeness check
-        complete = not is_placeholder and has_technical_content and len(expert_response) > 50
-        
-        return ResponseCompleteness(
-            complete=complete,
-            missing_aspects=["technical_details"] if not has_technical_content else [],
-            partial_info=expert_response if not is_placeholder else "",
-            confidence=0.6 if complete else 0.3
-        )
-    
-    def _fallback_questions(self, user_query: str) -> List[str]:
-        """Fallback questions when LLM fails."""
-        return [
-            f"Can you provide more specific technical details about {user_query}?",
-            f"What PX4 parameters or modes are relevant to {user_query}?",
-            f"Could you explain the implementation details for {user_query}?"
-        ] 
+        Args:
+            partial_response: The partial expert response
+            user_query: The original user query
+            missing_aspects: Optional list of missing aspects
+            
+        Returns:
+            List of follow-up questions
+        """
+        try:
+            if not missing_aspects:
+                missing_aspects = ["technical_details", "context"]
+            
+            follow_up_prompt = self._build_follow_up_prompt(
+                partial_response, user_query, missing_aspects
+            )
+            
+            llm_questions = await self._get_llm_analysis(follow_up_prompt)
+            return self._parse_questions(llm_questions)
+            
+        except Exception as e:
+            self.logger.error(f"[RESPONSE_ANALYZER] Error generating follow-up questions: {e}")
+            return ["Could you please rephrase your question or provide more context?"] 
