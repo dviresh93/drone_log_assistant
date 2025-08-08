@@ -56,7 +56,8 @@ class ProperMCPClient:
             timeout: Request timeout in seconds
         """
         import os
-        self.server_url = server_url or os.getenv("PX4_AGENT_URL", "http://localhost:8080")
+        # Use dedicated MCP server URL; do not reuse PX4_AGENT_URL (that points to px4-agent)
+        self.server_url = server_url or os.getenv("MCP_SERVER_URL", "http://localhost:8080")
         self.timeout = timeout
         self.retry_attempts = int(os.getenv("MCP_RETRY_ATTEMPTS", "3"))
         self.retry_delay = 1  # seconds

@@ -70,23 +70,16 @@ class ConciseSummaryTemplate(BaseTemplate):
         log_content = kwargs["log_content"]
         
         return f"""
-You are an expert drone analyst. Analyze this drone flight log concisely:
+You are an expert drone analyst. Summarize this flight log in 5 short bullet points (max):
 
 {log_content}
 
-IMPORTANT: Extract ALL issues from the log data without filtering or prioritizing.
-
-Focus on these key elements:
-1. Check for "Invalid FW" or "Req ulg topics not present" errors at the top (indicates invalid logs)
-2. Extract ALL timestamp sections (hover, motion, fastforward)
-3. Extract ALL readings from the log, including but not limited to:
-   - Position/velocity tracking on ALL axes (X, Y, Z)
-   - Magnetometer norm
-   - RAW Accel data
-   - Battery current
-   - Any other measurements present in the log
-
-Provide a concise analysis that includes EVERY issue found in the log without filtering:
+Rules:
+- Use ultra-concise bullets (one line each)
+- Highlight only the most important items: critical errors, invalid log indicators, and 1–2 key metrics
+- If timestamps exist, include a single bullet noting hover/motion sections (counts only)
+- Avoid long prose, code blocks, or full value dumps
+- Do not exceed 5 bullets total
 """
 
 class QuickSummaryTemplate(BaseTemplate):

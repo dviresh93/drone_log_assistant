@@ -11,6 +11,8 @@ import logging
 from typing import Dict, Any, List, Optional, Callable, Union
 from dataclasses import dataclass
 from datetime import datetime
+import os
+import aiohttp
 
 try:
     from fastapi import FastAPI, Request
@@ -34,17 +36,7 @@ try:
 except Exception:
     JSONSCHEMA_AVAILABLE = False
 
-# Optional import PX4Expert
-try:
-    from modules.experts.px4_expert import PX4Expert
-    from modules.mcp.mcp_client import MCPClient  # legacy HTTP JSON client
-    from modules.mcp.tool_registry import ToolRegistry
-    EXPERTS_AVAILABLE = True
-except Exception:
-    PX4Expert = None
-    MCPClient = None
-    ToolRegistry = None
-    EXPERTS_AVAILABLE = False
+EXPERTS_AVAILABLE = False
 
 
 @dataclass
@@ -270,15 +262,28 @@ class ProperMCPServer:
         self.logger.info(f"[MCP] Registered tool: {name}")
     
     def register_px4_tool(self):
-        """Register px4_query tool with a pure local handler (no MCP recursion)."""
+        """Register px4_query tool that proxies to external px4-agent via HTTP (/tool)."""
         try:
-            from modules.experts.px4_expert_service import PX4ExpertService
+            agent_url = os.getenv("PX4_AGENT_URL", "http://px4-agent:8080")
 
             async def px4_handler(args: Dict[str, Any]) -> str:
                 query = args.get("query", "")
                 context = args.get("context", {})
-                # Call pure local service synchronously
-                return PX4ExpertService.answer(query, context)
+                if not query:
+                    return "Empty query"
+                payload = {
+                    "tool": "px4_query",
+                    "query": query,
+                    "context": context or {}
+                }
+                timeout = aiohttp.ClientTimeout(total=30)
+                async with aiohttp.ClientSession(timeout=timeout) as session:
+                    async with session.post(f"{agent_url}/tool", json=payload) as resp:
+                        data = await resp.json()
+                        if resp.status != 200 or not data.get("success"):
+                            err = data.get("error") if isinstance(data, dict) else None
+                            raise RuntimeError(f"px4-agent error: HTTP {resp.status} {err}")
+                        return data.get("data", {}).get("response", "")
 
             input_schema = {
                 "type": "object",
@@ -300,7 +305,7 @@ class ProperMCPServer:
                 output_schema,
                 px4_handler,
             )
-            self.logger.info("PX4 tool registered with local handler")
+            self.logger.info("PX4 tool registered to proxy to px4-agent")
         except Exception as e:
             self.logger.warning(f"Failed to register PX4 tool: {e}")
     

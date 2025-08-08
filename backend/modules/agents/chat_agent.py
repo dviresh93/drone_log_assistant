@@ -596,18 +596,16 @@ class ChatAgent(BaseAgent):
                 self.logger.info(f"[RESPONSE_GEN] Using enhanced template with both local and expert context")
                 response = await self._generate_enhanced_response(user_message, local_context, expert_response["data"])
             else:
-                self.logger.info(f"[RESPONSE_GEN] Using standard template with local context only")
-                # If expert consultation failed, include the user-friendly error message in the response
+                # STRICT TRANSPARENCY: if expert failed, do NOT synthesize a long response.
                 if expert_response and not expert_response.get("success"):
-                    user_error_msg = expert_response.get("user_message", "")
-                    if user_error_msg:
-                        self.logger.info(f"[RESPONSE_GEN] Including user-friendly error message: {user_error_msg}")
-                        # Prepend the error message to the response
-                        standard_response = await self._generate_standard_response(user_message, local_context)
-                        response = f"{user_error_msg}\n\n{standard_response}"
-                    else:
-                        response = await self._generate_standard_response(user_message, local_context)
+                    user_error_msg = expert_response.get("user_message", "The PX4 expert is currently unavailable.")
+                    self.logger.info(f"[RESPONSE_GEN] Expert unavailable, returning concise transparency message only")
+                    response = (
+                        f"{user_error_msg}\n\n"
+                        f"I'll answer using local flight data only once the expert is available again."
+                    )
                 else:
+                    self.logger.info(f"[RESPONSE_GEN] Using standard template with local context only")
                     response = await self._generate_standard_response(user_message, local_context)
             
             # No transparency message needed with new expert system
@@ -1160,21 +1158,15 @@ class ChatAgent(BaseAgent):
                     if validation_info:
                         self.logger.info(f"[ChatAgent] PX4 expert consultation successful{validation_info}")
                 elif px4_response and not px4_response.get("success"):
-                    # Handle failed consultation with proper error message
-                    error_msg = px4_response.get("user_message", "PX4 expert consultation failed")
+                    # STRICT TRANSPARENCY: end stream immediately with concise notice
+                    error_msg = px4_response.get("user_message", "PX4 expert is unavailable.")
                     self.logger.warning(f"[ChatAgent] PX4 expert consultation failed: {error_msg}")
-                    
-                    # Use standard template but include error information
-                    chat_history = self._format_chat_history()
-                    prompt = self.template_manager.render_chat_template(
-                        user_message=user_message,
-                        chat_history=chat_history,
-                        log_summary=local_context,
-                        context_available=context_available
-                    )
-                    
-                    # Add error context to the prompt
-                    prompt += f"\n\nNote: PX4 expert consultation failed. Error: {error_msg}"
+                    yield {
+                        "chunk": f"{error_msg}\nUsing local flight data only.",
+                        "status": "tools_failed",
+                        "complete": True
+                    }
+                    return
             else:
                 # Use standard template with local context only
                 chat_history = self._format_chat_history()
@@ -1233,6 +1225,16 @@ class ChatAgent(BaseAgent):
         
         message_lower = user_message.lower()
         return any(keyword in message_lower for keyword in context_keywords)
+
+    async def _should_use_px4_expert(self, user_message: str) -> Dict[str, Any]:
+        """Minimal expert selection for streaming path compatibility.
+        Returns a dict with keys: needs_expert, confidence, reason.
+        """
+        msg = user_message.lower()
+        px4_terms = ["px4", "nav_state", "ekf", "failsafe", "parameter", "mode", "mission", "rtl"]
+        needs = any(t in msg for t in px4_terms)
+        confidence = "high" if needs else "low"
+        return {"needs_expert": needs, "confidence": confidence, "reason": "keyword_match"}
     
     def _extract_summary_text(self, summary_result: Dict[str, Any]) -> str:
         """Extract readable summary text from the summary agent result"""

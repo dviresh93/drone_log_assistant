@@ -105,8 +105,8 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
     setMessages(prev => [...prev, userMessage]);
     
     try {
-      // Use regular chat response
-      await tryRegularResponse(message);
+      // Try streaming first, fallback to regular response
+      await tryStreamingResponse(message);
       
     } catch (error) {
       console.error('[ChatInterface] Error in sendMessage:', error);
@@ -125,7 +125,98 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
     }
   };
   
-  // Streaming is disabled, so we always use regular response
+  const tryStreamingResponse = async (message) => {
+    console.log('[ChatInterface] 🔄 Attempting streaming response for:', message.substring(0, 50) + '...');
+    
+    try {
+      const endpoint = `http://localhost:5000/api/chat/${flightId}/message/stream`;
+      console.log(`[ChatInterface] 🔄 Using streaming endpoint: ${endpoint}`);
+      
+      const requestBody = { 
+        message,
+        flight_id: flightId || 'default'
+      };
+      
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Streaming failed: ${response.status}`);
+      }
+      
+      if (!response.body) {
+        throw new Error('No response body for streaming');
+      }
+      
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      
+      // Create initial streaming message
+      const streamingMessage = {
+        role: 'assistant',
+        content: '',
+        timestamp: new Date().toISOString(),
+        id: Date.now() + 1,
+        isStreaming: true
+      };
+      
+      setMessages(prev => [...prev, streamingMessage]);
+      
+      let accumulatedContent = '';
+      
+      while (true) {
+        const { done, value } = await reader.read();
+        
+        if (done) {
+          console.log('[ChatInterface] 🔄 Streaming completed');
+          break;
+        }
+        
+        const chunk = decoder.decode(value, { stream: true });
+        console.log('[ChatInterface] 🔄 Received chunk:', chunk);
+        
+        // Parse the chunk (assuming it's JSON with 'chunk' field)
+        try {
+          const data = JSON.parse(chunk);
+          if (data.chunk) {
+            accumulatedContent += data.chunk;
+            
+            // Update the streaming message
+            setMessages(prev => prev.map(msg => 
+              msg.id === streamingMessage.id 
+                ? { ...msg, content: accumulatedContent }
+                : msg
+            ));
+          }
+        } catch (parseError) {
+          // If it's not JSON, treat as plain text
+          accumulatedContent += chunk;
+          setMessages(prev => prev.map(msg => 
+            msg.id === streamingMessage.id 
+              ? { ...msg, content: accumulatedContent }
+              : msg
+          ));
+        }
+      }
+      
+      // Mark streaming as complete
+      setMessages(prev => prev.map(msg => 
+        msg.id === streamingMessage.id 
+          ? { ...msg, isStreaming: false }
+          : msg
+      ));
+      
+    } catch (streamingError) {
+      console.warn('[ChatInterface] 🔄 Streaming failed, falling back to regular response:', streamingError);
+      // Fallback to regular response
+      await tryRegularResponse(message);
+    }
+  };
   
   const tryRegularResponse = async (message) => {
     console.log('[ChatInterface] 💬 Sending message:', {
@@ -288,10 +379,11 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
           return (
             <div 
               key={message.id || index} 
-              className={`message ${message.role === 'user' || message.sender === 'user' ? 'user-message' : 'assistant-message'}`}
+              className={`message ${message.role === 'user' || message.sender === 'user' ? 'user-message' : 'assistant-message'} ${message.isStreaming ? 'streaming' : ''}`}
             >
               <div className="message-content">
                 {message.content}
+                {message.isStreaming && <span className="streaming-indicator">▋</span>}
               </div>
               <div className="message-timestamp">
                 {message.timestamp ? new Date(message.timestamp).toLocaleTimeString() : new Date().toLocaleTimeString()}
@@ -328,8 +420,7 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       )}
       
       <div className="chat-input">
-        <input
-          type="text"
+        <textarea
           value={inputText}
           onChange={handleInputChange}
           placeholder={modelStatus.ready ? "Ask a question about your flight data..." : "AI model is loading..."}
@@ -340,6 +431,8 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
               handleSubmit(e);
             }
           }}
+          rows="3"
+          className="chat-textarea"
         />
         <button 
           type="submit" 

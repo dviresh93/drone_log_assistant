@@ -22,11 +22,13 @@ services:
       - OLLAMA_OPTIMIZATION_TIMEOUT=120  # Seconds to wait for optimization
       - CHROMADB_HOST=chromadb
       - CHROMADB_PORT=8000
-      - PX4_AGENT_URL=http://mcp-server:8080
+      - MCP_SERVER_URL=http://mcp-server:8080
+      - PX4_AGENT_URL=http://px4-agent:8080
     depends_on:
       - ollama
       - chromadb
       - mcp-server
+      - px4-agent
     command: ["python", "ulog_api_gateway.py"]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
@@ -115,6 +117,22 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
+
+  px4-agent:
+    build: ./px4_agent
+    command: ["python", "px4_api_server.py"]
+    ports:
+      - "8081:8080"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - DEFAULT_OPENAI_MODEL=gpt-4o-mini
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
 
 volumes:
   ollama_data:
