@@ -9,10 +9,7 @@ import logging
 from .base_agent import BaseAgent, AgentStatus
 from ..templates.template_manager import TemplateManager
 
-# Legacy MCP components removed
-LEGACY_MCP_AVAILABLE = False
-MCPClient = None
-ToolRegistry = None
+# Legacy MCP components removed - cleaned up
 
 # Import MCP components (proper)
 try:
@@ -229,96 +226,7 @@ class ChatAgent(BaseAgent):
                 "flight_id": flight_id
             }
     
-    async def process_message(self, user_message: str, flight_id: Optional[str] = None) -> Dict[str, Any]:
-        """
-        Process a user message and generate a response.
-        
-        Args:
-            user_message: The user's message
-            flight_id: Optional flight ID (uses current if not provided)
-            
-        Returns:
-            Dict containing the response and metadata
-        """
-        if flight_id:
-            self._current_flight_id = flight_id
-        
-        self.logger.info(f"[ChatAgent] Processing message for flight {self._current_flight_id}: {user_message[:100]}...")
-        self.logger.info(f"[ChatAgent] Chat agent status: {self.get_status()}")
-        self.logger.info(f"[ChatAgent] Summary agent available: {self.summary_agent is not None}")
-        if self.summary_agent:
-            self.logger.info(f"[ChatAgent] Summary agent status: {self.summary_agent.get_status()}")
-        
-        # Log current agent attributes
-        self.logger.info(f"[ChatAgent] Has base_log_parser_module: {hasattr(self, 'base_log_parser_module')}")
-        self.logger.info(f"[ChatAgent] Has processed_results: {hasattr(self, 'processed_results')}")
-        if hasattr(self, 'base_log_parser_module'):
-            self.logger.info(f"[ChatAgent] base_log_parser_module is not None: {self.base_log_parser_module is not None}")
-        if hasattr(self, 'processed_results'):
-            self.logger.info(f"[ChatAgent] processed_results is not None: {self.processed_results is not None}")
-        
-        try:
-            # Check if we should wait for summary context
-            context_available = self._is_summary_context_available()
-            should_wait = self._should_wait_for_context(user_message)
-            
-            self.logger.info(f"[ChatAgent] Context available: {context_available}")
-            self.logger.info(f"[ChatAgent] Should wait for context: {should_wait}")
-            
-            if should_wait and not context_available:
-                self.logger.info(f"[ChatAgent] Returning waiting message - context not available")
-                # Return waiting message with success status so frontend displays it
-                response_text = self.template_manager.render_chat_template(
-                    user_message=user_message,
-                    context_available=False
-                )
-                
-                result = {
-                    "response": response_text,
-                    "status": "success",  # Changed from "waiting_for_context" to "success"
-                    "context_available": False,
-                    "timestamp": datetime.now().isoformat(),
-                    "waiting_for_context": True  # Add this flag for debugging
-                }
-                self.logger.info(f"[ChatAgent] Returning waiting result: {result}")
-                return result
-            
-            # Generate response with available context
-            self.logger.info(f"[ChatAgent] Generating response with context_available={context_available}")
-            response_text = await self._generate_response(user_message, context_available)
-            self.logger.info(f"[ChatAgent] Generated response: {response_text[:200]}...")
-            
-            # Add to chat history
-            self._add_to_history("user", user_message)
-            self._add_to_history("assistant", response_text)
-            
-            # Save chat history if flight_id is available
-            if self._current_flight_id:
-                self.logger.info(f"[ChatAgent] Saving chat history for flight {self._current_flight_id}")
-                self._save_chat_history(self._current_flight_id)
-            
-            result = {
-                "response": response_text,
-                "status": "success",
-                "context_available": context_available,
-                "timestamp": datetime.now().isoformat()
-            }
-            
-            self.logger.info(f"[ChatAgent] Returning success result with status: {result['status']}")
-            return result
-            
-        except Exception as e:
-            self.logger.error(f"[ChatAgent] Error processing message: {str(e)}", exc_info=True)
-            error_result = {
-                "response": "I'm sorry, I encountered an error processing your message. Please try again.",
-                "status": "error",
-                "error": str(e),
-                "timestamp": datetime.now().isoformat()
-            }
-            self.logger.error(f"[ChatAgent] Returning error result: {error_result}")
-            return error_result
-    
-    async def process_message_stream(self, user_message: str, flight_id: Optional[str] = None):
+    async def process_message(self, user_message: str, flight_id: Optional[str] = None):
         """
         Process a user message and generate a streaming response with MCP tool integration.
         OPTIMIZED: Parallel processing of context preparation and expert consultation.
@@ -782,11 +690,13 @@ class ChatAgent(BaseAgent):
             px4_text = self._extract_px4_response_text(px4_response)
             
             # Use the proper template system for consistency
+            include_flight_context = self._should_include_flight_context(user_message)
             prompt = self.template_manager.render_template(
                 "chat_with_tools",
                 user_message=user_message,
                 local_context=local_context if local_context else "No flight data available",
-                px4_expert_response=px4_text if px4_text else "No expert consultation available"
+                px4_expert_response=px4_text if px4_text else "No expert consultation available",
+                include_flight_context=include_flight_context
             )
             
             # Call LLM with rendered template
@@ -1293,11 +1203,13 @@ class ChatAgent(BaseAgent):
                             validation_info = f" (Quality: {validation.quality_score:.1f}/100)"
                     
                     # Use the proper template system
+                    include_flight_context = self._should_include_flight_context(user_message)
                     prompt = self.template_manager.render_template(
                         "chat_with_tools",
                         user_message=user_message,
                         local_context=local_context if local_context else "No flight data available",
-                        px4_expert_response=px4_text if px4_text else "No expert consultation available"
+                        px4_expert_response=px4_text if px4_text else "No expert consultation available",
+                        include_flight_context=include_flight_context
                     )
                     
                     # Add validation info to logging
@@ -1313,6 +1225,15 @@ class ChatAgent(BaseAgent):
                         "complete": True
                     }
                     return
+                else:
+                    # No PX4 response or empty response - use local context only
+                    chat_history = self._format_chat_history()
+                    prompt = self.template_manager.render_chat_template(
+                        user_message=user_message,
+                        chat_history=chat_history,
+                        log_summary=local_context,
+                        context_available=context_available
+                    )
             else:
                 # Use standard template with local context only
                 chat_history = self._format_chat_history()
@@ -1791,6 +1712,50 @@ class ChatAgent(BaseAgent):
         self.logger.info(f"[DIRECT_RESPONSE] Query '{query[:50]}...' is direct technical: {is_direct}")
         return is_direct
 
+    def _should_include_flight_context(self, user_message: str) -> bool:
+        """
+        Determine if the user question requires flight-specific context.
+        
+        Args:
+            user_message: The user's question
+            
+        Returns:
+            True if flight context should be included, False for general technical questions
+        """
+        message_lower = user_message.lower()
+        
+        # Flight-specific indicators
+        flight_indicators = [
+            "this flight", "my flight", "this log", "my log", "this drone", "my drone",
+            "what happened", "why did", "during this", "in this",
+            "at time", "at timestamp", "around", "between",
+            "altitude", "speed", "battery level", "voltage",
+            "crashed", "landed", "took off", "armed", "disarmed",
+            "flight time", "duration", "distance traveled",
+            "max", "min", "average", "spike", "drop"
+        ]
+        
+        # General technical indicators (don't need flight context)
+        technical_indicators = [
+            "what does", "what is", "explain", "definition of",
+            "how does", "how to", "what are the",
+            "nav_state", "parameter", "mode", "mavlink",
+            "px4", "ardupilot", "protocol", "message",
+            "documentation", "manual", "specification"
+        ]
+        
+        # Check for flight-specific patterns
+        has_flight_context = any(indicator in message_lower for indicator in flight_indicators)
+        
+        # Check for general technical patterns
+        has_technical_pattern = any(indicator in message_lower for indicator in technical_indicators)
+        
+        # Default: include flight context unless it's clearly a general technical question
+        if has_technical_pattern and not has_flight_context:
+            return False
+        
+        return True
+    
     def _format_direct_response(self, px4_response: Dict, query: str) -> str:
         """
         Format direct technical response without LLM synthesis.
@@ -1870,3 +1835,49 @@ class ChatAgent(BaseAgent):
         except Exception as e:
             self.logger.error(f"Error formatting partial response: {e}")
             return f"PX4 Expert Response: {px4_response.get('response', 'Information not available.')}"
+
+    async def cleanup(self):
+        """
+        Clean up resources, especially MCP client session.
+        This should be called when the chat agent is no longer needed.
+        """
+        try:
+            if hasattr(self, 'mcp_client') and self.mcp_client:
+                await self.mcp_client.close()
+                self.logger.info("MCP client session closed successfully")
+        except Exception as e:
+            self.logger.warning(f"Error during MCP client cleanup: {e}")
+        
+        try:
+            if hasattr(self, 'smart_consultation') and self.smart_consultation:
+                # Clean up smart consultation manager if it has cleanup method
+                if hasattr(self.smart_consultation, 'cleanup'):
+                    await self.smart_consultation.cleanup()
+        except Exception as e:
+            self.logger.warning(f"Error during smart consultation cleanup: {e}")
+        
+        self.logger.info("ChatAgent cleanup completed")
+
+    def __del__(self):
+        """
+        Destructor to ensure cleanup happens even if cleanup() is not called explicitly.
+        """
+        try:
+            # Try to close MCP client if it exists
+            if hasattr(self, 'mcp_client') and self.mcp_client:
+                # Create a new event loop if none exists
+                try:
+                    loop = asyncio.get_event_loop()
+                    if loop.is_running():
+                        # Schedule cleanup for later
+                        loop.create_task(self.mcp_client.close())
+                    else:
+                        # Run cleanup in a new loop
+                        asyncio.run(self.mcp_client.close())
+                except RuntimeError:
+                    # No event loop available, just log warning
+                    import warnings
+                    warnings.warn("ChatAgent MCP client not properly closed - no event loop available", RuntimeWarning)
+        except Exception as e:
+            import warnings
+            warnings.warn(f"Error during ChatAgent cleanup: {e}", RuntimeWarning)

@@ -135,6 +135,77 @@ class ProperMCPServer:
         @self.app.get("/health")
         async def health():  # type: ignore
             return {"status": "healthy", "server": self.server_name, "version": self.version}
+        
+        # Add specific MCP endpoints for tool discovery and calls
+        @self.app.get("/mcp/tools/list")
+        async def list_tools():  # type: ignore
+            """List all available MCP tools."""
+            tools_data = []
+            for tool in self.tools.values():
+                data = {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "inputSchema": tool.input_schema,
+                }
+                if tool.output_schema:
+                    data["outputSchema"] = tool.output_schema
+                tools_data.append(data)
+            return {"tools": tools_data, "count": len(tools_data)}
+        
+        @self.app.post("/mcp/tools/call")
+        async def call_tool(request: Request):  # type: ignore
+            """Call a specific MCP tool."""
+            try:
+                body = await request.json()
+                tool_name = body.get("name")
+                arguments = body.get("arguments", {})
+                
+                if not tool_name:
+                    return JSONResponse(
+                        status_code=400,
+                        content={"error": "Missing tool name"}
+                    )
+                
+                tool = self.tools.get(tool_name)
+                if not tool:
+                    return JSONResponse(
+                        status_code=404,
+                        content={"error": f"Tool not found: {tool_name}"}
+                    )
+                
+                # Validate input
+                try:
+                    validated_args = self._validate_input(arguments, tool.input_schema)
+                except Exception as e:
+                    return JSONResponse(
+                        status_code=400,
+                        content={"error": f"Invalid arguments: {str(e)}"}
+                    )
+                
+                # Call the tool
+                if tool.handler:
+                    try:
+                        if asyncio.iscoroutinefunction(tool.handler):
+                            result = await tool.handler(validated_args)
+                        else:
+                            result = tool.handler(validated_args)
+                        return {"result": result, "tool": tool_name}
+                    except Exception as e:
+                        return JSONResponse(
+                            status_code=500,
+                            content={"error": f"Tool execution failed: {str(e)}"}
+                        )
+                else:
+                    return JSONResponse(
+                        status_code=500,
+                        content={"error": f"Tool {tool_name} has no handler"}
+                    )
+                    
+            except Exception as e:
+                return JSONResponse(
+                    status_code=400,
+                    content={"error": f"Invalid request: {str(e)}"}
+                )
     
     async def _route_jsonrpc(self, body: Dict[str, Any]):
         self.logger.info(f"[MCP] Received {body.get('method')} request")

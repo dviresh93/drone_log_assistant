@@ -269,4 +269,26 @@ class EnhancedToolRegistry:
     
     def get_tool_count(self) -> int:
         """Get the number of registered tools."""
-        return len(self.tools) 
+        return len(self.tools)
+    
+    def validate_tool_availability(self) -> Dict[str, bool]:
+        """
+        Validate tool availability and health.
+        
+        Returns:
+            Dictionary mapping tool names to availability status
+        """
+        availability = {}
+        
+        for tool_name in self.tools:
+            # For now, assume tools are available if registered
+            # In a real implementation, this would check actual service health
+            availability[tool_name] = True
+            
+            # TODO: Add actual health checks for each tool
+            # This could involve:
+            # - Pinging the MCP server
+            # - Checking tool-specific health endpoints
+            # - Validating tool schemas
+            
+        return availability 

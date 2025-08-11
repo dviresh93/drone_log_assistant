@@ -197,22 +197,16 @@ class SimpleSessionManager:
             })
     
     async def process_chat_message(self, flight_id: str, message: str) -> Dict[str, Any]:
-        """Process chat message using existing ChatAgent"""
+        """Process chat message using existing ChatAgent with streaming"""
         session = self.sessions.get(flight_id)
         if not session:
             return {
                 'status': 'error',
-                'message': 'Session not found',
-                'response': None
+                'message': f'No session found for flight {flight_id}',
+                'response': f"I don't have context for flight {flight_id}. Please upload and process a flight log first."
             }
         
-        if session['processing_status'] != 'completed':
-            return {
-                'status': 'error', 
-                'message': 'Processing not complete',
-                'response': 'Please wait for processing to complete before chatting.'
-            }
-        
+        chat_agent = None
         try:
             # Import and use existing ChatAgent
             try:
@@ -227,7 +221,7 @@ class SimpleSessionManager:
                 except ImportError as e2:
                     print(f"[SimpleSessionManager] Error importing ChatAgent: {e2}")
                     raise
-            
+        
             chat_agent = ChatAgent(agent_id=f"chat_{flight_id}")
             
             # Inject context
@@ -238,13 +232,18 @@ class SimpleSessionManager:
             if session.get('summary_result'):
                 chat_agent.summary_context = session['summary_result']
             
-            # Now properly await the async call
-            response = await chat_agent.process_message(message, flight_id)
+            # Use the new streaming method and collect all chunks
+            full_response = ""
+            async for chunk_data in chat_agent.process_message_stream(message, flight_id):
+                if chunk_data.get('chunk'):
+                    full_response += chunk_data['chunk']
+                if chunk_data.get('complete', False):
+                    break
             
             return {
                 'status': 'success',
                 'message': 'Chat processed successfully',
-                'response': response.get('response'),
+                'response': full_response,
                 'flight_id': flight_id
             }
             
@@ -254,6 +253,13 @@ class SimpleSessionManager:
                 'message': f'Chat processing failed: {str(e)}',
                 'response': 'I encountered an error processing your message.'
             }
+        finally:
+            # Clean up chat agent resources
+            if chat_agent:
+                try:
+                    await chat_agent.cleanup()
+                except Exception as cleanup_error:
+                    print(f"[SimpleSessionManager] Error during chat agent cleanup: {cleanup_error}")
     
     def get_unified_status(self, flight_id: str) -> Dict[str, Any]:
         """Get comprehensive status for a flight"""

@@ -103,6 +103,7 @@ class UlogApiGateway:
         self.app.route('/download_param_diff', methods=['GET'])(self.download_param_diff)
         self.app.route('/landing_page_content', methods=['GET'])(self.get_landing_page_content)
         self.app.route('/api/chat/<flight_id>/message', methods=['POST'])(self.chat_message_endpoint)
+        self.app.route('/api/chat/<flight_id>/message/stream', methods=['POST'])(self.chat_message_stream_endpoint)
         self.app.route('/health', methods=['GET'])(self.health_check)
         self.app.route('/model_status', methods=['GET'])(self.model_status)
         self.app.route('/admin/llm_logs', methods=['GET'])(self.view_llm_logs)
@@ -553,6 +554,126 @@ class UlogApiGateway:
             
         except Exception as e:
             self.logger.error(f"[UNIFIED_CHAT] Error processing chat message for flight {flight_id}: {str(e)}", exc_info=True)
+            return jsonify({"error": f"Failed to process message: {str(e)}"}), 500
+
+    def chat_message_stream_endpoint(self, flight_id):
+        """Streaming chat endpoint that provides real-time response chunks"""
+        self.logger.info(f"[STREAMING_CHAT] 🔄 Streaming chat endpoint called for flight_id: {flight_id}")
+        
+        if not self.model_ready:
+            self.logger.info(f"[STREAMING_CHAT] 🔄 Model not ready")
+            return jsonify({
+                "error": True,
+                "message": "LLM model is not available",
+                "response": "Model is not ready. Please try again in a moment."
+            })
+        
+        try:
+            data = request.json
+            self.logger.info(f"[STREAMING_CHAT] 🔄 Request data: {data}")
+            message = data.get('message')
+            
+            if not message:
+                self.logger.error(f"[STREAMING_CHAT] No message provided in request")
+                return jsonify({"error": "No message provided"}), 400
+            
+            self.logger.info(f"[STREAMING_CHAT] 🔄 Processing streaming chat for flight {flight_id}: {message[:100]}...")
+            
+            # Check if session exists in session manager
+            if not self.session_manager.get_unified_status(flight_id).get('exists', False):
+                self.logger.info(f"[STREAMING_CHAT] 🔄 No session found for flight {flight_id}")
+                return jsonify({
+                    "error": "Flight session not found",
+                    "message": f"I don't have context for flight {flight_id}. Please upload and process a flight log first."
+                }), 404
+            
+            # Create a streaming response
+            def generate():
+                chat_agent = None
+                try:
+                    # Import ChatAgent
+                    from modules.agents.chat_agent import ChatAgent
+                    
+                    # Create chat agent
+                    chat_agent = ChatAgent(agent_id=f"chat_{flight_id}")
+                    
+                    # Get session data
+                    session = self.session_manager.sessions.get(flight_id)
+                    if session:
+                        # Inject context
+                        if session.get('base_log_parser_module'):
+                            chat_agent.base_log_parser_module = session['base_log_parser_module']
+                        if session.get('processing_results'):
+                            chat_agent.processed_results = session['processing_results']
+                        if session.get('summary_result'):
+                            chat_agent.summary_context = session['summary_result']
+                    
+                    # Process message with streaming
+                    import asyncio
+                    loop = asyncio.new_event_loop()
+                    asyncio.set_event_loop(loop)
+                    
+                    try:
+                        # Create the async generator
+                        async_gen = chat_agent.process_message(message, flight_id)
+                        
+                        # Process each chunk as it becomes available
+                        async def get_next_chunk():
+                            try:
+                                chunk_data = await async_gen.__anext__()
+                                return f"data: {json.dumps(chunk_data)}\n\n", False  # chunk, is_done
+                            except StopAsyncIteration:
+                                return None, True  # no_chunk, is_done
+                        
+                        # Stream chunks one by one
+                        while True:
+                            chunk, is_done = loop.run_until_complete(get_next_chunk())
+                            if is_done:
+                                break
+                            yield chunk
+                            
+                    except Exception as e:
+                        self.logger.error(f"[STREAMING_CHAT] Error in async processing: {str(e)}", exc_info=True)
+                    finally:
+                        loop.close()
+                        
+                except Exception as e:
+                    self.logger.error(f"[STREAMING_CHAT] 🔄 Error in streaming: {str(e)}", exc_info=True)
+                    error_chunk = {
+                        "chunk": "I'm sorry, I encountered an error processing your message. Please try again.",
+                        "status": "error",
+                        "error": str(e),
+                        "timestamp": datetime.now().isoformat(),
+                        "complete": True
+                    }
+                    yield f"data: {json.dumps(error_chunk)}\n\n"
+                finally:
+                    # Clean up chat agent resources
+                    if chat_agent:
+                        try:
+                            # Create a new event loop for cleanup if needed
+                            import asyncio
+                            try:
+                                loop = asyncio.get_event_loop()
+                                if loop.is_running():
+                                    # Schedule cleanup for later
+                                    loop.create_task(chat_agent.cleanup())
+                                else:
+                                    # Run cleanup in a new loop
+                                    asyncio.run(chat_agent.cleanup())
+                            except RuntimeError:
+                                # No event loop available, just log warning
+                                self.logger.warning("[STREAMING_CHAT] Could not cleanup chat agent - no event loop available")
+                        except Exception as cleanup_error:
+                            self.logger.warning(f"[STREAMING_CHAT] Error during chat agent cleanup: {cleanup_error}")
+            
+            return Response(generate(), mimetype='text/event-stream', headers={
+                'Cache-Control': 'no-cache',
+                'Connection': 'keep-alive'
+            })
+            
+        except Exception as e:
+            self.logger.error(f"[STREAMING_CHAT] 🔄 Error processing streaming chat for flight {flight_id}: {str(e)}", exc_info=True)
             return jsonify({"error": f"Failed to process message: {str(e)}"}), 500
 
     # Streaming chat endpoint removed - use regular /api/chat/<flight_id>/message instead

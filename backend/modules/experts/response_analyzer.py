@@ -201,12 +201,17 @@ Make questions specific, technical, and actionable for aviation users.
             LLM response text
         """
         try:
-            # Use the Ollama client to get analysis
-            response = self.llm_client.generate_response(
-                prompt=prompt,
-                temperature=0.3,  # Lower temperature for more consistent analysis
-                max_tokens=500,
-                timeout=30
+            # Use the Ollama client to get analysis - run in executor since generate_response is sync
+            import asyncio
+            loop = asyncio.get_running_loop()
+            response = await loop.run_in_executor(
+                None, 
+                lambda: self.llm_client.generate_response(
+                    prompt=prompt,
+                    temperature=0.3,  # Lower temperature for more consistent analysis
+                    max_tokens=500,
+                    timeout=30
+                )
             )
             
             if not response or response.startswith("Error"):

@@ -340,6 +340,26 @@ reset_project() {
     docker volume prune -f 2>/dev/null || true
     print_status "Docker system cleaned (preserved named volumes and images)"
     
+    # Step 4.5: Clean uploaded flight data
+    echo
+    print_header "Step 4.5: Cleaning uploaded flight data"
+    if [ -d "backend/data" ]; then
+        local data_files=$(find backend/data -name "flight-*.ulg" 2>/dev/null | wc -l)
+        if [ $data_files -gt 0 ]; then
+            print_warning "Found $data_files uploaded flight files to clean"
+            if confirm "Remove uploaded flight data files?" "n"; then
+                find backend/data -name "flight-*.ulg" -delete 2>/dev/null
+                print_status "Uploaded flight data cleaned"
+            else
+                print_info "Preserved uploaded flight data"
+            fi
+        else
+            print_status "No uploaded flight data to clean"
+        fi
+    else
+        print_info "No data directory found"
+    fi
+    
     # Step 5: Verify clean state
     echo
     print_header "Step 5: Verifying clean state"

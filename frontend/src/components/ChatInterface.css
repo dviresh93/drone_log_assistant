@@ -693,3 +693,25 @@
 .chat-messages::-webkit-scrollbar-track { background: #121518; }
 .chat-messages::-webkit-scrollbar-thumb { background: #2a3138; border-radius: 6px; }
 .chat-messages::-webkit-scrollbar-thumb:hover { background: #343c45; } 
+
+/* Status message styling */
+.message.status-message {
+  background-color: #1f2937;
+  border-left: 3px solid #f59e0b;
+}
+
+.message.status-message .message-content {
+  color: #d1d5db;
+  font-style: italic;
+}
+
+.status-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-icon {
+  font-size: 14px;
+  color: #f59e0b;
+} 

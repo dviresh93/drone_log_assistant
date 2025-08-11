@@ -217,12 +217,18 @@ sudo apt-get install docker
 sudo apt-get install docker-compose
 
 ## Project Documentation
+
+### 📚 **Documentation Structure**
+- **[Setup Guide](docs/setup.md)**: Complete setup and installation instructions
+- **[Implementation Details](docs/implementation_details.md)**: Technical architecture and component analysis
+- **[CLAUDE.md](CLAUDE.md)**: AI development context and guidelines
+
+### 🔧 **Development Context**
+- **LLM Context Files**: Located in `docs/llm-context/` for AI development tools
+- **Context Workflow**: See `docs/context/PROCESS.md` for standardized development workflow
+- **Session Management**: Use `backend/scripts/new_context_session.py <slug>` for new development sessions
+
+### 📊 **External Resources**
 - [Project Todo's/roadmap/braindump](https://docs.google.com/document/d/1pTCY0YA-20DkAHzHnJZbEh7n0wO2gGdwymcTZyWWrAE/edit?usp=sharing)
 - [Ulog Tool validation tests](https://docs.google.com/spreadsheets/d/1oZUmYCKCToLg70_41R3RHUoC49IVkhnvc-n9-GA6IIc/edit?gid=1290340434#gid=1290340434)
 - [Individual tests sheet](https://docs.google.com/spreadsheets/d/1vjbLrlLsgHv0u8WYT9we2FzjMH00Uf6mdTNBuoIc8QI/edit?gid=228814460#gid=228814460)
-
-## Context Workflow
-
-- See `docs/context/PROCESS.md` for the standardized 5-step workflow (Discuss, Plan, TODO, Feedback, Summary).
-- Use `backend/scripts/new_context_session.py <slug>` to scaffold `docs/context/SESSIONS/YYYY-MM-DD-<slug>/`.
-- Claude alignment and operating rules are in `CLAUDE.md` and `docs/context/CLAUDE_SYSTEM_PROMPT.md`.

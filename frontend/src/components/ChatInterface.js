@@ -168,6 +168,8 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       setMessages(prev => [...prev, streamingMessage]);
       
       let accumulatedContent = '';
+      let buffer = '';
+      let isProcessingStatus = false;
       
       while (true) {
         const { done, value } = await reader.read();
@@ -178,36 +180,88 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
         }
         
         const chunk = decoder.decode(value, { stream: true });
-        console.log('[ChatInterface] 🔄 Received chunk:', chunk);
+        buffer += chunk;
         
-        // Parse the chunk (assuming it's JSON with 'chunk' field)
-        try {
-          const data = JSON.parse(chunk);
-          if (data.chunk) {
-            accumulatedContent += data.chunk;
-            
-            // Update the streaming message
-            setMessages(prev => prev.map(msg => 
-              msg.id === streamingMessage.id 
-                ? { ...msg, content: accumulatedContent }
-                : msg
-            ));
+        // Process complete SSE messages (lines ending with \n\n)
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || ''; // Keep incomplete line in buffer
+        
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const jsonStr = line.substring(6); // Remove 'data: ' prefix
+              const data = JSON.parse(jsonStr);
+              
+              console.log('[ChatInterface] 🔄 Received SSE data:', data);
+              
+              // Handle different types of chunks
+              if (data.chunk) {
+                const chunkText = data.chunk;
+                const status = data.status;
+                
+                // Check if this is a status message or actual content
+                if (status && ['processing', 'context_prep', 'consulting_tools', 'preparing_context', 'querying_expert', 'tools_complete', 'tools_partial', 'tools_failed', 'low_confidence', 'mcp_unavailable', 'fallback'].includes(status)) {
+                  // This is a status message - show it temporarily
+                  console.log('[ChatInterface] 🔄 Status message:', chunkText);
+                  
+                  // Update the streaming message with status
+                  setMessages(prev => prev.map(msg => 
+                    msg.id === streamingMessage.id 
+                      ? { ...msg, content: chunkText, isStatus: true }
+                      : msg
+                  ));
+                  
+                  // Don't accumulate status messages in the final content
+                  isProcessingStatus = true;
+                } else if (status === 'streaming' || status === 'direct_technical' || status === 'partial_technical') {
+                  // This is actual content - accumulate it
+                  console.log('[ChatInterface] 🔄 Content chunk:', chunkText);
+                  accumulatedContent += chunkText;
+                  isProcessingStatus = false;
+                  
+                  // Update the streaming message with accumulated content
+                  setMessages(prev => prev.map(msg => 
+                    msg.id === streamingMessage.id 
+                      ? { ...msg, content: accumulatedContent, isStatus: false }
+                      : msg
+                  ));
+                } else {
+                  // Default: treat as content
+                  console.log('[ChatInterface] 🔄 Default content chunk:', chunkText);
+                  accumulatedContent += chunkText;
+                  isProcessingStatus = false;
+                  
+                  // Update the streaming message with accumulated content
+                  setMessages(prev => prev.map(msg => 
+                    msg.id === streamingMessage.id 
+                      ? { ...msg, content: accumulatedContent, isStatus: false }
+                      : msg
+                  ));
+                }
+              }
+              
+              // Check if streaming is complete
+              if (data.complete) {
+                console.log('[ChatInterface] 🔄 Streaming marked as complete');
+                break;
+              }
+            } catch (parseError) {
+              console.warn('[ChatInterface] 🔄 Failed to parse SSE data:', line, parseError);
+              // Continue processing other lines
+            }
           }
-        } catch (parseError) {
-          // If it's not JSON, treat as plain text
-          accumulatedContent += chunk;
-          setMessages(prev => prev.map(msg => 
-            msg.id === streamingMessage.id 
-              ? { ...msg, content: accumulatedContent }
-              : msg
-          ));
         }
       }
       
-      // Mark streaming as complete
+      // Mark streaming as complete and ensure final content is set
       setMessages(prev => prev.map(msg => 
         msg.id === streamingMessage.id 
-          ? { ...msg, isStreaming: false }
+          ? { 
+              ...msg, 
+              isStreaming: false, 
+              isStatus: false,
+              content: accumulatedContent || msg.content // Use accumulated content or fallback to current content
+            }
           : msg
       ));
       
@@ -379,11 +433,18 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
           return (
             <div 
               key={message.id || index} 
-              className={`message ${message.role === 'user' || message.sender === 'user' ? 'user-message' : 'assistant-message'} ${message.isStreaming ? 'streaming' : ''}`}
+              className={`message ${message.role === 'user' || message.sender === 'user' ? 'user-message' : 'assistant-message'} ${message.isStreaming ? 'streaming' : ''} ${message.isStatus ? 'status-message' : ''}`}
             >
               <div className="message-content">
-                {message.content}
-                {message.isStreaming && <span className="streaming-indicator">▋</span>}
+                {message.isStatus ? (
+                  <div className="status-content">
+                    <span className="status-icon">⏳</span>
+                    {message.content}
+                  </div>
+                ) : (
+                  message.content
+                )}
+                {message.isStreaming && !message.isStatus && <span className="streaming-indicator">▋</span>}
               </div>
               <div className="message-timestamp">
                 {message.timestamp ? new Date(message.timestamp).toLocaleTimeString() : new Date().toLocaleTimeString()}

@@ -120,11 +120,13 @@ services:
 
   px4-agent:
     build: ./px4_agent
-    command: ["python", "px4_api_server.py"]
+    command: ["python", "px4_api_server.py"]  # Use HTTP API server
     ports:
       - "8081:8080"
     environment:
       - PYTHONUNBUFFERED=1
+      - MCP_PROTOCOL=true
+      - MCP_PORT=8080
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - DEFAULT_OPENAI_MODEL=gpt-4o-mini
     healthcheck:

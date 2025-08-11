@@ -61,6 +61,7 @@ class ProperMCPClient:
         self.timeout = timeout
         self.retry_attempts = int(os.getenv("MCP_RETRY_ATTEMPTS", "3"))
         self.retry_delay = 1  # seconds
+        self.retry_backoff_factor = 2  # exponential backoff multiplier
         
         # Setup logging
         self.logger = logging.getLogger(__name__)
@@ -222,11 +223,19 @@ class ProperMCPClient:
                         return MCPToolResult(content="", is_error=True, error_message=f"HTTP {response.status}")
             except asyncio.TimeoutError:
                 self.logger.warning(f"[MCP] Tool '{tool_name}' timeout (attempt {attempt + 1})")
-                if attempt == self.retry_attempts - 1:
+                if attempt < self.retry_attempts - 1:
+                    delay = self.retry_delay * (self.retry_backoff_factor ** attempt)
+                    self.logger.info(f"[MCP] Retrying in {delay}s with exponential backoff")
+                    await asyncio.sleep(delay)
+                else:
                     return MCPToolResult(content="", is_error=True, error_message="Request timeout")
             except Exception as e:
                 self.logger.error(f"[MCP] Tool '{tool_name}' error (attempt {attempt + 1}): {str(e)}")
-                if attempt == self.retry_attempts - 1:
+                if attempt < self.retry_attempts - 1:
+                    delay = self.retry_delay * (self.retry_backoff_factor ** attempt)
+                    self.logger.info(f"[MCP] Retrying in {delay}s with exponential backoff")
+                    await asyncio.sleep(delay)
+                else:
                     return MCPToolResult(content="", is_error=True, error_message=f"Connection error: {str(e)}")
         return MCPToolResult(content="", is_error=True, error_message="All retry attempts failed")
     
@@ -254,4 +263,20 @@ class ProperMCPClient:
     
     def __del__(self):
         if hasattr(self, '_session') and self._session and not self._session.closed:
-            asyncio.create_task(self._session.close()) 
+            try:
+                # Try to get the current event loop
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    # If loop is running, create a task
+                    loop.create_task(self._session.close())
+                else:
+                    # If no running loop, run the coroutine in a new loop
+                    asyncio.run(self._session.close())
+            except RuntimeError:
+                # No event loop available, just log the warning
+                import warnings
+                warnings.warn("MCP client session not properly closed - no event loop available", RuntimeWarning)
+            except Exception as e:
+                # Any other error, just log it
+                import warnings
+                warnings.warn(f"Failed to close MCP client session: {e}", RuntimeWarning) 

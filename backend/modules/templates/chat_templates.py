@@ -90,19 +90,25 @@ class ChatWithToolsTemplate(BaseTemplate):
         user_message = kwargs["user_message"]
         local_context = kwargs.get("local_context", "")
         px4_expert_response = kwargs.get("px4_expert_response", "")
+        include_flight_context = kwargs.get("include_flight_context", True)
+        
+        # Build context section conditionally
+        context_section = ""
+        if include_flight_context and local_context:
+            context_section = f"\nFlight Data Context: {local_context}\n"
+        elif local_context:
+            context_section = f"\nNote: Flight data is available if needed for specific analysis.\n"
         
         return f"""
 You are an expert flight data analyst with access to PX4 technical expertise.
 
-User Question: {user_message}
-
-Flight Data Context: {local_context if local_context else "No flight data available"}
+User Question: {user_message}{context_section}
 
 PX4 Expert Input: {px4_expert_response if px4_expert_response else "No expert consultation available"}
 
 Provide a comprehensive response that:
 1. Addresses the specific user question
-2. References relevant flight data when available
+2. References relevant flight data only when directly applicable
 3. Incorporates PX4 technical knowledge appropriately
 4. Gives actionable recommendations when possible
 5. Clearly indicates when information comes from flight data vs PX4 expertise
