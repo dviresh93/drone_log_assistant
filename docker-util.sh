@@ -21,7 +21,7 @@ NC='\033[0m' # No Color
 # Project configuration
 PROJECT_NAME="ulog_parser_webapp"
 SERVICES=("backend" "frontend" "ollama" "chromadb" "px4-agent")
-PORTS=(3000 5000 8000 8001 8080 11434)
+PORTS=(3000 5000 8000 8001 8080 8081 11434)
 PRESERVE_VOLUMES=("ollama_data" "chromadb_data")
 
 # Utility functions
@@ -37,7 +37,7 @@ print_separator() {
     echo -e "${BLUE}=================================================================${NC}"
 }
 
-# Function to format bytes to human readable
+# Function to format bytes to human readable (currently unused but available for future use)
 format_bytes() {
     local bytes=$1
     if [ -z "$bytes" ] || [ "$bytes" = "0" ]; then
@@ -146,6 +146,14 @@ show_containers_status() {
 show_port_analysis() {
     print_header "Port Analysis"
     
+    # Check if lsof is available
+    if ! command -v lsof >/dev/null 2>&1; then
+        print_warning "lsof not available - cannot check port conflicts"
+        print_info "Install lsof to enable port analysis: sudo apt-get install lsof"
+        echo
+        return
+    fi
+    
     print_info "Checking application ports..."
     local conflicts=0
     
@@ -247,8 +255,8 @@ show_recommendations() {
     # Check disk usage
     local docker_size=$(docker system df --format "table {{.Type}}\t{{.TotalCount}}\t{{.Size}}" 2>/dev/null | grep "Images" | awk '{print $3}' || echo "0B")
     if [[ "$docker_size" == *"GB"* ]]; then
-        local size_num=$(echo "$docker_size" | sed 's/GB.*//')
-        if [ "$size_num" -gt 10 ]; then
+        local size_num=$(echo "$docker_size" | sed 's/GB.*//' | sed 's/\.//')
+        if [ "$size_num" -gt 1000 ]; then
             print_warning "Docker using significant disk space: $docker_size"
             print_info "  → Run: docker system prune -a (removes unused images)"
         fi
@@ -286,12 +294,16 @@ reset_project() {
         local pids=$(lsof -t -i:$port 2>/dev/null)
         if [ -n "$pids" ]; then
             print_warning "Killing processes on port $port: $pids"
-            echo "$pids" | xargs -r kill -9 2>/dev/null
-            sleep 1
-            if ! lsof -t -i:$port >/dev/null 2>&1; then
-                print_status "Port $port freed"
+            if echo "$pids" | xargs -r kill -9 2>/dev/null; then
+                sleep 1
+                if ! lsof -t -i:$port >/dev/null 2>&1; then
+                    print_status "Port $port freed"
+                else
+                    print_warning "Port $port may still be in use"
+                fi
             else
-                print_warning "Port $port may still be in use"
+                print_error "Failed to kill processes on port $port (need sudo?)"
+                print_info "  → Try: sudo ./docker-util.sh reset"
             fi
         else
             print_status "Port $port already free"
@@ -383,9 +395,31 @@ clean_system() {
         return 0
     fi
     
-    # Step 1: Stop everything
+    # Step 1: Kill port processes first
     echo
-    print_header "Step 1: Stopping all containers"
+    print_header "Step 1: Freeing all application ports"
+    for port in "${PORTS[@]}"; do
+        local pids=$(lsof -t -i:$port 2>/dev/null)
+        if [ -n "$pids" ]; then
+            print_warning "Killing processes on port $port: $pids"
+            if echo "$pids" | xargs -r kill -9 2>/dev/null; then
+                sleep 1
+                if ! lsof -t -i:$port >/dev/null 2>&1; then
+                    print_status "Port $port freed"
+                else
+                    print_warning "Port $port may still be in use"
+                fi
+            else
+                print_error "Failed to kill processes on port $port (need sudo?)"
+            fi
+        else
+            print_status "Port $port already free"
+        fi
+    done
+    
+    # Step 2: Stop everything
+    echo
+    print_header "Step 2: Stopping all containers"
     local running_containers=$(docker ps -q 2>/dev/null)
     if [ -n "$running_containers" ]; then
         echo "$running_containers" | xargs -r docker stop 2>/dev/null
@@ -394,9 +428,9 @@ clean_system() {
         print_status "No running containers"
     fi
     
-    # Step 2: Remove all containers
+    # Step 3: Remove all containers
     echo
-    print_header "Step 2: Removing all containers"
+    print_header "Step 3: Removing all containers"
     local all_containers=$(docker ps -aq 2>/dev/null)
     if [ -n "$all_containers" ]; then
         echo "$all_containers" | xargs -r docker rm -f 2>/dev/null
@@ -405,9 +439,9 @@ clean_system() {
         print_status "No containers to remove"
     fi
     
-    # Step 3: Remove all images
+    # Step 4: Remove all images
     echo
-    print_header "Step 3: Removing all images"
+    print_header "Step 4: Removing all images"
     local all_images=$(docker images -aq 2>/dev/null)
     if [ -n "$all_images" ]; then
         echo "$all_images" | xargs -r docker rmi -f 2>/dev/null || true
@@ -416,9 +450,9 @@ clean_system() {
         print_status "No images to remove"
     fi
     
-    # Step 4: Remove all volumes
+    # Step 5: Remove all volumes
     echo
-    print_header "Step 4: Removing all volumes"
+    print_header "Step 5: Removing all volumes"
     local all_volumes=$(docker volume ls -q 2>/dev/null)
     if [ -n "$all_volumes" ]; then
         echo "$all_volumes" | xargs -r docker volume rm -f 2>/dev/null || true
@@ -427,21 +461,21 @@ clean_system() {
         print_status "No volumes to remove"
     fi
     
-    # Step 5: Remove all networks
+    # Step 6: Remove all networks
     echo
-    print_header "Step 5: Removing all custom networks"
+    print_header "Step 6: Removing all custom networks"
     docker network prune -f 2>/dev/null || true
     print_status "All custom networks removed"
     
-    # Step 6: Clean build cache
+    # Step 7: Clean build cache
     echo
-    print_header "Step 6: Cleaning build cache"
+    print_header "Step 7: Cleaning build cache"
     docker builder prune -af 2>/dev/null || true
     print_status "Build cache cleaned"
     
-    # Step 7: System prune
+    # Step 8: System prune
     echo
-    print_header "Step 7: Final system cleanup"
+    print_header "Step 8: Final system cleanup"
     docker system prune -af --volumes 2>/dev/null || true
     print_status "System-wide cleanup completed"
     

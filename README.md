@@ -182,10 +182,26 @@ docker-compose up
 
 ### To stop the tool
 run the bash script below, located in root folder
-sudo ./docker-reset.sh 
+sudo ./docker-util.sh reset 
 
 ### To build the tool 
 docker-compose up --build
+
+### Docker Utilities
+The project includes a comprehensive Docker management utility:
+
+```bash
+# Check system status and get recommendations
+./docker-util.sh status
+
+# Smart project reset (preserves data, ~3 min rebuild)
+./docker-util.sh reset
+
+# Nuclear system cleanup (destroys everything, ~20 min rebuild)
+./docker-util.sh clean
+```
+
+**Note**: The older `docker-reset.sh` and `docker-reset-soft.sh` scripts are deprecated and will be removed in a future update.
 
 ### To ssh into aws: 
 ssh -i "vdapps.pem" ec2-user@ec2-54-86-22-182.compute-1.amazonaws.com

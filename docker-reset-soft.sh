@@ -1,5 +1,21 @@
 #!/bin/bash
 
+# =================================================================
+# DEPRECATED: This script is deprecated and will be removed
+# =================================================================
+# Please use the new comprehensive Docker utility:
+#   ./docker-util.sh reset    # For smart project reset (preserves data)
+#   ./docker-util.sh clean    # For nuclear cleanup (destroys everything)
+#   ./docker-util.sh status   # For system analysis
+# =================================================================
+# This script will be removed in a future update
+# =================================================================
+
+echo -e "\033[1;33m[WARNING] This script is deprecated!\033[0m"
+echo -e "\033[1;33mPlease use: ./docker-util.sh reset\033[0m"
+echo
+read -p "Press Enter to continue with old script, or Ctrl+C to cancel..."
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
