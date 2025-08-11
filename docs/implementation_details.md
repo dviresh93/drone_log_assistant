@@ -265,37 +265,125 @@ class SmartConsultationManager:
             return ConsultationDecision.HYBRID
 ```
 
-**Expert Response Integration:**
+**Expert Response Integration with Confidence Metrics:**
 
-When expert consultation is triggered:
+When expert consultation is triggered, the system uses a sophisticated confidence-based decision framework:
 
 1. **Query Routing**: Question is routed to appropriate expert (PX4 Expert)
 2. **Expert Processing**: Expert uses GPT-4 for deep analysis
-3. **Response Synthesis**: Chat Agent combines expert response with local context
-4. **Context Enhancement**: Expert insights are integrated into response
-5. **Transparency**: User is informed about expert consultation when relevant
+3. **Confidence Assessment**: Expert response includes confidence metrics
+4. **Response Analysis**: Chat Agent analyzes confidence to determine next steps
+5. **Decision Logic**: Based on confidence, decides whether to:
+   - Present expert response directly (high confidence)
+   - Consult additional experts (medium confidence)
+   - Use local context only (low confidence)
+   - Request user clarification (very low confidence)
 
-**Context Handling Strategy:**
+**Confidence Metric Implementation:**
 
 ```python
-def handle_expert_response(self, expert_response: str, local_context: dict) -> str:
+class ResponseValidator:
+    def _calculate_confidence_score(self, issues: List[str], technical_terms: int, response_length: int) -> float:
+        """Calculate confidence score based on validation results."""
+        base_score = 1.0
+        
+        # Deduct for each issue
+        for issue in issues:
+            if issue == "placeholder_detected":
+                base_score -= 0.5
+            elif issue == "too_short":
+                base_score -= 0.2
+            elif issue == "insufficient_technical_content":
+                base_score -= 0.3
+            elif issue == "no_px4_parameters":
+                base_score -= 0.2
+            elif issue == "missing_implementation_details":
+                base_score -= 0.3
+        
+        # Boost for technical content
+        if technical_terms >= 3:
+            base_score += 0.1
+        elif technical_terms >= 2:
+            base_score += 0.05
+        
+        # Boost for longer responses
+        if response_length > 200:
+            base_score += 0.1
+        elif response_length > 100:
+            base_score += 0.05
+        
+        return max(0.0, min(1.0, base_score))
+```
+
+**Confidence-Based Decision Logic:**
+
+```python
+class ChatAgent:
+    def _analyze_expert_confidence(self, consultation_result) -> Decision:
+        """Analyze expert confidence and determine next action."""
+        confidence = consultation_result.confidence
+        
+        if confidence >= 0.8:
+            # High confidence - present expert response directly
+            return Decision.PRESENT_EXPERT_RESPONSE
+            
+        elif confidence >= 0.6:
+            # Medium confidence - consult additional experts
+            return Decision.CONSULT_ADDITIONAL_EXPERTS
+            
+        elif confidence >= 0.4:
+            # Low confidence - use local context with expert hints
+            return Decision.HYBRID_APPROACH
+            
+        else:
+            # Very low confidence - request user clarification
+            return Decision.REQUEST_CLARIFICATION
+```
+
+**Context Handling Strategy with Confidence-Based Decisions:**
+
+```python
+def handle_expert_response(self, consultation_result, local_context: dict) -> str:
     """
-    Integrates expert response with local context for comprehensive answer
+    Integrates expert response with local context based on confidence metrics
     """
-    # 1. Extract key insights from expert
-    expert_insights = self.extract_insights(expert_response)
+    confidence = consultation_result.confidence
     
-    # 2. Combine with flight-specific data
-    flight_specific_data = self.get_flight_specific_data(local_context)
+    if confidence >= 0.8:
+        # High confidence - present expert response directly
+        return self._format_direct_expert_response(consultation_result.response)
+        
+    elif confidence >= 0.6:
+        # Medium confidence - consider additional experts
+        additional_experts = self._identify_additional_experts(consultation_result)
+        if additional_experts:
+            return self._synthesize_multi_expert_response(consultation_result, additional_experts)
+        else:
+            return self._format_expert_with_context(consultation_result, local_context)
+            
+    elif confidence >= 0.4:
+        # Low confidence - hybrid approach
+        return self._format_hybrid_response(consultation_result, local_context)
+        
+    else:
+        # Very low confidence - request clarification
+        return self._format_clarification_request(consultation_result)
+
+def _format_hybrid_response(self, consultation_result, local_context: dict) -> str:
+    """Format response combining expert hints with local context."""
+    expert_hints = self._extract_expert_hints(consultation_result.response)
+    local_analysis = self._analyze_local_context(local_context)
     
-    # 3. Synthesize comprehensive response
-    final_response = self.synthesize_response(
-        expert_insights=expert_insights,
-        flight_data=flight_specific_data,
-        user_question=user_question
-    )
+    return f"""
+    Based on the available information:
     
-    return final_response
+    {local_analysis}
+    
+    Expert insights (confidence: {consultation_result.confidence:.1%}):
+    {expert_hints}
+    
+    Note: The expert's confidence is moderate. Consider providing more specific details for a more accurate analysis.
+    """
 ```
 
 ### 5. Expert System
@@ -308,6 +396,43 @@ def handle_expert_response(self, expert_response: str, local_context: dict) -> s
 - **PX4 Expert**: Deep knowledge of PX4 firmware and flight systems
 - **Response Analyzer**: Analyzes and validates expert responses
 - **Smart Consultation Manager**: Orchestrates expert consultations
+
+#### Response Validator (`backend/modules/experts/response_validator.py`)
+
+**Purpose**: Calculate confidence metrics for expert responses and validate response quality.
+
+**Confidence Calculation Factors:**
+- **Technical Content**: Presence of PX4-specific terminology and parameters
+- **Response Length**: Adequacy of response length for query complexity
+- **Code Content**: Presence of implementation details and code examples
+- **Placeholder Detection**: Identification of generic or placeholder responses
+- **Query-Specific Requirements**: Minimum requirements based on query type
+
+**Confidence Score Algorithm:**
+```python
+def calculate_confidence_score(issues, technical_terms, response_length):
+    base_score = 1.0
+    
+    # Deduct for validation issues
+    for issue in issues:
+        if issue == "placeholder_detected": base_score -= 0.5
+        elif issue == "too_short": base_score -= 0.2
+        elif issue == "insufficient_technical_content": base_score -= 0.3
+        elif issue == "no_px4_parameters": base_score -= 0.2
+        elif issue == "missing_implementation_details": base_score -= 0.3
+    
+    # Boost for quality indicators
+    if technical_terms >= 3: base_score += 0.1
+    if response_length > 200: base_score += 0.1
+    
+    return max(0.0, min(1.0, base_score))
+```
+
+**Confidence Thresholds:**
+- **High Confidence (≥0.8)**: Expert response presented directly
+- **Medium Confidence (0.6-0.8)**: Additional expert consultation considered
+- **Low Confidence (0.4-0.6)**: Hybrid approach with local context
+- **Very Low Confidence (<0.4)**: User clarification requested
 
 #### PX4 Expert (`backend/modules/experts/px4_expert.py`)
 
@@ -451,16 +576,25 @@ flowchart TD
     
     D --> G[GPT-4 Analysis]
     G --> H[Expert Response]
-    H --> I[Synthesize with Local Context]
+    H --> I[Confidence Assessment]
     
-    E --> J[Llama 3.2 Processing]
-    J --> K[Local Response]
+    I --> J{Confidence Level?}
+    J -->|High ≥0.8| K[Present Expert Response Directly]
+    J -->|Medium 0.6-0.8| L[Consult Additional Experts]
+    J -->|Low 0.4-0.6| M[Hybrid: Expert + Local Context]
+    J -->|Very Low <0.4| N[Request User Clarification]
     
-    F --> L[Combine Both Approaches]
-    L --> I
+    E --> O[Llama 3.2 Processing]
+    O --> P[Local Response]
     
-    I --> M[Final Response to User]
-    K --> M
+    L --> Q[Multi-Expert Synthesis]
+    M --> R[Combine Expert Hints + Local Data]
+    
+    K --> S[Final Response to User]
+    Q --> S
+    R --> S
+    P --> S
+    N --> T[Clarification Questions]
 ```
 
 ### 3. Chat Interface Flow (Multi-Modal LLM)
@@ -633,6 +767,37 @@ const App = () => {
             <ChatInterface flightId={flightId} />
         </div>
     );
+};
+```
+
+#### **Confidence-Based Response Display**
+```javascript
+// Chat Interface with Confidence Indicators
+const ChatInterface = ({ flightId }) => {
+    const [messages, setMessages] = useState([]);
+    
+    const handleExpertResponse = (response) => {
+        const { confidence, expert_sources, response_type } = response;
+        
+        let confidenceIndicator = '';
+        if (confidence >= 0.8) {
+            confidenceIndicator = '🟢 High Confidence';
+        } else if (confidence >= 0.6) {
+            confidenceIndicator = '🟡 Medium Confidence';
+        } else if (confidence >= 0.4) {
+            confidenceIndicator = '🟠 Low Confidence';
+        } else {
+            confidenceIndicator = '🔴 Very Low Confidence';
+        }
+        
+        const formattedResponse = {
+            ...response,
+            confidenceIndicator,
+            showExpertSources: expert_sources && expert_sources.length > 0
+        };
+        
+        setMessages(prev => [...prev, formattedResponse]);
+    };
 };
 ```
 
