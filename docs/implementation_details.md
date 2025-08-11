@@ -279,40 +279,156 @@ When expert consultation is triggered, the system uses a sophisticated confidenc
    - Use local context only (low confidence)
    - Request user clarification (very low confidence)
 
-**Confidence Metric Implementation:**
+**Confidence Score Generation Process:**
+
+The confidence score is generated through a **multi-step validation process** that analyzes the expert's response quality:
+
+### **Step 1: PX4 Expert Response Analysis**
+The PX4 Expert provides a **raw response** but does NOT self-assess confidence. Instead, it provides:
+- **Response Text**: The actual answer to the user's question
+- **Source Information**: References to PX4 code, parameters, or documentation
+- **Technical Details**: Implementation specifics, code examples, parameter values
+- **No Self-Assessment**: The expert does not provide confidence metrics or knowledge gaps
+
+### **Step 2: ResponseValidator Confidence Calculation**
+The `ResponseValidator` component analyzes the expert's response and calculates confidence based on:
 
 ```python
 class ResponseValidator:
-    def _calculate_confidence_score(self, issues: List[str], technical_terms: int, response_length: int) -> float:
-        """Calculate confidence score based on validation results."""
-        base_score = 1.0
+    def validate_response(self, response: str, query: str) -> ValidationResult:
+        """Validate expert response and calculate confidence score."""
+        issues = []
+        technical_terms_found = []
+        px4_params_found = []
         
-        # Deduct for each issue
-        for issue in issues:
-            if issue == "placeholder_detected":
-                base_score -= 0.5
-            elif issue == "too_short":
-                base_score -= 0.2
-            elif issue == "insufficient_technical_content":
-                base_score -= 0.3
-            elif issue == "no_px4_parameters":
-                base_score -= 0.2
-            elif issue == "missing_implementation_details":
-                base_score -= 0.3
+        # 1. Check for placeholder/generic responses
+        if self._detect_placeholder(response):
+            issues.append("placeholder_detected")
         
-        # Boost for technical content
-        if technical_terms >= 3:
-            base_score += 0.1
-        elif technical_terms >= 2:
-            base_score += 0.05
+        # 2. Validate response length for query type
+        query_type = self._categorize_query(query)
+        if not self._validate_length(response, query_type):
+            issues.append("too_short")
         
-        # Boost for longer responses
-        if response_length > 200:
-            base_score += 0.1
-        elif response_length > 100:
-            base_score += 0.05
+        # 3. Check for technical PX4 terminology
+        technical_terms_found = self._extract_technical_terms(response)
+        if len(technical_terms_found) < 2:
+            issues.append("insufficient_technical_content")
         
-        return max(0.0, min(1.0, base_score))
+        # 4. Check for PX4 parameter references
+        px4_params_found = self._extract_px4_parameters(response)
+        if len(px4_params_found) == 0 and "parameter" in query.lower():
+            issues.append("no_px4_parameters")
+        
+        # 5. Check for implementation details
+        has_code_content = self._detect_code_content(response)
+        if not has_code_content and "implementation" in query.lower():
+            issues.append("missing_implementation_details")
+        
+        # Calculate confidence score
+        confidence = self._calculate_confidence_score(issues, len(technical_terms_found), len(response))
+        
+        return ValidationResult(
+            is_valid=len(issues) == 0,
+            confidence=confidence,
+            issues=issues,
+            technical_content_present=len(technical_terms_found) >= 2
+        )
+```
+
+### **Step 3: ResponseAnalyzer Completeness Assessment**
+The `ResponseAnalyzer` uses LLM to assess response completeness:
+
+```python
+class ResponseAnalyzer:
+    async def analyze_completeness(self, expert_response: str, user_query: str, context: Dict) -> ResponseCompleteness:
+        """Use LLM to analyze if expert response fully addresses the user query."""
+        
+        # Build analysis prompt
+        analysis_prompt = f"""
+        Analyze if this expert response fully answers the user's question:
+        
+        User Question: {user_query}
+        Expert Response: {expert_response}
+        
+        Assess:
+        1. Does the response directly answer the question?
+        2. Are there missing aspects or clarifications needed?
+        3. Is the response complete and actionable?
+        
+        Return: COMPLETE or INCOMPLETE with reasoning
+        """
+        
+        # Get LLM analysis
+        llm_analysis = await self._get_llm_analysis(analysis_prompt)
+        
+        # Parse completeness result
+        completeness_result = self._parse_analysis(llm_analysis)
+        
+        # Generate follow-up questions if incomplete
+        if not completeness_result.complete:
+            follow_up_questions = await self._generate_follow_up_questions(
+                expert_response, user_query, completeness_result.missing_aspects
+            )
+            completeness_result.follow_up_questions = follow_up_questions
+        
+        return completeness_result
+```
+
+### **Step 4: SmartConsultationManager Decision Logic**
+The `SmartConsultationManager` combines validation and analysis results:
+
+```python
+class SmartConsultationManager:
+    def _make_consultation_decision(self, validation_result: ValidationResult, 
+                                   completeness_result: ResponseCompleteness) -> ConsultationDecision:
+        """Make decision based on confidence and completeness analysis."""
+        
+        # Combine confidence scores
+        validation_confidence = validation_result.confidence
+        completeness_confidence = completeness_result.confidence
+        overall_confidence = (validation_confidence + completeness_confidence) / 2
+        
+        # Decision logic based on confidence thresholds
+        if overall_confidence >= 0.8:
+            return ConsultationDecision.PRESENT_DIRECTLY
+            
+        elif overall_confidence >= 0.6:
+            return ConsultationDecision.CONSULT_ADDITIONAL_EXPERTS
+            
+        elif overall_confidence >= 0.4:
+            return ConsultationDecision.HYBRID_APPROACH
+            
+        else:
+            return ConsultationDecision.REQUEST_CLARIFICATION
+```
+
+### **Step 5: Additional Expert Consultation Logic**
+When confidence is medium (0.6-0.8), the system:
+
+```python
+class SmartConsultationManager:
+    def _identify_additional_experts(self, consultation_result, user_query: str) -> List[Expert]:
+        """Identify additional experts that might help with the query."""
+        
+        # Analyze what aspects might need additional expertise
+        missing_aspects = consultation_result.missing_aspects
+        
+        additional_experts = []
+        
+        # Check for navigation/exstension expertise needed
+        if any(term in missing_aspects for term in ["navigation", "ekf", "gps"]):
+            additional_experts.append(self.expert_registry.get_expert("navigation"))
+        
+        # Check for parameter expertise needed
+        if any(term in missing_aspects for term in ["parameter", "COM_", "RTL"]):
+            additional_experts.append(self.expert_registry.get_expert("parameters"))
+        
+        # Check for implementation expertise needed
+        if any(term in missing_aspects for term in ["implementation", "code", "algorithm"]):
+            additional_experts.append(self.expert_registry.get_expert("implementation"))
+        
+        return additional_experts
 ```
 
 **Confidence-Based Decision Logic:**
@@ -339,6 +455,20 @@ class ChatAgent:
             # Very low confidence - request user clarification
             return Decision.REQUEST_CLARIFICATION
 ```
+
+**Summary: Complete Confidence-Based Workflow**
+
+1. **PX4 Expert** provides raw response (no self-assessment)
+2. **ResponseValidator** calculates confidence using rule-based validation
+3. **ResponseAnalyzer** uses LLM to assess completeness and identify missing aspects
+4. **SmartConsultationManager** combines both analyses and makes routing decisions
+5. **ChatAgent** formats the final response based on confidence level
+
+**Key Points:**
+- **PX4 Expert does NOT provide confidence scores** - external components analyze its response
+- **Confidence is calculated, not self-reported** - based on response quality analysis
+- **Additional experts are identified based on missing aspects** - not by PX4 expert's knowledge gaps
+- **Decision logic is centralized** - SmartConsultationManager orchestrates the entire process
 
 **Context Handling Strategy with Confidence-Based Decisions:**
 
@@ -395,11 +525,24 @@ def _format_hybrid_response(self, consultation_result, local_context: dict) -> s
 **Current Experts:**
 - **PX4 Expert**: Deep knowledge of PX4 firmware and flight systems
 - **Response Analyzer**: Analyzes and validates expert responses
-- **Smart Consultation Manager**: Orchestrates expert consultations
+- **Smart Consultation Manager**: Orchestrates expert consultations and makes confidence-based decisions
+
+**Component Responsibilities:**
+- **Query Classification**: Determines which expert should handle the query
+- **Decision Logic**: Combines validation and analysis results to make routing decisions
+- **Additional Expert Identification**: Determines when and which additional experts to consult
+- **Response Synthesis**: Combines responses from multiple experts when needed
+- **Confidence Threshold Management**: Applies confidence thresholds to determine response strategy
 
 #### Response Validator (`backend/modules/experts/response_validator.py`)
 
 **Purpose**: Calculate confidence metrics for expert responses and validate response quality.
+
+**Component Responsibilities:**
+- **Analyzes Expert Response**: Evaluates the quality and completeness of PX4 expert responses
+- **Calculates Confidence Score**: Uses rule-based validation to generate confidence metrics
+- **Identifies Response Issues**: Detects problems like placeholders, insufficient content, missing details
+- **Validates Technical Content**: Ensures responses contain appropriate PX4 terminology and parameters
 
 **Confidence Calculation Factors:**
 - **Technical Content**: Presence of PX4-specific terminology and parameters
@@ -407,6 +550,8 @@ def _format_hybrid_response(self, consultation_result, local_context: dict) -> s
 - **Code Content**: Presence of implementation details and code examples
 - **Placeholder Detection**: Identification of generic or placeholder responses
 - **Query-Specific Requirements**: Minimum requirements based on query type
+
+**Key Insight**: The PX4 Expert does NOT provide confidence scores or knowledge gaps. The ResponseValidator analyzes the expert's response externally to determine confidence.
 
 **Confidence Score Algorithm:**
 ```python
@@ -434,6 +579,18 @@ def calculate_confidence_score(issues, technical_terms, response_length):
 - **Low Confidence (0.4-0.6)**: Hybrid approach with local context
 - **Very Low Confidence (<0.4)**: User clarification requested
 
+#### Response Analyzer (`backend/modules/experts/response_analyzer.py`)
+
+**Purpose**: Use LLM to analyze if expert responses fully address user queries.
+
+**Component Responsibilities:**
+- **Completeness Analysis**: Uses LLM to assess if expert response fully answers the user question
+- **Missing Aspects Detection**: Identifies what parts of the query are not addressed
+- **Follow-up Question Generation**: Creates clarification questions for incomplete responses
+- **LLM-Based Assessment**: Leverages AI to understand response completeness beyond rule-based validation
+
+**Key Insight**: This component uses LLM reasoning to understand if the expert's response is complete, complementing the rule-based validation of ResponseValidator.
+
 #### PX4 Expert (`backend/modules/experts/px4_expert.py`)
 
 **Integration**: Uses MCP (Model Context Protocol) to communicate with PX4 Agent.
@@ -443,6 +600,8 @@ def calculate_confidence_score(issues, technical_terms, response_length):
 - **Parameter Knowledge**: Expert knowledge of PX4 parameters
 - **Flight System Expertise**: Understanding of autopilot behavior
 - **Vector Search**: Semantic search through PX4 codebase
+
+**Important Note**: The PX4 Expert provides raw responses but does NOT self-assess confidence or identify knowledge gaps. External components (ResponseValidator + ResponseAnalyzer) determine confidence and completeness.
 
 ### 6. LLM Integration
 
@@ -560,41 +719,60 @@ sequenceDiagram
     SA->>S: Store summary
 ```
 
-### 2.5. Expert Consultation Decision Flow
+### 2.5. Expert Consultation Decision Flow (Detailed Component Responsibilities)
 
 ```mermaid
 flowchart TD
-    A[User Question] --> B[Query Analysis]
-    B --> C{Query Type?}
+    A[User Question] --> B[ChatAgent: Query Analysis]
+    B --> C[SmartConsultationManager: Query Classification]
+    C --> D{Query Type?}
     
-    C -->|PX4 Firmware| D[Route to PX4 Expert]
-    C -->|Code Analysis| D
-    C -->|Parameter Expertise| D
-    C -->|Flight Data| E[Local Processing]
-    C -->|Health Check| E
-    C -->|General| F[Hybrid Approach]
+    D -->|PX4 Firmware| E[PX4 Expert: GPT-4 Analysis]
+    D -->|Code Analysis| E
+    D -->|Parameter Expertise| E
+    D -->|Flight Data| F[ChatAgent: Local Llama 3.2 Processing]
+    D -->|Health Check| F
+    D -->|General| G[Hybrid Approach]
     
-    D --> G[GPT-4 Analysis]
-    G --> H[Expert Response]
-    H --> I[Confidence Assessment]
+    E --> H[PX4 Expert: Raw Response]
+    H --> I[ResponseValidator: Confidence Calculation]
+    I --> J[ResponseAnalyzer: Completeness Analysis]
+    J --> K[SmartConsultationManager: Decision Logic]
     
-    I --> J{Confidence Level?}
-    J -->|High ≥0.8| K[Present Expert Response Directly]
-    J -->|Medium 0.6-0.8| L[Consult Additional Experts]
-    J -->|Low 0.4-0.6| M[Hybrid: Expert + Local Context]
-    J -->|Very Low <0.4| N[Request User Clarification]
+    K --> L{Confidence Level?}
+    L -->|High ≥0.8| M[ChatAgent: Present Expert Response Directly]
+    L -->|Medium 0.6-0.8| N[SmartConsultationManager: Identify Additional Experts]
+    L -->|Low 0.4-0.6| O[ChatAgent: Hybrid Response Formatting]
+    L -->|Very Low <0.4| P[ChatAgent: Request User Clarification]
     
-    E --> O[Llama 3.2 Processing]
-    O --> P[Local Response]
+    F --> Q[ChatAgent: Local Response]
     
-    L --> Q[Multi-Expert Synthesis]
-    M --> R[Combine Expert Hints + Local Data]
+    N --> R[ExpertRegistry: Find Additional Experts]
+    R --> S[Multi-Expert Consultation]
+    S --> T[SmartConsultationManager: Synthesize Responses]
     
-    K --> S[Final Response to User]
-    Q --> S
-    R --> S
-    P --> S
-    N --> T[Clarification Questions]
+    O --> U[ChatAgent: Combine Expert Hints + Local Data]
+    
+    M --> V[Final Response to User]
+    T --> V
+    U --> V
+    Q --> V
+    P --> W[Clarification Questions]
+    
+    %% Component Styling
+    classDef chatAgent fill:#e1f5fe
+    classDef smartConsultation fill:#f3e5f5
+    classDef px4Expert fill:#e8f5e8
+    classDef responseValidator fill:#fff3e0
+    classDef responseAnalyzer fill:#fce4ec
+    classDef expertRegistry fill:#f1f8e9
+    
+    class A,B,F,M,O,P,Q,U,V,W chatAgent
+    class C,K,N,R,T smartConsultation
+    class E,H px4Expert
+    class I responseValidator
+    class J responseAnalyzer
+    class S expertRegistry
 ```
 
 ### 3. Chat Interface Flow (Multi-Modal LLM)
