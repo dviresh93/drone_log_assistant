@@ -48,14 +48,14 @@ graph TB
     %% Expert System
     subgraph "Expert System"
         ExpertRegistry[Expert Registry]
-        PX4Expert[PX4 Expert]
+        PX4Expert[PX4 Expert<br/>GPT-4 Powered]
         ResponseAnalyzer[Response Analyzer]
-        SmartConsultation[Smart Consultation Manager]
+        SmartConsultation[Smart Consultation Manager<br/>Query Analysis & Routing]
     end
     
     %% LLM Integration
     subgraph "LLM Integration"
-        OllamaClient[Ollama Client]
+        OllamaClient[Ollama Client<br/>Llama 3.2 Local]
         LLMLogger[LLM Logger]
         ThreadPoolMgr[Thread Pool Manager]
         Templates[Template Manager]
@@ -70,10 +70,10 @@ graph TB
     
     %% External Services
     subgraph "External Services"
-        OllamaServer[Ollama Server<br/>Port 11434]
+        OllamaServer[Ollama Server<br/>Port 11434<br/>Llama 3.2]
         ChromaDB[ChromaDB<br/>Port 8001]
         MCPServer[MCP Server<br/>Port 8080]
-        PX4Agent[PX4 Agent<br/>Port 8081]
+        PX4Agent[PX4 Agent<br/>Port 8081<br/>GPT-4 Integration]
     end
     
     %% Data Storage
@@ -240,6 +240,64 @@ session_states = {
 - **Conversation History**: Maintains chat context across messages
 - **Response Synthesis**: Combines expert knowledge with LLM reasoning
 
+**Expert Consultation Decision Logic:**
+
+The Chat Agent uses a sophisticated decision-making process to determine when expert consultation is needed:
+
+```python
+class SmartConsultationManager:
+    def analyze_query(self, user_question: str, flight_context: dict) -> ConsultationDecision:
+        """
+        Analyzes user query to determine if expert consultation is needed
+        """
+        # 1. Query Classification
+        query_type = self.classify_query(user_question)
+        
+        # 2. Context Assessment
+        available_context = self.assess_available_context(flight_context)
+        
+        # 3. Expert Need Evaluation
+        if query_type in ['px4_firmware', 'code_analysis', 'parameter_expertise']:
+            return ConsultationDecision.EXPERT_NEEDED
+        elif query_type in ['flight_data', 'health_check'] and available_context.sufficient:
+            return ConsultationDecision.LOCAL_ONLY
+        else:
+            return ConsultationDecision.HYBRID
+```
+
+**Expert Response Integration:**
+
+When expert consultation is triggered:
+
+1. **Query Routing**: Question is routed to appropriate expert (PX4 Expert)
+2. **Expert Processing**: Expert uses GPT-4 for deep analysis
+3. **Response Synthesis**: Chat Agent combines expert response with local context
+4. **Context Enhancement**: Expert insights are integrated into response
+5. **Transparency**: User is informed about expert consultation when relevant
+
+**Context Handling Strategy:**
+
+```python
+def handle_expert_response(self, expert_response: str, local_context: dict) -> str:
+    """
+    Integrates expert response with local context for comprehensive answer
+    """
+    # 1. Extract key insights from expert
+    expert_insights = self.extract_insights(expert_response)
+    
+    # 2. Combine with flight-specific data
+    flight_specific_data = self.get_flight_specific_data(local_context)
+    
+    # 3. Synthesize comprehensive response
+    final_response = self.synthesize_response(
+        expert_insights=expert_insights,
+        flight_data=flight_specific_data,
+        user_question=user_question
+    )
+    
+    return final_response
+```
+
 ### 5. Expert System
 
 #### Expert Registry (`backend/modules/experts/expert_registry.py`)
@@ -262,6 +320,31 @@ session_states = {
 - **Vector Search**: Semantic search through PX4 codebase
 
 ### 6. LLM Integration
+
+#### **Multi-Modal LLM Architecture**
+
+The application uses a **multi-modal LLM architecture** with different models for different tasks:
+
+**Local LLM (Llama 3.2) - Chat and Summary Agents:**
+- **Purpose**: Primary AI interactions for chat and summary generation
+- **Model**: Llama 3.2:1b running locally via Ollama
+- **Use Cases**: 
+  - Real-time chat responses about flight data
+  - AI summary generation for flight analysis
+  - General conversation and context understanding
+- **Advantages**: Privacy, low latency, no API costs
+- **Limitations**: Smaller context window, less sophisticated reasoning
+
+**Cloud LLM (GPT-4) - Expert System:**
+- **Purpose**: Advanced reasoning and code analysis for expert consultations
+- **Model**: OpenAI GPT-4 via PX4 Agent MCP Server
+- **Use Cases**:
+  - Deep PX4 firmware analysis
+  - Complex code understanding and explanation
+  - Advanced technical reasoning
+  - Parameter analysis and recommendations
+- **Advantages**: Superior reasoning capabilities, larger context window
+- **Limitations**: API costs, external dependency, potential latency
 
 #### Ollama Client (`backend/modules/llm/ollama_client.py`)
 
@@ -352,7 +435,35 @@ sequenceDiagram
     SA->>S: Store summary
 ```
 
-### 3. Chat Interface Flow
+### 2.5. Expert Consultation Decision Flow
+
+```mermaid
+flowchart TD
+    A[User Question] --> B[Query Analysis]
+    B --> C{Query Type?}
+    
+    C -->|PX4 Firmware| D[Route to PX4 Expert]
+    C -->|Code Analysis| D
+    C -->|Parameter Expertise| D
+    C -->|Flight Data| E[Local Processing]
+    C -->|Health Check| E
+    C -->|General| F[Hybrid Approach]
+    
+    D --> G[GPT-4 Analysis]
+    G --> H[Expert Response]
+    H --> I[Synthesize with Local Context]
+    
+    E --> J[Llama 3.2 Processing]
+    J --> K[Local Response]
+    
+    F --> L[Combine Both Approaches]
+    L --> I
+    
+    I --> M[Final Response to User]
+    K --> M
+```
+
+### 3. Chat Interface Flow (Multi-Modal LLM)
 
 ```mermaid
 sequenceDiagram
@@ -364,20 +475,30 @@ sequenceDiagram
     participant PE as PX4 Expert
     participant MCP as MCP Server
     participant PA as PX4 Agent
-    participant O as Ollama Client
+    participant O as Ollama Client (Llama 3.2)
+    participant GPT as GPT-4 (Expert)
     
     U->>F: Send message
     F->>G: POST /api/chat
     G->>CA: Route message
     CA->>SC: Analyze query
-    SC->>PE: Check if PX4 question
-    PE->>MCP: Tool discovery
-    MCP->>PA: Execute tool
-    PA->>MCP: Return result
-    MCP->>PE: Expert response
-    PE->>CA: Expert data
-    CA->>O: Synthesize response
-    O->>CA: Final answer
+    
+    alt Query requires expert consultation
+        SC->>PE: Route to PX4 Expert
+        PE->>MCP: Tool discovery
+        MCP->>PA: Execute tool
+        PA->>GPT: Deep analysis request
+        GPT->>PA: Expert analysis
+        PA->>MCP: Return result
+        MCP->>PE: Expert response
+        PE->>CA: Expert insights
+        CA->>O: Synthesize with local context
+        O->>CA: Final answer (Llama 3.2)
+    else Query can be handled locally
+        CA->>O: Process with local context
+        O->>CA: Response (Llama 3.2)
+    end
+    
     CA->>G: Return response
     G->>F: Send answer
     F->>U: Display response
@@ -655,6 +776,94 @@ class TemplateManager:
 - **Compression**: Compressed storage for large datasets
 - **Backup Strategy**: Regular backups of important data
 
+## Application Limitations and Constraints
+
+### 1. **LLM Model Limitations**
+
+#### **Local LLM (Llama 3.2:1b) Constraints**
+- **Context Window**: Limited to ~4K tokens, restricting conversation history
+- **Reasoning Capability**: Less sophisticated reasoning compared to larger models
+- **Code Understanding**: Limited ability to understand complex code structures
+- **Response Quality**: May produce less detailed or accurate technical explanations
+- **Model Size**: 1B parameters limit the depth of knowledge and reasoning
+
+#### **Cloud LLM (GPT-4) Dependencies**
+- **API Costs**: Each expert consultation incurs OpenAI API costs
+- **External Dependency**: Requires internet connectivity and OpenAI service availability
+- **Rate Limiting**: Subject to OpenAI API rate limits and quotas
+- **Privacy Concerns**: Expert queries are sent to external service
+- **Latency**: Network round-trip time adds delay to expert responses
+
+### 2. **Technical Architecture Limitations**
+
+#### **Single-Instance Deployment**
+- **Scalability**: Current architecture doesn't support horizontal scaling
+- **High Availability**: No built-in redundancy or failover mechanisms
+- **Resource Constraints**: Limited by single server resources
+- **Concurrent Users**: Performance degrades with multiple simultaneous users
+
+#### **Data Processing Constraints**
+- **File Size Limits**: Large ULog files may cause memory issues
+- **Processing Time**: Complex analysis can take several minutes
+- **Memory Usage**: High memory consumption during file processing
+- **Storage Growth**: Accumulated flight data can consume significant disk space
+
+### 3. **Expert System Limitations**
+
+#### **PX4 Expertise Scope**
+- **Firmware Version**: Limited to specific PX4 firmware versions in knowledge base
+- **Code Coverage**: May not cover all PX4 subsystems or edge cases
+- **Update Frequency**: Knowledge base requires manual updates for new firmware
+- **Context Depth**: Limited to available PX4 codebase embeddings
+
+#### **MCP Protocol Constraints**
+- **Tool Discovery**: Dynamic tool registration may fail in certain scenarios
+- **Response Format**: Limited to structured tool responses
+- **Error Handling**: Complex error scenarios may not be handled gracefully
+- **Protocol Version**: Dependent on MCP protocol version compatibility
+
+### 4. **User Experience Limitations**
+
+#### **Real-time Performance**
+- **Processing Delays**: Large files require significant processing time
+- **Streaming Latency**: AI response streaming may have delays
+- **UI Responsiveness**: Complex operations may cause UI freezing
+- **Error Recovery**: Limited error recovery mechanisms for failed operations
+
+#### **Interface Constraints**
+- **Browser Compatibility**: May not work optimally in all browsers
+- **Mobile Support**: Limited mobile device optimization
+- **Accessibility**: Basic accessibility features, may not meet all standards
+- **Offline Functionality**: Requires internet connection for expert consultations
+
+### 5. **Data and Privacy Limitations**
+
+#### **Data Retention**
+- **Storage Duration**: No automatic data cleanup policies
+- **Backup Strategy**: Limited backup and recovery mechanisms
+- **Data Export**: Limited export capabilities for processed data
+- **Data Portability**: Vendor lock-in for processed flight data
+
+#### **Privacy and Security**
+- **Data Encryption**: Limited encryption for data at rest
+- **Access Control**: No user authentication or authorization
+- **Audit Logging**: Limited audit trail for data access
+- **Compliance**: May not meet enterprise security requirements
+
+### 6. **Operational Limitations**
+
+#### **Deployment Complexity**
+- **Docker Dependency**: Requires Docker knowledge for deployment
+- **Environment Setup**: Complex multi-service environment
+- **Configuration Management**: Manual configuration for different environments
+- **Monitoring**: Limited built-in monitoring and alerting
+
+#### **Maintenance Overhead**
+- **Updates**: Manual update process for all components
+- **Dependency Management**: Complex dependency tree across services
+- **Troubleshooting**: Limited diagnostic tools and error reporting
+- **Documentation**: Some advanced features lack comprehensive documentation
+
 ## Future Enhancements
 
 ### 1. Planned Improvements
@@ -691,4 +900,24 @@ class TemplateManager:
 - Multi-region deployment
 - CDN integration for static assets
 
-This implementation details document provides a comprehensive overview of the ULog Parser WebApp's architecture, components, and design decisions. It serves as a reference for developers working on the project and helps maintain consistency across the codebase. 
+### 3. Limitation Mitigation Strategies
+
+#### **Short-term Improvements**
+- **Model Optimization**: Implement model quantization for better performance
+- **Caching Strategy**: Add intelligent caching for repeated queries
+- **Error Handling**: Improve error recovery and user feedback
+- **Documentation**: Enhance user and developer documentation
+
+#### **Medium-term Enhancements**
+- **Scalability**: Implement horizontal scaling capabilities
+- **Security**: Add comprehensive security features
+- **Monitoring**: Implement comprehensive monitoring and alerting
+- **Performance**: Optimize processing pipeline for better performance
+
+#### **Long-term Vision**
+- **AI Enhancement**: Integrate more sophisticated AI models
+- **Enterprise Features**: Add enterprise-grade features and compliance
+- **Cloud Native**: Full cloud-native architecture with auto-scaling
+- **Advanced Analytics**: Machine learning-based insights and predictions
+
+This implementation details document provides a comprehensive overview of the ULog Parser WebApp's architecture, components, design decisions, and current limitations. It serves as a reference for developers working on the project and helps maintain consistency across the codebase while providing realistic expectations about the system's capabilities and constraints. 
