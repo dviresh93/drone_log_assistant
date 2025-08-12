@@ -337,29 +337,34 @@ class ResponseValidator:
 ```
 
 ### **Step 3: ResponseAnalyzer Completeness Assessment**
-The `ResponseAnalyzer` uses LLM to assess response completeness:
+The `ResponseAnalyzer` uses **Ollama (Llama 3.2)** to assess response completeness:
 
 ```python
 class ResponseAnalyzer:
+    def __init__(self, llm_client: Optional[OllamaClient] = None):
+        """Initialize with Ollama LLM client for analysis."""
+        self.llm_client = llm_client or OllamaClient()  # Uses local Llama 3.2
+    
     async def analyze_completeness(self, expert_response: str, user_query: str, context: Dict) -> ResponseCompleteness:
-        """Use LLM to analyze if expert response fully addresses the user query."""
+        """Use Ollama LLM to analyze if expert response fully addresses the user query."""
         
         # Build analysis prompt
         analysis_prompt = f"""
-        Analyze if this expert response fully answers the user's question:
+        You are an expert aviation analyst evaluating the completeness of technical responses.
         
-        User Question: {user_query}
+        User Query: {user_query}
         Expert Response: {expert_response}
         
-        Assess:
-        1. Does the response directly answer the question?
-        2. Are there missing aspects or clarifications needed?
-        3. Is the response complete and actionable?
+        Analyze if the expert response COMPLETELY addresses the user's query. Consider:
+        1. Technical Accuracy: Does the response provide accurate technical information?
+        2. Completeness: Does it answer all aspects of the user's question?
+        3. Relevance: Is the response directly relevant to the query?
+        4. Detail Level: Is the level of detail appropriate for the query?
         
-        Return: COMPLETE or INCOMPLETE with reasoning
+        Respond in JSON format with complete/incomplete assessment.
         """
         
-        # Get LLM analysis
+        # Get LLM analysis using Ollama (Llama 3.2)
         llm_analysis = await self._get_llm_analysis(analysis_prompt)
         
         # Parse completeness result
@@ -373,6 +378,21 @@ class ResponseAnalyzer:
             completeness_result.follow_up_questions = follow_up_questions
         
         return completeness_result
+    
+    async def _get_llm_analysis(self, prompt: str) -> str:
+        """Get analysis from Ollama LLM (Llama 3.2)."""
+        import asyncio
+        loop = asyncio.get_running_loop()
+        response = await loop.run_in_executor(
+            None, 
+            lambda: self.llm_client.generate_response(
+                prompt=prompt,
+                temperature=0.3,  # Lower temperature for consistent analysis
+                max_tokens=500,
+                timeout=30
+            )
+        )
+        return response.strip()
 ```
 
 ### **Step 4: SmartConsultationManager Decision Logic**
@@ -581,15 +601,17 @@ def calculate_confidence_score(issues, technical_terms, response_length):
 
 #### Response Analyzer (`backend/modules/experts/response_analyzer.py`)
 
-**Purpose**: Use LLM to analyze if expert responses fully address user queries.
+**Purpose**: Use Ollama (Llama 3.2) to analyze if expert responses fully address user queries.
 
 **Component Responsibilities:**
-- **Completeness Analysis**: Uses LLM to assess if expert response fully answers the user question
+- **Completeness Analysis**: Uses Ollama LLM to assess if expert response fully answers the user question
 - **Missing Aspects Detection**: Identifies what parts of the query are not addressed
 - **Follow-up Question Generation**: Creates clarification questions for incomplete responses
-- **LLM-Based Assessment**: Leverages AI to understand response completeness beyond rule-based validation
+- **LLM-Based Assessment**: Leverages local Llama 3.2 to understand response completeness beyond rule-based validation
 
-**Key Insight**: This component uses LLM reasoning to understand if the expert's response is complete, complementing the rule-based validation of ResponseValidator.
+**LLM Usage**: Uses the same local Ollama (Llama 3.2) instance as the Chat Agent, not the GPT-4 expert system.
+
+**Key Insight**: This component uses local LLM reasoning to understand if the expert's response is complete, complementing the rule-based validation of ResponseValidator.
 
 #### PX4 Expert (`backend/modules/experts/px4_expert.py`)
 
