@@ -201,7 +201,7 @@ The project includes a comprehensive Docker management utility:
 ./docker-util.sh clean
 ```
 
-**Note**: The older `docker-reset.sh` and `docker-reset-soft.sh` scripts are deprecated and will be removed in a future update.
+**Note**: The older Docker reset scripts have been replaced by the comprehensive `docker-util.sh` script.
 
 ### To ssh into aws: 
 ssh -i "vdapps.pem" ec2-user@ec2-54-86-22-182.compute-1.amazonaws.com
