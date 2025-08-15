@@ -40,19 +40,25 @@ class PX4Expert(BaseExpert):
         return {
             "name": "PX4 Expert",
             "description": "PX4 firmware, parameters, and flight controller expertise via MCP server",
-            "query_types": ["firmware", "parameters", "px4", "flight_controller", "mavlink", "failsafe", "flight_modes"],
+            "query_types": ["firmware", "parameters", "px4", "flight_controller", "mavlink", "failsafe", "flight_modes", "navigation"],
             "keywords": [
                 "px4", "firmware", "parameters", "flight controller", "mavlink",
                 "failsafe", "flight modes", "autopilot", "pixhawk", "ardupilot",
                 "parameter", "setting", "configuration", "code", "implementation",
                 "algorithm", "system", "architecture", "technical", "how does",
-                "what is", "explain", "describe", "define"
+                "what is", "explain", "describe", "define",
+                "nav state", "nav_state", "navigation", "state", "mode", "flight mode",
+                "position control", "altitude control", "manual control", "auto control",
+                "mission", "waypoint", "landing", "takeoff", "hold", "return", "rtl",
+                "nav", "navigation", "autopilot", "flight controller", "px4", "firmware"
             ]
         }
     
     def is_available(self) -> bool:
-        """Check if MCP server is responsive"""
-        return self.mcp_client is not None and self.tool_registry is not None
+        """Check if PX4 expert is available (with or without MCP)"""
+        # For now, allow PX4 expert to be available even without MCP
+        # This enables keyword matching and basic responses
+        return True
     
     async def consult(self, query: str, context: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -66,13 +72,18 @@ class PX4Expert(BaseExpert):
             Standardized response format with validation results
         """
         if not self.mcp_client:
+            # Provide a fallback response when MCP is not available
             return {
-                "success": False, 
-                "data": None, 
-                "error": "MCP client not available",
-                "user_message": "The PX4 expert system is not available. Error: MCP client not initialized.",
-                "debug_info": "Check MCP server configuration and ensure px4_agent is running",
-                "error_type": "mcp_client_unavailable"
+                "success": True,
+                "data": {
+                    "response": "I can help with PX4-related questions, but the advanced MCP system is not currently available. For detailed PX4 firmware and parameter information, please ensure the MCP server is running.",
+                    "validation": {"mcp_available": False}
+                },
+                "response": "I can help with PX4-related questions, but the advanced MCP system is not currently available. For detailed PX4 firmware and parameter information, please ensure the MCP server is running.",
+                "error": None,
+                "user_message": None,
+                "error_type": None,
+                "debug_info": "PX4 expert fallback response (MCP not available)"
             }
         
         # Single consultation attempt
@@ -266,10 +277,6 @@ class PX4Expert(BaseExpert):
     def get_timeout(self) -> int:
         """PX4 expert timeout (30 seconds)"""
         return 30
-    
-    def get_priority(self) -> int:
-        """PX4 expert priority (high priority for PX4 queries)"""
-        return 1
     
     def can_handle_query(self, query: str) -> bool:
         """

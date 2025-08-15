@@ -217,7 +217,7 @@ class OllamaClient:
     
     def generate(self, prompt: str, system_prompt: Optional[str] = None, 
                  temperature: float = 0.7, max_tokens: int = 500,
-                 timeout: int = 60, retry_count: int = 3, **kwargs):
+                 timeout: int = 60, retry_count: int = 3, use_cache: bool = True, **kwargs):
         """
         Generate text using the Ollama API with optimized parameters.
         
@@ -233,9 +233,9 @@ class OllamaClient:
         Returns:
             Generated text
         """
-        # OPTIMIZATION: Check cache first with expiration validation
+        # OPTIMIZATION: Check cache first with expiration validation (if caching enabled)
         cache_key = hashlib.md5(prompt.encode()).hexdigest()
-        if cache_key in self._response_cache:
+        if use_cache and cache_key in self._response_cache:
             # Check if cache entry has expired
             cache_time = self._cache_timestamps.get(cache_key, 0)
             if time.time() - cache_time < self._cache_ttl:
@@ -246,6 +246,8 @@ class OllamaClient:
                 logger.info(f"[CACHE EXPIRED] Removing expired cache entry (age: {int(time.time() - cache_time)}s)")
                 del self._response_cache[cache_key]
                 del self._cache_timestamps[cache_key]
+        elif not use_cache:
+            logger.info(f"[CACHE DISABLED] Bypassing cache for tool selection request")
         
         # Log the prompt
         request_id = log_prompt(
@@ -307,10 +309,13 @@ class OllamaClient:
                     response_text = result.get("response", "")
                     log_response(request_id, response_text, elapsed)
                     
-                    # OPTIMIZATION: Cache the result with timestamp
-                    self._response_cache[cache_key] = response_text
-                    self._cache_timestamps[cache_key] = time.time()
-                    logger.info(f"[CACHE STORE] Cached response for key: {cache_key[:8]}... (TTL: {self._cache_ttl}s)")
+                    # OPTIMIZATION: Cache the result with timestamp (if caching enabled)
+                    if use_cache:
+                        self._response_cache[cache_key] = response_text
+                        self._cache_timestamps[cache_key] = time.time()
+                        logger.info(f"[CACHE STORE] Cached response for key: {cache_key[:8]}... (TTL: {self._cache_ttl}s)")
+                    else:
+                        logger.info(f"[CACHE DISABLED] Not storing tool selection response in cache")
                     return response_text
                 else:
                     error_msg = f"Ollama API error: {response.status_code} - {response.text}"

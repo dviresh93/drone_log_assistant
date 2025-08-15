@@ -6,6 +6,7 @@ Handles flight session state with basic dictionary storage
 import time
 import json
 import threading
+import logging
 from datetime import datetime
 from typing import Dict, Any, Optional
 from concurrent.futures import ThreadPoolExecutor
@@ -22,6 +23,7 @@ class SimpleSessionManager:
         self.executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="session")
         self._lock = threading.Lock()
         self.websocket_emitter = websocket_emitter  # Function to emit WebSocket events
+        self.logger = logging.getLogger(__name__)
     
     def create_session(self, flight_id: str) -> str:
         """Create a new session for flight processing"""
@@ -435,5 +437,30 @@ class SimpleSessionManager:
             })
     
     def shutdown(self):
-        """Cleanup resources"""
-        self.executor.shutdown(wait=True, timeout=30)
+        """Cleanup resources with proper timeout handling"""
+        self.logger.info("Shutting down SimpleSessionManager...")
+        
+        try:
+            # Cancel any pending tasks
+            if hasattr(self, 'executor') and self.executor:
+                # Shutdown with timeout to prevent hanging
+                self.logger.info("Shutting down thread pool executor...")
+                self.executor.shutdown(wait=True, timeout=30)
+                self.logger.info("Thread pool executor shut down successfully")
+            
+            # Clear sessions
+            with self._lock:
+                session_count = len(self.sessions)
+                self.sessions.clear()
+                self.logger.info(f"Cleared {session_count} active sessions")
+            
+            self.logger.info("SimpleSessionManager shutdown complete")
+            
+        except Exception as e:
+            self.logger.error(f"Error during SimpleSessionManager shutdown: {e}")
+            # Force shutdown even if there are errors
+            if hasattr(self, 'executor') and self.executor:
+                try:
+                    self.executor.shutdown(wait=False)
+                except:
+                    pass

@@ -18,6 +18,8 @@ import subprocess
 import signal
 import json
 import asyncio
+import atexit
+import sys
 from functools import lru_cache
 
 from modules.process_ulog_callback import ProcessUlogCallback
@@ -53,14 +55,87 @@ class UlogApiGateway:
         
         self.logger.info("SimpleSessionManager initialized")
         
+        # Initialize lazy singleton for agentic chat agent
+        self._agentic_chat_agent = None
+        self.logger.info("[INIT] Agentic chat agent set to lazy initialization mode")
+        
+        # Setup signal handlers for graceful shutdown
+        self._setup_signal_handlers()
+        
+        # Register cleanup on exit
+        atexit.register(self.shutdown)
+        
+    def _setup_signal_handlers(self):
+        """Setup signal handlers for graceful shutdown"""
+        def signal_handler(signum, frame):
+            self.logger.info(f"Received signal {signum}, initiating graceful shutdown...")
+            try:
+                # Perform graceful shutdown
+                self.shutdown()
+                self.logger.info("Graceful shutdown completed")
+                # Exit normally after cleanup
+                sys.exit(0)
+            except Exception as e:
+                self.logger.error(f"Error during graceful shutdown: {e}")
+                # Only use force exit if graceful shutdown fails
+                sys.exit(1)
+        
+        # Register handlers for common shutdown signals
+        signal.signal(signal.SIGTERM, signal_handler)
+        signal.signal(signal.SIGINT, signal_handler)
+        
+        # Handle SIGUSR1 for graceful reload (if needed)
+        def reload_handler(signum, frame):
+            self.logger.info("Received reload signal, restarting application...")
+            try:
+                self.shutdown()
+                self.logger.info("Shutdown completed, restarting...")
+                # Restart the application
+                os.execv(sys.executable, ['python'] + sys.argv)
+            except Exception as e:
+                self.logger.error(f"Error during reload: {e}")
+                sys.exit(1)
+        
+        signal.signal(signal.SIGUSR1, reload_handler)
+        
+        self.logger.info("Signal handlers configured for graceful shutdown")
+    
+    def get_agentic_chat_agent(self):
+        """Get or create the agentic chat agent (lazy singleton pattern)"""
+        if self._agentic_chat_agent is None:
+            try:
+                # Import AgenticChatAgent
+                from modules.agents.agentic_chat_agent import AgenticChatAgent
+                
+                # Create singleton instance
+                self._agentic_chat_agent = AgenticChatAgent()
+                self.logger.info("[GATEWAY] Initialized agentic chat agent (singleton)")
+                
+            except Exception as e:
+                self.logger.error(f"[GATEWAY] Failed to initialize agentic chat agent: {e}")
+                raise e
+                
+        return self._agentic_chat_agent
+    
+    def reset_agentic_chat_agent(self):
+        """Reset the agentic chat agent (useful for development/debugging)"""
+        if self._agentic_chat_agent is not None:
+            self.logger.info("[GATEWAY] Resetting agentic chat agent")
+            self._agentic_chat_agent = None
+        else:
+            self.logger.info("[GATEWAY] Agentic chat agent already reset")
+    
     def _check_model_ready(self) -> bool:
         """Simple check if optimized model exists"""
         try:
             import requests
             response = requests.get(f"{os.environ.get('OLLAMA_BASE_URL', 'http://ollama:11434')}/api/tags", timeout=5)
             models = response.json().get('models', [])
-            model_name = os.environ.get('OLLAMA_MODEL', 'llama3.2:1b-optimized')
-            return any(model_name in model.get('name', '') for model in models)
+            model_name = os.environ.get('OLLAMA_MODEL', 'llama3.2:1b')
+            model_available = any(model_name == model.get('name', '') for model in models)
+            self.logger.info(f"[MODEL_CHECK] Looking for model: {model_name}, found: {model_available}")
+            self.logger.info(f"[MODEL_CHECK] Available models: {[m.get('name') for m in models]}")
+            return model_available
         except Exception as e:
             self.logger.warning(f"Could not check model status: {e}")
             return True  # Assume ready to avoid blocking
@@ -102,10 +177,12 @@ class UlogApiGateway:
         self.app.route('/download_batch_log', methods=['GET'])(self.download_batch_log)
         self.app.route('/download_param_diff', methods=['GET'])(self.download_param_diff)
         self.app.route('/landing_page_content', methods=['GET'])(self.get_landing_page_content)
-        self.app.route('/api/chat/<flight_id>/message', methods=['POST'])(self.chat_message_endpoint)
+        # Only use streaming chat endpoint - non-streaming endpoint removed for production clarity
         self.app.route('/api/chat/<flight_id>/message/stream', methods=['POST'])(self.chat_message_stream_endpoint)
         self.app.route('/health', methods=['GET'])(self.health_check)
+        self.app.route('/agent_status', methods=['GET'])(self.agent_status)
         self.app.route('/model_status', methods=['GET'])(self.model_status)
+        self.app.route('/refresh_model_status', methods=['POST'])(self.refresh_model_status)
         self.app.route('/admin/llm_logs', methods=['GET'])(self.view_llm_logs)
         self.app.route('/get_model_info', methods=['GET'])(self.get_model_info)
         self.app.route('/api/frontend_log', methods=['POST'])(self.frontend_log_endpoint)
@@ -495,70 +572,23 @@ class UlogApiGateway:
                 'upload_status': 'error'
             }), 500
 
-    def chat_message_endpoint(self, flight_id):
-        """Unified chat endpoint that uses orchestration context when available"""
-        self.logger.info(f"[UNIFIED_CHAT] 💬 Chat message endpoint called for flight_id: {flight_id}")
-        
-        if not self.model_ready:
-            self.logger.info(f"[UNIFIED_CHAT] 💬 Model not ready")
-            return jsonify({
-                "error": True,
-                "message": "LLM model is not available",
-                "response": "Model is not ready. Please try again in a moment."
-            })
-        
-        try:
-            data = request.json
-            self.logger.info(f"[UNIFIED_CHAT] 💬 Request data: {data}")
-            message = data.get('message')
-            
-            if not message:
-                self.logger.error(f"[UNIFIED_CHAT] No message provided in request")
-                return jsonify({"error": "No message provided"}), 400
-            
-            self.logger.info(f"[UNIFIED_CHAT] Processing chat message for flight {flight_id}: {message[:100]}...")
-            
-            # Simplified chat logic - use flight_id directly as session key
-            self.logger.info(f"[UNIFIED_CHAT] 💬 Processing chat for flight {flight_id}")
-            
-            # Check if session exists in session manager
-            if self.session_manager.get_unified_status(flight_id).get('exists', False):
-                self.logger.info(f"[UNIFIED_CHAT] 💬 Found session for flight {flight_id}, using session context")
-                # Use session manager with existing session context
-                response_data = asyncio.run(self.session_manager.process_chat_message(flight_id, message))
-                self.logger.info(f"[UNIFIED_CHAT] 💬 Session manager response: {response_data}")
-                response_data["context_source"] = "session_manager"
-                response_data["flight_id"] = flight_id
-                response_data["session_id"] = flight_id  # session_id same as flight_id now
-            else:
-                self.logger.info(f"[UNIFIED_CHAT] 💬 No session found for flight {flight_id}, creating basic response")
-                response_data = {
-                    "status": "error", 
-                    "message": "Flight session not found",
-                    "response": f"I don't have context for flight {flight_id}. Please upload and process a flight log first.",
-                    "context_source": "none",
-                    "flight_id": flight_id
-                }
-            
-            # Add debug info if available
-            if 'processing_time' in response_data:
-                self.logger.info(
-                    f"[UNIFIED_CHAT] Chat completed: {response_data.get('status')} | "
-                    f"{response_data.get('processing_time', 0):.2f}s | "
-                    f"Context: {response_data.get('context_source')}"
-                )
-            else:
-                self.logger.info(f"[UNIFIED_CHAT] Chat completed: {response_data.get('status')} via {response_data.get('context_source')}")
-                
-            return jsonify(response_data)
-            
-        except Exception as e:
-            self.logger.error(f"[UNIFIED_CHAT] Error processing chat message for flight {flight_id}: {str(e)}", exc_info=True)
-            return jsonify({"error": f"Failed to process message: {str(e)}"}), 500
+    # REMOVED: chat_message_endpoint - Production cleanup
+    # The non-streaming chat endpoint has been removed to eliminate confusion between
+    # dual chat systems. Frontend should only use the streaming endpoint:
+    # POST /api/chat/<flight_id>/message/stream
+    # 
+    # This endpoint was using session_manager.process_chat_message() which had
+    # different logic than the agentic chat agent, causing inconsistent responses.
 
     def chat_message_stream_endpoint(self, flight_id):
         """Streaming chat endpoint that provides real-time response chunks"""
         self.logger.info(f"[STREAMING_CHAT] 🔄 Streaming chat endpoint called for flight_id: {flight_id}")
+        
+        # Force refresh model status on each chat request as temporary fix
+        current_model_ready = self._check_model_ready()
+        if current_model_ready != self.model_ready:
+            self.logger.info(f"[STREAMING_CHAT] 🔄 Model status updated: {self.model_ready} -> {current_model_ready}")
+            self.model_ready = current_model_ready
         
         if not self.model_ready:
             self.logger.info(f"[STREAMING_CHAT] 🔄 Model not ready")
@@ -591,11 +621,9 @@ class UlogApiGateway:
             def generate():
                 chat_agent = None
                 try:
-                    # Import ChatAgent
-                    from modules.agents.chat_agent import ChatAgent
-                    
-                    # Create chat agent
-                    chat_agent = ChatAgent(agent_id=f"chat_{flight_id}")
+                    # Get cached agentic chat agent (singleton)
+                    chat_agent = self.get_agentic_chat_agent()
+                    self.logger.info("[STREAMING_CHAT] Using cached agentic chat agent")
                     
                     # Get session data
                     session = self.session_manager.sessions.get(flight_id)
@@ -608,29 +636,42 @@ class UlogApiGateway:
                         if session.get('summary_result'):
                             chat_agent.summary_context = session['summary_result']
                     
+                    # For now, pass minimal context - agents can get more context dynamically via MCP
+                    context = {"flight_id": flight_id}
+                    
                     # Process message with streaming
                     import asyncio
                     loop = asyncio.new_event_loop()
                     asyncio.set_event_loop(loop)
                     
                     try:
-                        # Create the async generator
-                        async_gen = chat_agent.process_message(message, flight_id)
+                        # Process message with agentic system
+                        response = loop.run_until_complete(chat_agent.process_message(message, context))
                         
-                        # Process each chunk as it becomes available
-                        async def get_next_chunk():
-                            try:
-                                chunk_data = await async_gen.__anext__()
-                                return f"data: {json.dumps(chunk_data)}\n\n", False  # chunk, is_done
-                            except StopAsyncIteration:
-                                return None, True  # no_chunk, is_done
+                        # RESPONSE TRACE: Log what we're about to send to frontend
+                        response_trace_id = f"frontend_{int(time.time() * 1000)}"
+                        self.logger.info(f"[FRONTEND_TRACE:{response_trace_id}] Preparing response for frontend:")
+                        self.logger.info(f"[FRONTEND_TRACE:{response_trace_id}]   - Message: {message[:100]}...")
+                        self.logger.info(f"[FRONTEND_TRACE:{response_trace_id}]   - Response length: {len(response.primary_response)} chars")
+                        self.logger.info(f"[FRONTEND_TRACE:{response_trace_id}]   - Confidence: {response.overall_confidence}")
+                        self.logger.info(f"[FRONTEND_TRACE:{response_trace_id}]   - Tools used: {response.tools_consulted}")
+                        self.logger.info(f"[FRONTEND_TRACE:{response_trace_id}] FRONTEND RESPONSE: {response.primary_response[:300]}...")
                         
-                        # Stream chunks one by one
-                        while True:
-                            chunk, is_done = loop.run_until_complete(get_next_chunk())
-                            if is_done:
-                                break
-                            yield chunk
+                        # Format response for streaming
+                        chunk_data = {
+                            "chunk": response.primary_response,
+                            "status": "success",
+                            "confidence": response.overall_confidence,
+                            "knowledge_gaps": response.knowledge_gaps,
+                            "synthesis_notes": response.synthesis_notes,
+                            "tools_consulted": response.tools_consulted,
+                            "response_time": response.total_response_time,
+                            "timestamp": datetime.now().isoformat(),
+                            "complete": True
+                        }
+                        
+                        self.logger.info(f"[FRONTEND_TRACE:{response_trace_id}] Sending chunk to frontend via SSE")
+                        yield f"data: {json.dumps(chunk_data)}\n\n"
                             
                     except Exception as e:
                         self.logger.error(f"[STREAMING_CHAT] Error in async processing: {str(e)}", exc_info=True)
@@ -648,24 +689,8 @@ class UlogApiGateway:
                     }
                     yield f"data: {json.dumps(error_chunk)}\n\n"
                 finally:
-                    # Clean up chat agent resources
-                    if chat_agent:
-                        try:
-                            # Create a new event loop for cleanup if needed
-                            import asyncio
-                            try:
-                                loop = asyncio.get_event_loop()
-                                if loop.is_running():
-                                    # Schedule cleanup for later
-                                    loop.create_task(chat_agent.cleanup())
-                                else:
-                                    # Run cleanup in a new loop
-                                    asyncio.run(chat_agent.cleanup())
-                            except RuntimeError:
-                                # No event loop available, just log warning
-                                self.logger.warning("[STREAMING_CHAT] Could not cleanup chat agent - no event loop available")
-                        except Exception as cleanup_error:
-                            self.logger.warning(f"[STREAMING_CHAT] Error during chat agent cleanup: {cleanup_error}")
+                    # Agentic chat agent doesn't need cleanup
+                    pass
             
             return Response(generate(), mimetype='text/event-stream', headers={
                 'Cache-Control': 'no-cache',
@@ -683,12 +708,33 @@ class UlogApiGateway:
         """Simple health check endpoint that always returns 200 OK"""
         return jsonify({"status": "ok", "message": "Service is running"})
     
+    def agent_status(self):
+        """Check the status of the agentic chat agent"""
+        agent_initialized = self._agentic_chat_agent is not None
+        return jsonify({
+            "agent_initialized": agent_initialized,
+            "status": "initialized" if agent_initialized else "not_initialized",
+            "message": "Agentic chat agent status"
+        })
+    
     def model_status(self):
         """Endpoint to check if the model is ready - simplified"""
         return jsonify({
             "ready": self.model_ready,
             "status": "ready" if self.model_ready else "not_ready",
             "message": "Model is pre-warmed and ready" if self.model_ready else "Model not available"
+        })
+
+    def refresh_model_status(self):
+        """Endpoint to force refresh the model status"""
+        old_status = self.model_ready
+        self.model_ready = self._check_model_ready()
+        self.logger.info(f"Model status refreshed: {old_status} -> {self.model_ready}")
+        return jsonify({
+            "refreshed": True,
+            "old_status": old_status,
+            "new_status": self.model_ready,
+            "message": f"Model status updated from {old_status} to {self.model_ready}"
         })
 
     def get_model_name(self):
@@ -797,16 +843,60 @@ class UlogApiGateway:
     def run(self, host='0.0.0.0', debug=False):
         """Run the Flask application with SocketIO"""
         self.logger.info(f"Starting ULog API Gateway with WebSocket support on {host}:5000")
-        self.socketio.run(self.app, host=host, port=5000, debug=debug, allow_unsafe_werkzeug=True)
+        
+        try:
+            # Set SocketIO to handle shutdown gracefully
+            self.socketio.run(
+                self.app, 
+                host=host, 
+                port=5000, 
+                debug=debug, 
+                allow_unsafe_werkzeug=True,
+                use_reloader=False  # Disable reloader to prevent duplicate processes
+            )
+        except KeyboardInterrupt:
+            self.logger.info("Received keyboard interrupt, shutting down...")
+            self.shutdown()
+        except Exception as e:
+            self.logger.error(f"Error running application: {e}")
+            self.shutdown()
+            raise
 
     def shutdown(self):
         """Shutdown the application gracefully"""
         self.logger.info("Shutting down the application")
         
-        # Shutdown session manager
-        self.session_manager.shutdown()
-        
-        self.logger.info("Application shutdown complete")
+        try:
+            # Stop SocketIO server first
+            if hasattr(self, 'socketio') and self.socketio:
+                self.logger.info("Stopping SocketIO server...")
+                self.socketio.stop()
+            
+            # Shutdown session manager (this will stop background threads)
+            if hasattr(self, 'session_manager') and self.session_manager:
+                self.logger.info("Shutting down session manager...")
+                self.session_manager.shutdown()
+            
+            # Close any open file handles
+            self.logger.info("Closing file handles...")
+            
+            # Stop Flask development server if running
+            if hasattr(self, 'app') and self.app:
+                self.logger.info("Stopping Flask application...")
+                # Flask doesn't have a built-in stop method, but we can close any open connections
+            
+            # Force cleanup of any remaining threads
+            self.logger.info("Cleaning up remaining threads...")
+            for thread in threading.enumerate():
+                if thread != threading.main_thread() and thread.is_alive():
+                    self.logger.warning(f"Thread {thread.name} still alive, attempting to terminate...")
+                    # Note: We can't force kill threads in Python, but we can log them
+            
+            self.logger.info("Application shutdown complete")
+            
+        except Exception as e:
+            self.logger.error(f"Error during shutdown: {e}")
+            # Continue with shutdown even if there are errors
 
     def get_model_info(self):
         """Get information about the current AI model"""
@@ -1069,4 +1159,4 @@ class UlogApiGateway:
 
 if __name__ == '__main__':
     ulog_api_gateway = UlogApiGateway()
-    ulog_api_gateway.run()
+    ulog_api_gateway.run()# Force reload: Thu Aug 14 10:37:47 AM PDT 2025

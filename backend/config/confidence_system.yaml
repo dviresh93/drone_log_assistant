@@ -1,0 +1,108 @@
+# Confidence-Based Expert System Configuration
+
+# Confidence thresholds
+confidence:
+  # Minimum confidence for direct response (0.0-1.0)
+  direct_response_threshold: 0.75
+  
+  # High confidence range
+  high_confidence_min: 0.75
+  high_confidence_max: 1.0
+  
+  # Medium confidence range
+  medium_confidence_min: 0.5
+  medium_confidence_max: 0.74
+  
+  # Low confidence range
+  low_confidence_min: 0.0
+  low_confidence_max: 0.49
+  
+  # Default confidence for legacy experts
+  legacy_expert_default: 0.7
+
+# Expert system settings
+experts:
+  # Available expert types
+  available_types:
+    - "PX4 Expert"
+    - "Log Expert"
+    - "Flight Analysis Expert" 
+    - "Health Check Expert"
+    - "Parameter Expert"
+  
+  # Expert timeouts (seconds)
+  timeout:
+    default: 30
+    px4_expert: 30
+    log_expert: 30
+    multi_expert_consultation: 60
+  
+  # Multi-expert settings
+  multi_expert:
+    max_parallel_experts: 3
+    synthesis_timeout: 60
+    
+  # Expert priority (lower number = higher priority)
+  priority:
+    px4_expert: 1
+    log_expert: 2
+    general_expert: 3
+
+# LLM prompt templates
+prompts:
+  confidence_assessment:
+    guidelines: |
+      CONFIDENCE GUIDELINES:
+      - 0.9-1.0: Very high confidence - comprehensive knowledge
+      - 0.75-0.89: High confidence - good knowledge with minor gaps
+      - 0.5-0.74: Medium confidence - some knowledge but significant gaps
+      - 0.25-0.49: Low confidence - limited knowledge
+      - 0.0-0.24: Very low confidence - minimal knowledge
+    
+    format_instructions: |
+      Respond only with valid JSON. Do not include any text before or after the JSON.
+      
+      {
+        "answer": "Your detailed answer to the query",
+        "overall_confidence": 0.85,
+        "knowledge_gaps": ["List any areas where you lack knowledge"],
+        "suggested_experts": ["List other experts who might help"],
+        "reasoning": "Explain your confidence level and reasoning"
+      }
+
+# Performance settings
+performance:
+  # Response streaming
+  streaming:
+    chunk_size: 100
+    chunk_delay_ms: 10
+  
+  # Caching
+  cache:
+    context_ttl_seconds: 1800  # 30 minutes
+    response_cache_enabled: false
+  
+  # Retry settings
+  retry:
+    max_retries: 3
+    retry_delay_seconds: 1
+    exponential_backoff: true
+
+# Production settings
+production:
+  # Error handling
+  error_handling:
+    graceful_degradation: true
+    fallback_to_legacy: true
+    max_error_rate: 0.1  # 10%
+  
+  # Monitoring
+  monitoring:
+    log_confidence_scores: true
+    log_expert_usage: true
+    log_response_times: true
+    
+  # Safety settings
+  safety:
+    minimum_experts_for_critical: 2
+    require_high_confidence_for_critical: true

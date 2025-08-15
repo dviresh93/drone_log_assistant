@@ -1,0 +1,147 @@
+# PX4 Knowledge Base Configuration
+# This file contains PX4 definitions that can be updated without code changes
+
+px4_knowledge_base:
+  version: "1.0.0"
+  last_updated: "2025-01-27"
+  source: "PX4-Autopilot main branch"
+  
+  # Navigation States - Updated from PX4 source
+  navigation_states:
+    description: "PX4 navigation state enum values from vehicle_status.msg"
+    source_file: "msg/vehicle_status.msg"
+    states:
+      0: "NAVIGATION_STATE_MANUAL"
+      1: "NAVIGATION_STATE_ALTCTL"
+      2: "NAVIGATION_STATE_POSCTL"
+      3: "NAVIGATION_STATE_AUTO_MISSION"
+      4: "NAVIGATION_STATE_AUTO_LOITER"
+      5: "NAVIGATION_STATE_AUTO_RTL"
+      6: "NAVIGATION_STATE_AUTO_LAND"
+      7: "NAVIGATION_STATE_AUTO_TAKEOFF"
+      8: "NAVIGATION_STATE_AUTO_FOLLOW_TARGET"
+      9: "NAVIGATION_STATE_AUTO_PRECLAND"
+      10: "NAVIGATION_STATE_ORBIT"
+      11: "NAVIGATION_STATE_AUTO_VTOL_TAKEOFF"
+    
+    descriptions:
+      NAVIGATION_STATE_MANUAL: "Manual control mode"
+      NAVIGATION_STATE_ALTCTL: "Altitude control mode"
+      NAVIGATION_STATE_POSCTL: "Position control mode"
+      NAVIGATION_STATE_AUTO_MISSION: "Autonomous mission mode"
+      NAVIGATION_STATE_AUTO_LOITER: "Autonomous loiter mode"
+      NAVIGATION_STATE_AUTO_RTL: "Autonomous return to launch mode"
+      NAVIGATION_STATE_AUTO_LAND: "Autonomous landing mode"
+      NAVIGATION_STATE_AUTO_TAKEOFF: "Autonomous takeoff mode"
+      NAVIGATION_STATE_AUTO_FOLLOW_TARGET: "Autonomous follow target mode"
+      NAVIGATION_STATE_AUTO_PRECLAND: "Autonomous precision landing mode"
+      NAVIGATION_STATE_ORBIT: "Autonomous orbit mode"
+      NAVIGATION_STATE_AUTO_VTOL_TAKEOFF: "Autonomous VTOL takeoff mode"
+
+  # Common Parameters
+  parameters:
+    description: "Common PX4 parameters with descriptions"
+    source: "PX4 parameter documentation"
+    
+    # Flight parameters
+    MPC_XY_VEL_MAX:
+      description: "Maximum horizontal velocity"
+      unit: "m/s"
+      default: 12.0
+      min: 1.0
+      max: 20.0
+    
+    MPC_Z_VEL_MAX_UP:
+      description: "Maximum vertical velocity up"
+      unit: "m/s"
+      default: 3.0
+      min: 0.5
+      max: 8.0
+    
+    MPC_Z_VEL_MAX_DN:
+      description: "Maximum vertical velocity down"
+      unit: "m/s"
+      default: 1.5
+      min: 0.5
+      max: 5.0
+    
+    # EKF parameters
+    EKF2_GPS_P_NOISE:
+      description: "GPS position measurement noise"
+      unit: "m"
+      default: 0.5
+      min: 0.1
+      max: 2.0
+    
+    EKF2_ACC_NOISE:
+      description: "Accelerometer measurement noise"
+      unit: "m/s^2"
+      default: 0.35
+      min: 0.1
+      max: 1.0
+
+  # Common Messages
+  messages:
+    description: "Common PX4 message types"
+    source: "PX4 message definitions"
+    
+    vehicle_status:
+      description: "Vehicle status information"
+      fields:
+        - "nav_state: Current navigation state"
+        - "arming_state: Current arming state"
+        - "hil_state: HIL simulation state"
+        - "failsafe: Failsafe state"
+        - "system_type: Vehicle system type"
+        - "system_id: Vehicle system ID"
+        - "component_id: Component ID"
+    
+    vehicle_local_position:
+      description: "Local position estimate"
+      fields:
+        - "x: X position in meters"
+        - "y: Y position in meters"
+        - "z: Z position in meters"
+        - "vx: X velocity in m/s"
+        - "vy: Y velocity in m/s"
+        - "vz: Z velocity in m/s"
+        - "heading: Heading in radians"
+    
+    vehicle_attitude:
+      description: "Vehicle attitude estimate"
+      fields:
+        - "roll: Roll angle in radians"
+        - "pitch: Pitch angle in radians"
+        - "yaw: Yaw angle in radians"
+        - "rollspeed: Roll angular speed in rad/s"
+        - "pitchspeed: Pitch angular speed in rad/s"
+        - "yawspeed: Yaw angular speed in rad/s"
+
+  # Error Codes
+  error_codes:
+    description: "Common PX4 error codes"
+    source: "PX4 error handling documentation"
+    
+    # System errors
+    SYSTEM_ERROR_NONE: "No system error"
+    SYSTEM_ERROR_MOTOR_FAILURE: "Motor failure detected"
+    SYSTEM_ERROR_SENSOR_FAILURE: "Sensor failure detected"
+    SYSTEM_ERROR_GPS_FAILURE: "GPS failure detected"
+    SYSTEM_ERROR_RC_FAILURE: "RC failure detected"
+    SYSTEM_ERROR_BATTERY_LOW: "Battery low"
+    SYSTEM_ERROR_BATTERY_CRITICAL: "Battery critical"
+    
+    # Navigation errors
+    NAVIGATION_ERROR_NONE: "No navigation error"
+    NAVIGATION_ERROR_INVALID_WAYPOINT: "Invalid waypoint"
+    NAVIGATION_ERROR_MISSION_FAILED: "Mission failed"
+    NAVIGATION_ERROR_RTL_FAILED: "RTL failed"
+    NAVIGATION_ERROR_LAND_FAILED: "Landing failed"
+
+  # Update Configuration
+  update_config:
+    auto_update: true
+    update_interval_hours: 24
+    github_api_url: "https://api.github.com/repos/PX4/PX4-Autopilot/contents"
+    fallback_to_cache: true
+    cache_ttl_hours: 168  # 1 week 

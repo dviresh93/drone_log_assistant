@@ -177,9 +177,39 @@ class LLMThreadPoolManager:
             logger.info(f"Cleaned up {len(to_remove)} old tasks")
     
     def shutdown(self):
-        """Shutdown the thread pool"""
-        self.executor.shutdown(wait=False)
-        logger.info("LLM thread pool shut down")
+        """Shutdown the thread pool with proper cleanup"""
+        logger.info("Shutting down LLM thread pool...")
+        
+        try:
+            # Cancel all pending tasks
+            with self.tasks_lock:
+                cancelled_count = 0
+                for task_id, task in self.tasks.items():
+                    if task.status == 'pending' and hasattr(task, 'future') and task.future:
+                        try:
+                            task.future.cancel()
+                            task.status = 'cancelled'
+                            cancelled_count += 1
+                        except Exception as e:
+                            logger.warning(f"Failed to cancel task {task_id}: {e}")
+                
+                logger.info(f"Cancelled {cancelled_count} pending tasks")
+            
+            # Shutdown executor with timeout
+            if hasattr(self, 'executor') and self.executor:
+                self.executor.shutdown(wait=True, timeout=30)
+                logger.info("LLM thread pool executor shut down successfully")
+            
+            logger.info("LLM thread pool shutdown complete")
+            
+        except Exception as e:
+            logger.error(f"Error during LLM thread pool shutdown: {e}")
+            # Force shutdown even if there are errors
+            if hasattr(self, 'executor') and self.executor:
+                try:
+                    self.executor.shutdown(wait=False)
+                except:
+                    pass
 
     def get_task(self, task_id):
         """Get a task by ID"""
