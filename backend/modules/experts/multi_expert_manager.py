@@ -106,23 +106,14 @@ class MultiExpertManager:
             if not initial_expert:
                 return self._create_fallback_response(query, "No suitable expert found")
             
-            # Step 2: Get confidence-based response from initial expert
+            # Step 2: Get initial expert response with confidence assessment
             if hasattr(initial_expert, 'answer_with_confidence'):
                 # Confidence-based expert
                 confidence_response = await initial_expert.answer_with_confidence(query, context)
                 routing_decision = self.confidence_router.route_response(confidence_response, query)
             else:
-                # Legacy expert - create mock confidence response
-                legacy_result = await initial_expert.consult(query, context)
-                confidence_response = ConfidenceResponse(
-                    answer=legacy_result.get("response", ""),
-                    overall_confidence=0.7,  # Default confidence for legacy experts
-                    knowledge_gaps=[],
-                    suggested_experts=[],
-                    reasoning="Legacy expert response",
-                    expert_name=initial_expert.get_capabilities()["name"]
-                )
-                routing_decision = self.confidence_router.route_response(confidence_response, query)
+                # All experts should implement confidence-based interface
+                raise RuntimeError(f"Expert {initial_expert.__class__.__name__} does not implement confidence-based interface")
             
             # Step 3: Execute routing decision
             if routing_decision.decision_type == "direct":
@@ -241,7 +232,7 @@ class MultiExpertManager:
                 consultation_time = (datetime.now() - start_time).total_seconds()
                 
                 return ExpertConsultationResult(
-                    expert_name=confidence_response.expert_name,
+                    expert_name=expert.get_capabilities()["name"],
                     response=confidence_response.answer,
                     confidence=confidence_response.overall_confidence,
                     knowledge_gaps=confidence_response.knowledge_gaps,
@@ -251,25 +242,8 @@ class MultiExpertManager:
                     consultation_time=consultation_time
                 )
             else:
-                # Legacy expert
-                legacy_result = await asyncio.wait_for(
-                    expert.consult(query, context),
-                    timeout=self.expert_timeout
-                )
-                
-                consultation_time = (datetime.now() - start_time).total_seconds()
-                
-                return ExpertConsultationResult(
-                    expert_name=expert.get_capabilities()["name"],
-                    response=legacy_result.get("response", ""),
-                    confidence=0.7,  # Default confidence for legacy experts
-                    knowledge_gaps=[],
-                    suggested_experts=[],
-                    reasoning="Legacy expert response",
-                    success=legacy_result.get("success", False),
-                    error=legacy_result.get("error"),
-                    consultation_time=consultation_time
-                )
+                # All experts should implement confidence-based interface
+                raise RuntimeError(f"Expert {expert.__class__.__name__} does not implement confidence-based interface")
                 
         except asyncio.TimeoutError:
             consultation_time = (datetime.now() - start_time).total_seconds()

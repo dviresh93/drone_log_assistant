@@ -8,15 +8,8 @@ import os
 import time
 from typing import List, Dict, Any, Optional, Tuple
 import json
-
-# Fallback imports for ChromaDB
-try:
-    import chromadb
-    from chromadb.config import Settings
-    CHROMADB_AVAILABLE = True
-except ImportError:
-    CHROMADB_AVAILABLE = False
-    logging.error("chromadb not available - vector store service will be unavailable")
+import chromadb
+from chromadb.config import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -64,27 +57,15 @@ class VectorStore:
     def _init_client(self):
         """Initialize ChromaDB client with explicit error handling"""
         try:
-            if CHROMADB_AVAILABLE:
-                # Try HTTP client first (for Docker deployment)
-                try:
-                    self.client = chromadb.HttpClient(
-                        host=self.host,
-                        port=self.port,
-                        settings=chromadb.config.Settings(
-                            chroma_db_impl="duckdb+parquet",
-                            persist_directory=self.persist_directory
-                        )
-                    )
-                    self.logger.info(f"ChromaDB HTTP client initialized successfully")
-                except Exception as http_error:
-                    self.logger.warning(f"HTTP client failed, trying persistent client: {http_error}")
-                    # Fallback to persistent client
-                    self.client = chromadb.PersistentClient(
-                        path=self.persist_directory
-                    )
-                    self.logger.info(f"ChromaDB persistent client initialized successfully")
-            else:
-                raise RuntimeError("ChromaDB not available")
+            self.client = chromadb.HttpClient(
+                host=self.host,
+                port=self.port,
+                settings=chromadb.config.Settings(
+                    chroma_db_impl="duckdb+parquet",
+                    persist_directory=self.persist_directory
+                )
+            )
+            self.logger.info(f"ChromaDB HTTP client initialized successfully")
         except Exception as e:
             self.logger.error(f"ChromaDB client initialization failed: {e}")
             raise RuntimeError(f"Vector store service unavailable: {e}")
@@ -100,10 +81,6 @@ class VectorStore:
             bool: True if successful
         """
         try:
-            if not CHROMADB_AVAILABLE:
-                self.logger.warning("ChromaDB not available, cannot create collection")
-                return False
-            
             # Check if collection already exists
             try:
                 collection = self.client.get_collection(collection_name)
@@ -134,10 +111,6 @@ class VectorStore:
             bool: True if successful
         """
         try:
-            if not CHROMADB_AVAILABLE:
-                self.logger.warning("ChromaDB not available, cannot add documents")
-                return False
-            
             if not documents:
                 self.logger.warning("No documents provided to add")
                 return False
@@ -212,10 +185,6 @@ class VectorStore:
         start_time = time.time()
         
         try:
-            if not CHROMADB_AVAILABLE:
-                self.logger.warning("ChromaDB not available, cannot perform search")
-                return []
-            
             # Get collection
             try:
                 collection = self.client.get_collection(collection_name)
@@ -289,9 +258,6 @@ class VectorStore:
     def get_collection_info(self, collection_name: str) -> Dict[str, Any]:
         """Get information about a collection"""
         try:
-            if not CHROMADB_AVAILABLE:
-                return {'error': 'Vector store service unavailable'}
-            
             collection = self.client.get_collection(collection_name)
             count = collection.count()
             
@@ -308,9 +274,6 @@ class VectorStore:
     def list_collections(self) -> List[Dict[str, Any]]:
         """List all collections"""
         try:
-            if not CHROMADB_AVAILABLE:
-                return []
-            
             collections = self.client.list_collections()
             return [{'name': col.name, 'metadata': col.metadata} for col in collections]
             
@@ -321,10 +284,6 @@ class VectorStore:
     def delete_collection(self, collection_name: str) -> bool:
         """Delete a collection"""
         try:
-            if not CHROMADB_AVAILABLE:
-                self.logger.warning("ChromaDB not available, cannot delete collection")
-                return False
-            
             self.client.delete_collection(collection_name)
             self.logger.info(f"Deleted collection '{collection_name}'")
             return True

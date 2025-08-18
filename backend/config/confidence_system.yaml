@@ -16,9 +16,6 @@ confidence:
   # Low confidence range
   low_confidence_min: 0.0
   low_confidence_max: 0.49
-  
-  # Default confidence for legacy experts
-  legacy_expert_default: 0.7
 
 # Expert system settings
 experts:
@@ -93,7 +90,6 @@ production:
   # Error handling
   error_handling:
     graceful_degradation: true
-    fallback_to_legacy: true
     max_error_rate: 0.1  # 10%
   
   # Monitoring

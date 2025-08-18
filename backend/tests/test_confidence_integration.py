@@ -73,7 +73,7 @@ def test_confidence_system_integration():
         
         # Check that all required imports work in ChatAgent context
         try:
-            from modules.agents.chat_agent import (
+            from agents.chat_agent_confidence import (
                 EXPERTS_AVAILABLE, ExpertRegistry, PX4Expert, 
                 LogExpert, MultiExpertManager, ConfidenceRouter
             )

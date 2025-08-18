@@ -23,7 +23,7 @@ from modules.experts.px4_expert import PX4Expert
 from modules.experts.log_expert import LogExpert
 from modules.experts.expert_registry import ExpertRegistry
 from modules.experts.multi_expert_manager import MultiExpertManager, MultiExpertResponse
-from modules.agents.chat_agent import ChatAgent
+from agents.chat_agent_confidence import ConfidenceChatAgent as ChatAgent
 
 
 class MockBaseLogParserModule:

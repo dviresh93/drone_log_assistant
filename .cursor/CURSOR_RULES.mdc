@@ -1,35 +1,69 @@
----
-description: 
-globs: 
-alwaysApply: false
----
 # Cursor Rules for ulog_parser_webapp
 
-## Backend (Python/FastAPI)
-- Use async/await, Pydantic models, and dependency injection for all route handlers.
-- Organize code by feature (routers, services, schemas, utils, etc.).
-- Use environment variables and config files for all configuration; never commit secrets.
-- Always validate and sanitize input data.
-- Implement structured logging using Python's logging module.
-- Add and maintain a `tests/` directory with pytest-based tests for all major features.
-- Use atomic, conventional commits and feature branches for new work.
+## Backend Architecture (Python/FastAPI)
+
+### **Agent System** (`backend/agents/`)
+- **Location**: All agents are in `backend/agents/` directory
+- **Base Class**: New agents must inherit from `backend/agents/base_agent.py`
+- **Reference**: Use `backend/agents/chat_agent_confidence.py` as template for chat agents
+- **Registration**: Always update `backend/agents/__init__.py` when adding new agents
+- **Pattern**: Follow async/await, proper error handling, and structured logging
+
+### **Expert System** (`backend/modules/experts/`)
+- **Purpose**: Specialized knowledge providers (PX4, Log Analysis, etc.)
+- **Base Class**: Inherit from `backend/modules/experts/base_expert.py`
+- **Pattern**: Use confidence-based responses with `ConfidenceBasedExpert`
+- **Integration**: Experts are used by agents for domain-specific knowledge
+
+### **Testing Structure** (`backend/tests/`)
+- **Organization**: Tests organized by module (`backend/tests/agents/`, `backend/tests/integration/`)
+- **Framework**: Use pytest for all tests
+- **Coverage**: Maintain tests for all major features and agents
+
+### **General Backend Guidelines**
+- Use async/await, Pydantic models, and dependency injection for all route handlers
+- Organize code by feature (routers, services, schemas, utils, etc.)
+- Use environment variables and config files for all configuration; never commit secrets
+- Always validate and sanitize input data
+- Implement structured logging using Python's logging module
+- Use atomic, conventional commits and feature branches for new work
 
 ## Frontend (React/UX)
-- Use functional components and hooks for all new code; prefer TypeScript for new components.
-- Organize code into components, hooks, services, constants, and config directories.
-- Keep UX minimal, clean, and free of duplicate elements.
-- Minimize frontend processing; delegate logic to the backend where possible.
-- Use Tailwind CSS for styling and follow mobile-first design principles.
-- Replace `console.log` with a simple logging utility that can be disabled in production.
-- Add and maintain tests for key components and behaviors.
+- Use functional components and hooks for all new code; prefer TypeScript for new components
+- Organize code into components, hooks, services, constants, and config directories
+- Keep UX minimal, clean, and free of duplicate elements
+- Minimize frontend processing; delegate logic to the backend where possible
+- Use Tailwind CSS for styling and follow mobile-first design principles
+- Replace `console.log` with a simple logging utility that can be disabled in production
+- Add and maintain tests for key components and behaviors
+
+## Context Management
+- **Primary Context**: `docs/context/ACTIVE.md` - main development coordination file
+- **Context Tools**: Use `backend/scripts/update_context.py` for maintaining context
+- **Context Files**: 
+  - `docs/context/ACTIVE.md` - current state and immediate priorities
+  - `docs/context/CONTEXT_INDEX.md` - overview and navigation
+  - `docs/context/DEVELOPMENT_PROCESS.md` - workflow and processes
+- **Update Frequency**: Update context when adding new agents, experts, or major features
+
+## Agent Development Workflow
+1. **Check Context**: Review `docs/context/ACTIVE.md` before starting
+2. **Create Agent**: Inherit from `BaseAgent` in `backend/agents/`
+3. **Add Tests**: Create tests in `backend/tests/agents/`
+4. **Update Exports**: Modify `backend/agents/__init__.py`
+5. **Update Context**: Use `backend/scripts/update_context.py` to document changes
 
 ### Immediate Action Items
-*update this in the future,this will give better direction to agent, when its coding, espcially on the next steps*
-<!-- - Add a `backend/tests/` directory and start with simple pytest-based tests.
-- Expand frontend tests beyond the default.
-- Replace `console.log` with a logging utility in the frontend.
-- Start using TypeScript for new frontend components.
-- Plan for agentic framework integration if needed. -->
+- Create specialized agents (PX4 agent, Flight Analysis agent, etc.) in `backend/agents/`
+- Complete PX4 knowledge base integration
+- Implement real flight data analysis in LogExpert
+- Remove fallback mechanisms and placeholder code
+- Expand test coverage for all agents and experts
+
+---
+
+*This rules file is a living document. Update it continuously as the project and team grow.*
+
 
 ---
 

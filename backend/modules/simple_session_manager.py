@@ -93,18 +93,7 @@ class SimpleSessionManager:
             })
             
             # Import and use existing SummaryAgent
-            try:
-                from modules.agents.summary_agent import SummaryAgent
-            except ImportError as e:
-                # Try alternative import paths
-                try:
-                    import sys
-                    import os
-                    sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-                    from agents.summary_agent import SummaryAgent
-                except ImportError as e2:
-                    print(f"[SimpleSessionManager] Error importing SummaryAgent: {e2}")
-                    raise
+            from agents.summary_agent import SummaryAgent
             
             # Create a streaming callback for WebSocket updates
             def streaming_callback(partial_content, progress_info=None):
@@ -155,6 +144,7 @@ class SimpleSessionManager:
             
             # Set a 120-second timeout (matching LLM timeout)
             timer = threading.Timer(120.0, timeout_handler)
+            timer.daemon = True  # Make the timer thread a daemon thread
             timer.start()
             
             try:
@@ -170,12 +160,8 @@ class SimpleSessionManager:
                 # Check if timeout occurred during LLM call
                 if timeout_occurred.is_set():
                     raise TimeoutError("Summary generation timeout")
-                    
-                timer.cancel()  # Cancel timeout if successful
-            except Exception as e:
-                timer.cancel()  # Cancel timeout
-                print(f"[SimpleSessionManager] SummaryAgent.run() failed for flight {flight_id}: {e}")
-                raise
+            finally:
+                timer.cancel()  # Always cancel the timer
             
             self._update_session(flight_id, {
                 'summary_status': 'completed',
@@ -211,18 +197,7 @@ class SimpleSessionManager:
         chat_agent = None
         try:
             # Import and use existing ChatAgent
-            try:
-                from modules.agents.chat_agent import ChatAgent
-            except ImportError as e:
-                # Try alternative import paths
-                try:
-                    import sys
-                    import os
-                    sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-                    from agents.chat_agent import ChatAgent
-                except ImportError as e2:
-                    print(f"[SimpleSessionManager] Error importing ChatAgent: {e2}")
-                    raise
+            from agents.chat_agent_confidence import ConfidenceChatAgent as ChatAgent
         
             chat_agent = ChatAgent(agent_id=f"chat_{flight_id}")
             

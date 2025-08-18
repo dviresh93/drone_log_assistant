@@ -10,7 +10,6 @@ const AnalyzeTab = ({
   isRightSidebarOpen,
   setIsRightSidebarOpen,
   isFileUploaded,
-  setIsAIAssistSelected,
   activeMainTab,
   setActiveMainTab,
   summaryCache
@@ -26,7 +25,7 @@ const AnalyzeTab = ({
       isRightSidebarOpen={isRightSidebarOpen}
       setIsRightSidebarOpen={setIsRightSidebarOpen}
       isFileUploaded={isFileUploaded}
-      setIsAIAssistSelected={setIsAIAssistSelected}
+
       activeMainTab={activeMainTab}
       setActiveMainTab={setActiveMainTab}
       summaryCache={summaryCache}

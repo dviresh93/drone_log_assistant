@@ -148,7 +148,7 @@ def setup_mcp_logging(level: str = "INFO", log_file: str = "logs/mcp_integration
                 'handlers': ['console', 'file'],
                 'propagate': False
             },
-            'modules.agents.chat_agent': {
+            'agents.chat_agent_confidence': {
                 'level': 'DEBUG',
                 'handlers': ['console', 'file'],
                 'propagate': False

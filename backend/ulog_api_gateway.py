@@ -105,7 +105,7 @@ class UlogApiGateway:
         if self._agentic_chat_agent is None:
             try:
                 # Import AgenticChatAgent
-                from modules.agents.agentic_chat_agent import AgenticChatAgent
+                from agents.agentic_chat_agent import AgenticChatAgent
                 
                 # Create singleton instance
                 self._agentic_chat_agent = AgenticChatAgent()

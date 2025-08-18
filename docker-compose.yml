@@ -25,11 +25,18 @@ services:
       - MCP_SERVER_URL=http://mcp-server:8080
       - PX4_AGENT_URL=http://px4-agent:8080
     depends_on:
-      - ollama
-      - chromadb
-      - mcp-server
-      - px4-agent
+      ollama:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+      mcp-server:
+        condition: service_healthy
+      px4-agent:
+        condition: service_healthy
     command: ["python", "ulog_api_gateway.py"]
+    stop_grace_period: 30s  # Grace period for SIGTERM -> SIGKILL escalation
+    stop_signal: SIGTERM    # Send SIGTERM for graceful shutdown
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
       interval: 30s
@@ -47,6 +54,8 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    stop_grace_period: 10s  # React dev server graceful shutdown
+    stop_signal: SIGINT
 
   ollama:
     image: ollama/ollama:latest
@@ -55,26 +64,21 @@ services:
     volumes:
       - ollama_data:/root/.ollama
     restart: unless-stopped
-    entrypoint: ["/bin/sh", "-c"]
-    command: >
-      "ollama serve &
-      OLLAMA_PID=$! &&
-      sleep 10 &&
-      echo 'Pulling and pre-loading model...' &&
-      ollama pull llama3.2:1b &&
-      echo 'Model ready for use' &&
-      wait $OLLAMA_PID"
-    # GPU configuration for Ollama - ENABLE IF YOU HAVE NVIDIA GPU
-    deploy:
-      resources:
-        limits:
-          memory: 8G  # Limit memory usage
-          cpus: '8'   # Increased CPU limit
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1  # Use 1 GPU
-              capabilities: [gpu]
+    stop_grace_period: 45s  # Allow time for model to save state
+    stop_signal: SIGTERM
+    entrypoint: ["ollama"]
+    command: ["serve"]
+    # GPU configuration for Ollama - DISABLED (NVIDIA drivers not available)
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 8G  # Limit memory usage
+    #       cpus: '8'   # Increased CPU limit
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1  # Use 1 GPU
+    #           capabilities: [gpu]
     environment:
       - OLLAMA_MODELS=/root/.ollama/models
       # Add performance tuning environment variables
@@ -84,7 +88,7 @@ services:
       # - NVIDIA_VISIBLE_DEVICES=all  # Make all GPUs visible
       # - NVIDIA_DRIVER_CAPABILITIES=compute,utility
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:11434/api/version"]
+      test: ["CMD", "ollama", "list"]
       interval: 15s
       timeout: 10s
       retries: 10
@@ -99,6 +103,14 @@ services:
     environment:
       - CHROMA_SERVER_HOST=0.0.0.0
       - CHROMA_SERVER_HTTP_PORT=8000
+    stop_grace_period: 20s  # Allow time for database writes to complete
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "sh", "-c", "apt-get update -qq >/dev/null 2>&1 && apt-get install -qq -y netcat-openbsd >/dev/null 2>&1 && nc -z localhost 8000"]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
 
   mcp-server:
     build: ./backend
@@ -111,6 +123,9 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - LOG_LEVEL=INFO
+    stop_grace_period: 15s  # MCP server graceful shutdown
+    stop_signal: SIGTERM
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 15s
@@ -129,6 +144,9 @@ services:
       - MCP_PORT=8080
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - DEFAULT_OPENAI_MODEL=gpt-4o-mini
+    stop_grace_period: 15s  # PX4 agent graceful shutdown
+    stop_signal: SIGTERM
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 15s

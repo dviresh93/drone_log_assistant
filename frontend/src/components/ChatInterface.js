@@ -3,7 +3,7 @@ import './ChatInterface.css';
 import modelStatusService from '../services/modelStatusService';
 
 // Clean implementation without hardcoded responses, properly handling API errors
-const ChatInterface = ({ flightId, summary, onClose }) => {
+const ChatInterface = ({ flightId, summary, onClose, isExpanded, onExpandToggle }) => {
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -12,26 +12,10 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   // Removed unused pendingTasks state
   // Simplified chat without polling
   // Removed unused regenerating state
-  const [isExpanded, setIsExpanded] = useState(false); // New state for expanded view
+  // Removed isExpanded state - now controlled by parent
   
-  const fetchChatHistory = useCallback(async () => {
-    try {
-      // Use flight_id for chat API
-              const response = await fetch(`http://localhost:5000/api/chat/${flightId}/history`);
-      
-      if (response.ok) {
-        const data = await response.json();
-        if (data.messages && Array.isArray(data.messages)) {
-          setMessages(data.messages);
-        } else {
-        }
-      } else {
-        console.warn('[ChatInterface] 📚 Chat history fetch failed:', response.status, response.statusText);
-      }
-    } catch (error) {
-      console.error("[ChatInterface] 📚 Error fetching chat history:", error);
-    }
-  }, [flightId]);
+  // Chat history fetch removed - endpoint not implemented in backend
+  // Chat starts fresh for each session
 
   // Add keyboard shortcut for expanding/collapsing chat
   useEffect(() => {
@@ -39,11 +23,11 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       // Ctrl/Cmd + E to toggle expanded mode
       if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
         e.preventDefault();
-        setIsExpanded(!isExpanded);
+        onExpandToggle && onExpandToggle();
       }
       // Escape to close expanded mode
       if (e.key === 'Escape' && isExpanded) {
-        setIsExpanded(false);
+        onExpandToggle && onExpandToggle();
       }
     };
 
@@ -51,14 +35,9 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       document.addEventListener('keydown', handleKeyDown);
       return () => document.removeEventListener('keydown', handleKeyDown);
     }
-  }, [isExpanded]);
+  }, [isExpanded, onExpandToggle]);
 
-  // Fetch existing chat history when component mounts
-  useEffect(() => {
-    if (flightId) {
-      fetchChatHistory();
-    }
-  }, [flightId, fetchChatHistory]);
+  // Chat history removed - starts fresh each session
   
   // Scroll to bottom whenever messages change
   useEffect(() => {
@@ -67,16 +46,13 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   
   // OPTIMIZATION: Use shared model status service instead of individual polling
   useEffect(() => {
-    console.log('[ChatInterface] Subscribing to model status service');
     
     const unsubscribe = modelStatusService.subscribe((status) => {
-      console.log('[ChatInterface] Model status updated:', status);
       setModelStatus(status);
     });
     
     // Cleanup subscription on unmount
     return () => {
-      console.log('[ChatInterface] Unsubscribing from model status service');
       unsubscribe();
     };
   }, []);
@@ -90,8 +66,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   };
   
   const sendMessage = async (message) => {
-    console.log('[ChatInterface] sendMessage called with:', message);
-    console.log('[ChatInterface] Flight ID:', flightId);
     
     setLoading(true);
     const userMessage = { 
@@ -101,7 +75,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       id: Date.now()
     };
     
-    console.log('[ChatInterface] Adding user message to state:', userMessage);
     setMessages(prev => [...prev, userMessage]);
     
     try {
@@ -109,7 +82,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       await tryStreamingResponse(message);
       
     } catch (error) {
-      console.error('[ChatInterface] Error in sendMessage:', error);
       
       const errorMessage = {
         role: 'assistant',
@@ -126,11 +98,9 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   };
   
   const tryStreamingResponse = async (message) => {
-    console.log('[ChatInterface] 🔄 Attempting streaming response for:', message.substring(0, 50) + '...');
     
     try {
       const endpoint = `http://localhost:5000/api/chat/${flightId}/message/stream`;
-      console.log(`[ChatInterface] 🔄 Using streaming endpoint: ${endpoint}`);
       
       const requestBody = { 
         message,
@@ -175,7 +145,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
         const { done, value } = await reader.read();
         
         if (done) {
-          console.log('[ChatInterface] 🔄 Streaming completed');
           break;
         }
         
@@ -192,7 +161,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
               const jsonStr = line.substring(6); // Remove 'data: ' prefix
               const data = JSON.parse(jsonStr);
               
-              console.log('[ChatInterface] 🔄 Received SSE data:', data);
               
               // Handle different types of chunks
               if (data.chunk) {
@@ -202,7 +170,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
                 // Check if this is a status message or actual content
                 if (status && ['processing', 'context_prep', 'consulting_tools', 'preparing_context', 'querying_expert', 'tools_complete', 'tools_partial', 'tools_failed', 'low_confidence', 'mcp_unavailable', 'fallback'].includes(status)) {
                   // This is a status message - show it temporarily
-                  console.log('[ChatInterface] 🔄 Status message:', chunkText);
                   
                   // Update the streaming message with status
                   setMessages(prev => prev.map(msg => 
@@ -215,9 +182,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
                   isProcessingStatus = true;
                 } else if (status === 'streaming' || status === 'direct_technical' || status === 'partial_technical') {
                   // This is actual content - accumulate it
-                  console.log('[ChatInterface] 🔄 Content chunk:', chunkText);
-                  accumulatedContent += chunkText;
-                  isProcessingStatus = false;
                   
                   // Update the streaming message with accumulated content
                   setMessages(prev => prev.map(msg => 
@@ -227,9 +191,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
                   ));
                 } else {
                   // Default: treat as content
-                  console.log('[ChatInterface] 🔄 Default content chunk:', chunkText);
-                  accumulatedContent += chunkText;
-                  isProcessingStatus = false;
                   
                   // Update the streaming message with accumulated content
                   setMessages(prev => prev.map(msg => 
@@ -242,11 +203,9 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
               
               // Check if streaming is complete
               if (data.complete) {
-                console.log('[ChatInterface] 🔄 Streaming marked as complete');
                 break;
               }
             } catch (parseError) {
-              console.warn('[ChatInterface] 🔄 Failed to parse SSE data:', line, parseError);
               // Continue processing other lines
             }
           }
@@ -266,29 +225,21 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       ));
       
     } catch (streamingError) {
-      console.warn('[ChatInterface] 🔄 Streaming failed, falling back to regular response:', streamingError);
       // Fallback to regular response
       await tryRegularResponse(message);
     }
   };
   
   const tryRegularResponse = async (message) => {
-    console.log('[ChatInterface] 💬 Sending message:', {
-      message: message.substring(0, 100) + (message.length > 100 ? '...' : ''),
-      flightId,
-      messageLength: message.length
-    });
     
     try {
       // OPTIMIZATION: Use primary endpoint only with proper error handling
       const endpoint = `http://localhost:5000/api/chat/${flightId}/message`;
-      console.log(`[ChatInterface] 💬 Using primary endpoint: ${endpoint}`);
       
       const requestBody = { 
         message,
         flight_id: flightId || 'default'
       };
-      console.log(`[ChatInterface] 💬 Request body:`, requestBody);
       
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -298,33 +249,24 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
         body: JSON.stringify(requestBody),
       });
       
-      console.log(`[ChatInterface] 💬 Response status:`, response.status, response.statusText);
       
       if (response.ok) {
         const data = await response.json();
-        console.log('[ChatInterface] 💬 Chat response data:', data);
-        console.log('[ChatInterface] 💬 Response data keys:', Object.keys(data));
         
         // Handle different response formats
         let responseContent = '';
         if (data.response) {
           responseContent = data.response;
-          console.log('[ChatInterface] 💬 Using data.response');
         } else if (data.message) {
           responseContent = data.message;
-          console.log('[ChatInterface] 💬 Using data.message');
         } else if (data.content) {
           responseContent = data.content;
-          console.log('[ChatInterface] 💬 Using data.content');
         } else if (data.result) {
           responseContent = data.result;
-          console.log('[ChatInterface] 💬 Using data.result');
         } else {
-          console.warn('[ChatInterface] 💬 Unexpected response format:', data);
           responseContent = JSON.stringify(data, null, 2);
         }
         
-        console.log('[ChatInterface] 💬 Final response content length:', responseContent.length);
         
         const assistantMessage = {
           role: 'assistant',
@@ -333,10 +275,8 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
           id: Date.now() + 1
         };
         
-        console.log('[ChatInterface] Adding assistant message:', assistantMessage);
         setMessages(prev => {
           const newMessages = [...prev, assistantMessage];
-          console.log('[ChatInterface] Updated messages array:', newMessages);
           return newMessages;
         });
       } else {
@@ -357,7 +297,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
       }
       
     } catch (error) {
-      console.error('[ChatInterface] Regular chat error:', error);
       throw error;
     }
   };
@@ -368,17 +307,11 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   
   const handleSubmit = (e) => {
     if (e) e.preventDefault();
-    console.log('[ChatInterface] Submit triggered');
-    console.log('[ChatInterface] Input text:', inputText);
-    console.log('[ChatInterface] Loading state:', loading);
-    console.log('[ChatInterface] Model status:', modelStatus);
     
     if (!inputText.trim() || loading || !modelStatus.ready) {
-      console.log('[ChatInterface] Submit blocked - no text, loading, or model not ready');
       return;
     }
     
-    console.log('[ChatInterface] Sending message:', inputText.trim());
     sendMessage(inputText.trim());
     setInputText('');
   };
@@ -389,29 +322,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
   
   return (
     <div className={`chat-interface ${isExpanded ? 'expanded' : ''}`}>
-      <div className="chat-header">
-        <div className="header-left">
-          <h3>Flight Analysis Assistant</h3>
-          <div className="chat-status">
-            <div className="status-dot"></div>
-            AI Ready
-          </div>
-        </div>
-        <div className="chat-controls">
-          <button 
-            className="expand-button" 
-            onClick={() => setIsExpanded(!isExpanded)}
-            title={isExpanded ? 'Collapse chat' : 'Expand chat'}
-          >
-            {isExpanded ? '⤢' : '⤡'}
-          </button>
-          {onClose && (
-            <button className="close-chat-button" onClick={onClose}>
-              ×
-            </button>
-          )}
-        </div>
-      </div>
       <div className="chat-messages">
         {messages.length === 0 && (
           <div className="welcome-message">
@@ -429,7 +339,6 @@ const ChatInterface = ({ flightId, summary, onClose }) => {
         )}
         
         {messages.map((message, index) => {
-          console.log('[ChatInterface] Rendering message:', message);
           return (
             <div 
               key={message.id || index} 

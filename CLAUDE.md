@@ -170,6 +170,35 @@ Access at: http://localhost:3000
 4. **Testing**: Comprehensive testing for all components
 5. **Documentation**: Update README files for major changes
 
+### **CRITICAL: No Fallback Policy**
+
+**RULE**: Never implement fallback mechanisms that mask configuration or dependency failures.
+
+**WHY**: Fallbacks allow systems to "work" with hardcoded values, preventing proper configuration implementation and masking real problems. This leads to misleading "completion" claims when the system isn't actually production-ready.
+
+**IMPLEMENTATION**:
+```python
+# ❌ WRONG - Fallback masks real problems
+try:
+    config = load_config()
+    threshold = config.confidence_threshold
+except:
+    threshold = 0.75  # Fallback - BAD!
+
+# ✅ CORRECT - Fail fast, force proper implementation
+if not CONFIG_AVAILABLE:
+    raise RuntimeError(
+        "CRITICAL: Configuration system not available. "
+        "Component requires proper configuration setup. "
+        "No fallback values allowed - fix configuration first."
+    )
+
+config = get_config()  # Will fail if not properly configured
+threshold = config.confidence.direct_response
+```
+
+**ENFORCEMENT**: All components must fail fast when dependencies are missing. Use the code review tool to detect and eliminate fallback mechanisms.
+
 ## Claude Alignment: Context Workflow (Simplified)
 
 Use a single active file: `docs/context/ACTIVE.md`. Append concise bullets under:
@@ -184,6 +213,20 @@ Operational rules for Claude:
 - Cite exact files/functions with backticks (e.g., `backend/modules/agents/chat_agent.py`).
 - Use `backend/scripts/update_context.py <section> <text> [--target active|split|both]` to update sections or split files (`discussion.md`, `plan.md`, `todo.md`, `feedback.md`, `issues.md`, `summary.md`).
 - Treat `README.md` as overview and `docs/context/PROCESS.md` as process reference.
+
+### Claude Code Slash Commands
+
+Available context management commands (type `/` to see menu):
+
+- **`/update-progress [component]`** - Sync context files with actual implementation state
+  - Analyzes recent commits and verifies completion claims vs reality
+  - Updates context files to reflect current state honestly
+  - Focus on specific component if provided
+
+- **`/lessons-learned [scope]`** - Extract reusable patterns from implementations  
+  - Analyzes what worked/failed and extracts universal principles
+  - Creates pattern/anti-pattern documentation for future projects
+  - Scope: universal, project, docker, architecture
 
 ## Architecture Review Guidelines
 

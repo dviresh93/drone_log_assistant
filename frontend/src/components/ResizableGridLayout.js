@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import ResizablePanel from './ResizablePanel';
 import './ResizableGridLayout.css';
 
-const ResizableGridLayout = ({ children, isAIAssistSelected, isFileUploaded }) => {
+const ResizableGridLayout = ({ children, isFileUploaded }) => {
   // Default sizes
   const [leftSize, setLeftSize] = useState(330);
   const [rightSize, setRightSize] = useState(340);
@@ -90,8 +90,8 @@ const ResizableGridLayout = ({ children, isAIAssistSelected, isFileUploaded }) =
           mode={bottomMode}
           onModeChange={handleBottomModeChange}
           allowFullscreen
-          showControls={!isAIAssistSelected} // Hide controls when AI Assist is active
-          className={isAIAssistSelected ? 'ai-assist-active' : ''}
+          showControls={true}
+          className={''}
         >
           {bottomSection}
         </ResizablePanel>

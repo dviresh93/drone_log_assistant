@@ -13,8 +13,6 @@ export const summaryCache = {
 const AISummary = ({ 
   results, 
   timestamps, 
-  isAIAssistSelected,
-  setIsAIAssistSelected,
   aiSummaryState,
   onAISummaryStateChange,
   flightId,  // Changed from sessionId to flightId
@@ -55,6 +53,84 @@ const AISummary = ({
     warn: (message, data) => loggingService.warn('AISummary', message, data),
     error: (message, data) => loggingService.error('AISummary', message, data),
     debug: (message, data) => loggingService.debug('AISummary', message, data)
+  };
+
+  // Enhanced health check display
+  const renderHealthCheckStatus = () => {
+    if (!results || results.length === 0) return null;
+    
+    const healthChecks = results.filter(item => 
+      item && item.key && 
+      !item.key.includes('Timestamps') &&
+      !item.key.includes('Batch') &&
+      !item.key.includes('_orchestration') &&
+      !item.key.includes('_metadata')
+    );
+    
+    if (healthChecks.length === 0) return null;
+    
+    const passedChecks = healthChecks.filter(item => item.value && item.value.status);
+    const failedChecks = healthChecks.filter(item => !item.value || !item.value.status);
+    const passed = passedChecks.length;
+    const failed = failedChecks.length;
+    
+    // Get display names for health checks
+    const getDisplayName = (key) => {
+      const displayNames = {
+        'Validate FW version': 'Firmware Version',
+        'Validate logged messages': 'Logged Messages',
+        'Param Diff check': 'Parameter Diff',
+        'Pos Vel Alt Tracking': 'Position Tracking',
+        'EKF Innovations check': 'EKF Innovations',
+        'IMU data check (Accel/Gyro/Mag)': 'IMU Data',
+        'GPS data check': 'GPS Data',
+        'Battery health check': 'Battery Health',
+        'Actuator data check': 'Actuator Data',
+        'Input RC data check (Manual control setpoints)': 'RC Input',
+        'Cpu & RAM usage check': 'CPU & RAM'
+      };
+      return displayNames[key] || key;
+    };
+    
+    return (
+      <div className="enhanced-health-status">
+        <h4>Health Check Overview</h4>
+        <div className="health-summary">
+          <span className="passed">✓ {passed} passed</span>
+          <span className="failed">✗ {failed} failed</span>
+        </div>
+        
+        {failed > 0 && (
+          <div className="health-details">
+            <div className="failed-checks">
+              <h5>Failed Checks:</h5>
+              <ul>
+                {failedChecks.map((item, index) => (
+                  <li key={index} className="failed-item">
+                    {getDisplayName(item.key)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+        
+        {passed > 0 && (
+          <div className="health-details">
+            <div className="passed-checks">
+              <h5>Passed Checks:</h5>
+              <ul>
+                {passedChecks.map((item, index) => (
+                  <li key={index} className="passed-item">
+                    {getDisplayName(item.key)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </div>
+    );
   };
 
 
@@ -237,10 +313,10 @@ const AISummary = ({
     };
   }, []);
 
-  // Check for existing summary status when component mounts or when selected
+  // Check for existing summary status when component mounts
   useEffect(() => {
-    if (isAIAssistSelected && flightId && !summary && !loading) {
-      log.info('🔍 AI Summary page selected - checking existing status', { flightId });
+    if (flightId && !summary && !loading) {
+      log.info('🔍 AI Summary page - checking existing status', { flightId });
       
       // Check if there's an ongoing or completed summary
       fetch(`http://localhost:5000/api/summary/${flightId}/status`)
@@ -274,7 +350,7 @@ const AISummary = ({
           log.error('Error checking existing summary status:', error);
         });
     }
-  }, [isAIAssistSelected, flightId]);
+  }, [flightId]);
 
   // Helper function for polling completion (extracted for reuse)
   const pollForCompletion = async () => {
@@ -736,6 +812,8 @@ const AISummary = ({
   if (isWaitingForAI && !summary && !loading) {
     return (
       <div className="ai-analysis-content">
+        {renderHealthCheckStatus()}
+        
         <div className="ai-summary-ready">
           <div className="ready-content">
             <h3>AI Analysis Ready</h3>
@@ -775,11 +853,20 @@ const AISummary = ({
   if (loading && !summary && aiSummaryState !== 'streaming') {
     return (
       <div className="ai-analysis-content">
+        {renderHealthCheckStatus()}
+        
         <div className="ai-summary-loading">
-          <div className="modern-spinner">
-            <div className="spinner-ring"></div>
-            <div className="spinner-ring"></div>
-            <div className="spinner-ring"></div>
+          <div className="ai-loading-animation">
+            <div className="ai-spinner">
+              <div className="spinner-ring outer"></div>
+              <div className="spinner-ring middle"></div>
+              <div className="spinner-ring inner"></div>
+              <div className="ai-core">
+                <div className="core-dot"></div>
+                <div className="core-dot"></div>
+                <div className="core-dot"></div>
+              </div>
+            </div>
           </div>
           <div className="loading-content">
             <p className="loading-text">
@@ -886,6 +973,8 @@ const AISummary = ({
             </div>
           </div>
           <div className="summary-view">
+            {renderHealthCheckStatus()}
+            
             {isBatchAnalysis ? (
               <BatchSummaryDisplay summary={summary} />
             ) : isRawTextResponse ? (
@@ -913,6 +1002,8 @@ const AISummary = ({
   // Default fallback - show manual generate option
   return (
     <div className="ai-analysis-content">
+      {renderHealthCheckStatus()}
+      
       <div className="ai-summary-ready">
         <div className="ready-content">
           <h3>AI Analysis Ready</h3>

@@ -1,5 +1,8 @@
 # Dockerfile for frontend
-FROM node:14
+FROM node:18-alpine
+
+# Install tini (already included in alpine)
+RUN apk add --no-cache tini
 
 # Set working directory
 WORKDIR /app
@@ -25,5 +28,6 @@ RUN echo "Contents of /app:" && ls -la /app
 # Expose the port the app runs on
 EXPOSE 3000
 
-# Start the application
+# Start the application with proper signal handling via tini
+ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["npm", "start"]

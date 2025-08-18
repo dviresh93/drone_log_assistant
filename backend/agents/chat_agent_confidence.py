@@ -14,46 +14,16 @@ from typing import Dict, Any, Optional, List
 from datetime import datetime
 import logging
 
-from .base_agent import BaseAgent, AgentStatus
-try:
-    from modules.templates.template_manager import TemplateManager
-except ImportError:
-    try:
-        from ..templates.template_manager import TemplateManager
-    except ImportError:
-        # Fallback for testing
-        TemplateManager = None
-
-# Import MCP tool discovery
-try:
-    from .mcp_tool_discovery import MCPToolDiscovery, DiscoveredTool
-    MCP_DISCOVERY_AVAILABLE = True
-except ImportError as e:
-    logging.error(f"MCP tool discovery import failed: {e}")
-    MCP_DISCOVERY_AVAILABLE = False
-    MCPToolDiscovery = None
-    DiscoveredTool = None
-
-# Import confidence-based expert system (legacy)
-try:
-    from ..experts.multi_expert_manager import MultiExpertManager, MultiExpertResponse
-    from ..experts.expert_registry import ExpertRegistry
-    from ..experts.confidence_router import ConfidenceRouter
-    CONFIDENCE_EXPERTS_AVAILABLE = True
-except ImportError as e:
-    logging.error(f"Confidence-based expert system import failed: {e}")
-    CONFIDENCE_EXPERTS_AVAILABLE = False
-    MultiExpertManager = None
-    ExpertRegistry = None
-    ConfidenceRouter = None
-
-# Import LLM clients
-try:
-    from config.llm.llm_settings import LLM_PROVIDER, DEFAULT_OLLAMA_MODEL, OLLAMA_BASE_URL
-except ImportError:
-    LLM_PROVIDER = "mock"
-    DEFAULT_OLLAMA_MODEL = "mock"
-    OLLAMA_BASE_URL = "mock"
+from agents.base_agent import BaseAgent, AgentStatus
+from modules.templates.template_manager import TemplateManager
+from agents.mcp_tool_discovery import MCPToolDiscovery, DiscoveredTool
+from modules.experts.multi_expert_manager import MultiExpertManager, MultiExpertResponse
+from modules.experts.expert_registry import ExpertRegistry
+from modules.experts.confidence_router import ConfidenceRouter
+from config.llm.llm_settings import (
+    LLM_PROVIDER, DEFAULT_OLLAMA_MODEL, OLLAMA_BASE_URL,
+    DEFAULT_OPENAI_MODEL, DEFAULT_TEMPERATURE
+)
 
 # Import LLM clients based on provider
 OLLAMA_AVAILABLE = False
@@ -65,7 +35,6 @@ try:
         OLLAMA_AVAILABLE = True
     else:
         from langchain_openai import ChatOpenAI
-        from config.llm.llm_settings import DEFAULT_OPENAI_MODEL, DEFAULT_TEMPERATURE
         OPENAI_AVAILABLE = True
 except ImportError as e:
     logging.error(f"LLM client import failed: {e}")
@@ -140,12 +109,6 @@ class ConfidenceChatAgent(BaseAgent):
     def _init_confidence_expert_system(self):
         """Initialize confidence-based expert system."""
         try:
-            if not CONFIDENCE_EXPERTS_AVAILABLE:
-                self.logger.warning("[CONFIDENCE_CHAT_AGENT] Confidence-based expert system not available")
-                self.expert_registry = None
-                self.multi_expert_manager = None
-                return
-            
             # Initialize expert registry with base module and LLM client if available
             base_module = getattr(self, 'base_log_parser_module', None)
             self.expert_registry = ExpertRegistry(
@@ -173,11 +136,6 @@ class ConfidenceChatAgent(BaseAgent):
     def _init_mcp_tool_discovery(self):
         """Initialize MCP tool discovery system."""
         try:
-            if not MCP_DISCOVERY_AVAILABLE:
-                self.logger.warning("[CONFIDENCE_CHAT_AGENT] MCP tool discovery not available")
-                self.mcp_discovery = None
-                return
-            
             # Initialize MCP tool discovery
             self.mcp_discovery = MCPToolDiscovery()
             
@@ -410,7 +368,7 @@ class ConfidenceChatAgent(BaseAgent):
             "agent_id": self.agent_id,
             "agent_type": "ConfidenceChatAgent",
             "status": self.status.value,
-            "confidence_expert_system_available": CONFIDENCE_EXPERTS_AVAILABLE,
+            "confidence_expert_system_available": True, # Always available now
             "llm_client_available": self.llm_client is not None,
             "chat_history_length": len(self._chat_history),
             "current_flight_id": self._current_flight_id

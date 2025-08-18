@@ -8,4 +8,22 @@ rules:
   - "backend/scripts/update_context.py summary \"...\""
   - "backend/scripts/update_context.py issues \"...\" --target split (goes to `issues.md`)"
   - "Prefer bullets over long replies; always cite files/functions with backticks."
-  - "Keep --target both as default to sync `ACTIVE.md` and split files." 
+  - "Keep --target both as default to sync `ACTIVE.md` and split files."
+  
+  # Architecture Organization
+  - "Agents are located in `backend/agents/` - use this for new agent development"
+  - "Experts are in `backend/modules/experts/` - specialized knowledge providers"
+  - "Tests are organized in `backend/tests/` with subdirectories by module"
+  - "Context files are in `docs/context/` - always check `ACTIVE.md` first"
+  
+  # Agent Development Guidelines
+  - "New agents should inherit from `backend/agents/base_agent.py`"
+  - "Use `backend/agents/chat_agent_confidence.py` as reference for chat agents"
+  - "Follow the expert pattern in `backend/modules/experts/` for knowledge providers"
+  - "Always update `backend/agents/__init__.py` when adding new agents"
+  
+  # Context Management
+  - "Context files: `docs/context/ACTIVE.md` (main), `CONTEXT_INDEX.md` (overview), `DEVELOPMENT_PROCESS.md` (workflow)"
+  - "Use `backend/scripts/update_context.py` to maintain context files"
+  - "Check `docs/context/ACTIVE.md` before making architectural decisions"
+  - "Update context when adding new agents, experts, or major features" 

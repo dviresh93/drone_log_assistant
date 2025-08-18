@@ -23,7 +23,6 @@ class ConfidenceThresholds:
     medium_max: float
     low_min: float
     low_max: float
-    legacy_default: float
 
 
 @dataclass
@@ -117,8 +116,7 @@ class ConfidenceConfig:
             medium_min=confidence_config.get('medium_confidence_min', 0.5),
             medium_max=confidence_config.get('medium_confidence_max', 0.74),
             low_min=confidence_config.get('low_confidence_min', 0.0),
-            low_max=confidence_config.get('low_confidence_max', 0.49),
-            legacy_default=confidence_config.get('legacy_expert_default', 0.7)
+            low_max=confidence_config.get('low_confidence_max', 0.49)
         )
     
     def _create_expert_timeouts(self) -> ExpertTimeouts:
@@ -200,12 +198,6 @@ class ConfidenceConfig:
     def is_production_mode(self) -> bool:
         """Check if running in production mode."""
         return os.getenv('ENVIRONMENT', 'development').lower() == 'production'
-    
-    def get_fallback_enabled(self) -> bool:
-        """Check if fallback to legacy system is enabled."""
-        production_config = self._config.get('production', {})
-        error_handling = production_config.get('error_handling', {})
-        return error_handling.get('fallback_to_legacy', True)
     
     def get_monitoring_settings(self) -> Dict[str, bool]:
         """Get monitoring settings."""

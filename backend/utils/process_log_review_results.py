@@ -9,47 +9,6 @@ class ProcessLogReviewResult:
         file_location = f"config/ulg_app_thr/display_key_map.yaml"
         with open(file_location, 'r') as file:
             return yaml.safe_load(file)
-
-    # I made this to improve the readability of timestamps in UI, but this is turning out to be more 
-    # confusing, so not using this anymore 
-    def _usec_to_min(self, dictarr): 
-        processed_dict = {}
-        for dict_val in dictarr:
-            for key, value in dict_val.items():
-                # Convert microseconds to total seconds
-                total_seconds = int(key) / 1_000_000  # Ensure key is int
-                minutes = int(total_seconds // 60)
-                seconds = int(total_seconds % 60)
-                milliseconds = int((total_seconds % 1) * 1000)
-                
-                # Format as minutes.seconds.milliseconds
-                key_formatted = f"{minutes}.{seconds:02d}.{milliseconds:03d}"
-                processed_dict[key_formatted] = value  # Ensure value is int
-        return processed_dict 
-
-    # not really sure how is this getting used, keeping it here for now, but can obsolete 
-    # in the future i think 
-    def _get_min_max(self, listdict):
-        min_value = float('inf')
-        max_value = float('-inf')
-        min_ts = 0
-        max_ts = 0
-        for d in listdict:
-            for ts, value in d.items():
-                if value < min_value:
-                    min_value = value
-                    min_ts = ts
-                if value > max_value:
-                    max_value = value
-                    max_ts = ts
-        
-        min_ts_formatted = self._usec_to_min([{min_ts: min_value}])
-        max_ts_formatted = self._usec_to_min([{max_ts: max_value}])
-        
-        return {
-            "min": {"value": int(min_value), "ts": min_ts_formatted},
-            "max": {"value": int(max_value), "ts": max_ts_formatted}
-        }
         
     def display_to_ui(self, listdict, key, dict_to_display):
         display_key_map = self._load_firmware_db()

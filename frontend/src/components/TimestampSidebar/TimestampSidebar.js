@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import './TimestampSidebar.css';
 
 const TimestampSidebar = ({ timestamps, isOpen, onToggle, isFileUploaded }) => {
-  // Start collapsed by default
-  const [isContentExpanded, setIsContentExpanded] = useState(false);
+  // Start expanded by default to show all sections
+  const [isContentExpanded, setIsContentExpanded] = useState(true);
   const [activeSections, setActiveSections] = useState({
-    hover: true, // Default to showing hover section
-    movement: false,
-    fastforward: false
+    hover: true, // Show all sections by default
+    movement: true,
+    fastforward: true
   });
 
   // Skip the rest of the rendering if no file is uploaded

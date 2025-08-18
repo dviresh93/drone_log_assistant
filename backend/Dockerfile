@@ -22,6 +22,7 @@ EXPOSE 5000
 # Define environment variable
 ENV FLASK_APP=ulog_api_gateway.py
 ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app
 ENV LLM_PROVIDER=ollama
 ENV OLLAMA_BASE_URL=http://ollama:11434
 ENV OLLAMA_MODEL=llama3.2:3b

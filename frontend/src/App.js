@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import './App.css';
 import Loader from './components/Loader';
 import TimestampSidebar from './components/TimestampSidebar/TimestampSidebar';
@@ -70,15 +70,16 @@ function App() {
     : {};
     
   const [isRightSidebarOpen, setIsRightSidebarOpen] = useState(true);
-  const [isAIAssistSelected, setIsAIAssistSelected] = useState(false);
-  const [activeMainTab, setActiveMainTab] = useState('healthCheck');
+
+  const [activeMainTab, setActiveMainTab] = useState('aiSummary');
   const [lastHealthCheckKey, setLastHealthCheckKey] = useState('Validate FW version');
   const [lastAnalyzeKey, setLastAnalyzeKey] = useState('accel_spikes');
-  const [hasShownAIAssist, setHasShownAIAssist] = useState(false);
-  const [userHasInteracted, setUserHasInteracted] = useState(false);
+
+
   const [flightId, setFlightId] = useState('');
   const [summary, setSummary] = useState('');
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isChatExpanded, setIsChatExpanded] = useState(false); // Add expand state for chat window
   
   // Simplified state management - no more polling complexity!
   const [aiSummaryState, setAiSummaryState] = useState('idle'); // idle, generating, completed, failed
@@ -99,6 +100,26 @@ function App() {
     };
   }, []);
 
+  // Add keyboard shortcut for chat expand/collapse
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Ctrl/Cmd + E to toggle expanded chat
+      if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
+        e.preventDefault();
+        setIsChatExpanded(!isChatExpanded);
+      }
+      // Escape to close expanded chat
+      if (e.key === 'Escape' && isChatExpanded) {
+        setIsChatExpanded(false);
+      }
+    };
+
+    if (isChatOpen) {
+      document.addEventListener('keydown', handleKeyDown);
+      return () => document.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [isChatOpen, isChatExpanded]);
+
   const handleFileUpload = async (event) => {
     if (!event.target.files || event.target.files.length === 0) return;
     
@@ -110,9 +131,8 @@ function App() {
     // Reset states for orchestrator approach
     setLoadingWithLog(true);
     setAiSummaryState('idle');
-    setIsAIAssistSelected(false);
-    setHasShownAIAssist(false);
-    setUserHasInteracted(false);
+
+
     setError(null);
     setResults([]);
     setIsFileUploaded(false);
@@ -219,10 +239,9 @@ function App() {
         setSelectedContentKey('Validate FW version');
         setLoadingWithLog(false);
         
-        // Auto-start AI Summary
+        // Set AI Summary as default tab
         setTimeout(() => {
-          setIsAIAssistSelected(true);
-          setHasShownAIAssist(true);
+          setActiveMainTab('aiSummary');
         }, 500);
       }
       
@@ -353,11 +372,7 @@ function App() {
           setSelectedContentKey('Validate FW version');
           setLoadingWithLog(false);
           
-          // Auto-start AI Summary
-          setTimeout(() => {
-            setIsAIAssistSelected(true);
-            setHasShownAIAssist(true);
-          }, 500);
+
         }
       }
     } catch (error) {
@@ -376,13 +391,9 @@ function App() {
     // Always set the selected content key
     setSelectedContentKey(contentKey);
     
-    // Mark that user has interacted
-    setUserHasInteracted(true);
+
     
-    // Turn off AI Assist when a button is clicked
-    if (isAIAssistSelected) {
-      setIsAIAssistSelected(false);
-    }
+
     
     // Remember the last key for this tab
     if (activeMainTab === 'healthCheck') {
@@ -395,6 +406,11 @@ function App() {
   const handleMainTabChange = (tabName) => {
     
     setActiveMainTab(tabName);
+    
+    // For AI Summary tab, don't change selected content key as it's independent
+    if (tabName === 'aiSummary') {
+      return;
+    }
     
     // Get the allowed keys for the tab we're switching to
     const allowedKeys = getContentKeysForTab(tabName);
@@ -492,10 +508,7 @@ function App() {
     }
   }, [selectedContentKey]);
 
-  const handleAIAssistClick = () => {
-    setIsAIAssistSelected(true);
-    setHasShownAIAssist(true);
-  };
+
 
   // Callback to update AI summary state from AISummary component
   const handleAISummaryStateChange = (newState) => {
@@ -510,8 +523,7 @@ function App() {
 
   // Add this right before rendering the Sidebar component
 
-  useEffect(() => {
-  }, [isAIAssistSelected]);
+
   
   useEffect(() => {
   }, [flightId]);
@@ -568,7 +580,7 @@ function App() {
         </div>
       )}
       
-      <ResizableGridLayout isAIAssistSelected={isAIAssistSelected}>
+      <ResizableGridLayout>
         <div slot="top" className="top-section">
           <div className="header-container">
             <div className="action-group">
@@ -674,8 +686,6 @@ function App() {
             selectedKey={selectedContentKey}
             onItemClick={handleButtonClick}
             activeTab={activeMainTab}
-            isAIAssistSelected={isAIAssistSelected}
-            onAIAssistClick={handleAIAssistClick}
           />
         </div>
         
@@ -700,6 +710,12 @@ function App() {
               {/* Add tab navigation at the top of the center section */}
               <div className="center-tabs">
                 <button 
+                  className={`center-tab-button ${activeMainTab === 'aiSummary' ? 'active' : ''}`}
+                  onClick={() => handleMainTabChange('aiSummary')}
+                >
+                  AI Summary
+                </button>
+                <button 
                   className={`center-tab-button ${activeMainTab === 'healthCheck' ? 'active' : ''}`}
                   onClick={() => handleMainTabChange('healthCheck')}
                 >
@@ -714,13 +730,11 @@ function App() {
               </div>
               {/* Content area */}
               <div className="center-content">
-                {isAIAssistSelected ? (
+                {activeMainTab === 'aiSummary' ? (
                   <div className="ai-analysis-panel">
                     <AISummary
                       results={results}
                       timestamps={timestamps}
-                      isAIAssistSelected={isAIAssistSelected}
-                      setIsAIAssistSelected={setIsAIAssistSelected}
                       aiSummaryState={aiSummaryState}
                       onAISummaryStateChange={handleAISummaryStateChange}
                       flightId={flightId}
@@ -744,6 +758,9 @@ function App() {
                     timestamps={timestamps}
                     isRightSidebarOpen={isRightSidebarOpen}
                     setIsRightSidebarOpen={setIsRightSidebarOpen}
+                    activeMainTab={activeMainTab}
+                    setActiveMainTab={setActiveMainTab}
+                    summaryCache={summaryCache}
                   />
                 )}
               </div>
@@ -774,20 +791,158 @@ function App() {
       )}
       {isChatOpen && (
         <div
-          className="floating-chat-window"
+          className={`floating-chat-window ${isChatExpanded ? 'expanded' : ''}`}
         >
-          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: 8 }}>
+          {/* Floating minimize button for expanded state */}
+          {isChatExpanded && (
             <button
-              onClick={() => {
-                setIsChatOpen(false);
+              onClick={() => setIsChatExpanded(false)}
+              style={{ 
+                position: 'fixed',
+                top: '90px',
+                right: '30px',
+                background: 'rgba(74, 222, 128, 0.9)', 
+                border: '2px solid rgba(74, 222, 128, 1)', 
+                color: '#000', 
+                fontSize: '14px', 
+                cursor: 'pointer',
+                padding: '8px 12px',
+                borderRadius: '20px',
+                transition: 'all 0.2s ease',
+                fontWeight: 'bold',
+                boxShadow: '0 4px 16px rgba(74, 222, 128, 0.4)',
+                zIndex: 1002,
+                minWidth: '100px'
               }}
-              style={{ background: 'none', border: 'none', color: '#aaa', fontSize: 22, cursor: 'pointer' }}
+              title="Minimize chat (Esc)"
+              onMouseEnter={(e) => {
+                e.target.style.background = 'rgba(74, 222, 128, 1)';
+                e.target.style.transform = 'translateY(-2px)';
+                e.target.style.boxShadow = '0 6px 20px rgba(74, 222, 128, 0.6)';
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.background = 'rgba(74, 222, 128, 0.9)';
+                e.target.style.transform = 'translateY(0)';
+                e.target.style.boxShadow = '0 4px 16px rgba(74, 222, 128, 0.4)';
+              }}
             >
-              ×
+              ⤢
             </button>
+          )}
+          <div style={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center', 
+            padding: '8px 12px', 
+            borderBottom: '1px solid #333', 
+            background: 'transparent',
+            position: isChatExpanded ? 'sticky' : 'static',
+            top: isChatExpanded ? '0' : 'auto',
+            zIndex: isChatExpanded ? '1001' : 'auto',
+            backdropFilter: isChatExpanded ? 'blur(10px)' : 'none'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <h3 style={{ margin: 0, color: '#4ade80', fontSize: '16px' }}>
+                Flight Analysis Assistant
+              </h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: '#10b981' }}>
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981' }}></div>
+                AI Ready
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              {isChatExpanded ? (
+                <button
+                  onClick={() => setIsChatExpanded(false)}
+                  style={{ 
+                    background: 'rgba(255, 255, 255, 0.1)', 
+                    border: '1px solid rgba(255, 255, 255, 0.2)', 
+                    color: '#aaa', 
+                    fontSize: '14px', 
+                    cursor: 'pointer',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    transition: 'all 0.2s ease'
+                  }}
+                  title="Minimize chat (Esc)"
+                  onMouseEnter={(e) => {
+                    e.target.style.background = 'rgba(74, 222, 128, 0.1)';
+                    e.target.style.borderColor = 'rgba(74, 222, 128, 0.3)';
+                    e.target.style.color = '#4ade80';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.target.style.background = 'rgba(255, 255, 255, 0.1)';
+                    e.target.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+                    e.target.style.color = '#aaa';
+                  }}
+                >
+                  ⤢
+                </button>
+              ) : (
+                <button
+                  onClick={() => setIsChatExpanded(true)}
+                  style={{ 
+                    background: 'rgba(255, 255, 255, 0.1)', 
+                    border: '1px solid rgba(255, 255, 255, 0.2)', 
+                    color: '#aaa', 
+                    fontSize: '14px', 
+                    cursor: 'pointer',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    transition: 'all 0.2s ease'
+                  }}
+                  title="Expand chat (Ctrl+E)"
+                  onMouseEnter={(e) => {
+                    e.target.style.background = 'rgba(74, 222, 128, 0.1)';
+                    e.target.style.borderColor = 'rgba(74, 222, 128, 0.3)';
+                    e.target.style.color = '#4ade80';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.target.style.background = 'rgba(255, 255, 255, 0.1)';
+                    e.target.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+                    e.target.style.color = '#aaa';
+                  }}
+                >
+                  ⤡
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setIsChatOpen(false);
+                  setIsChatExpanded(false); // Reset expand state when closing
+                }}
+                style={{ 
+                  background: 'rgba(255, 59, 48, 0.1)', 
+                  border: '1px solid rgba(255, 59, 48, 0.3)', 
+                  color: '#ff3b30', 
+                  fontSize: '18px', 
+                  cursor: 'pointer',
+                  padding: '6px 8px',
+                  borderRadius: '6px',
+                  transition: 'all 0.2s ease',
+                  fontWeight: 'bold'
+                }}
+                title="Close chat"
+                onMouseEnter={(e) => {
+                  e.target.style.background = 'rgba(255, 59, 48, 0.2)';
+                  e.target.style.borderColor = 'rgba(255, 59, 48, 0.5)';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.background = 'rgba(255, 59, 48, 0.1)';
+                  e.target.style.borderColor = 'rgba(255, 59, 48, 0.3)';
+                }}
+              >
+                ×
+              </button>
+            </div>
           </div>
           <div style={{ flex: 1, minHeight: 0, padding: '0 8px 8px 8px' }}>
-            <ChatInterface flightId={flightId} summary={summary} />
+            <ChatInterface 
+              flightId={flightId} 
+              summary={summary} 
+              isExpanded={isChatExpanded}
+              onExpandToggle={() => setIsChatExpanded(!isChatExpanded)}
+            />
           </div>
         </div>
       )}

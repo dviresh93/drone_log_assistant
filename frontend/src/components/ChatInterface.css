@@ -2,26 +2,21 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: linear-gradient(135deg, #1a1a1a 0%, #222222 100%);
-  border: 1px solid #333;
-  border-radius: 12px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
   overflow: hidden;
-  min-height: 400px;
+  min-height: unset;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: none;
 }
 
 .chat-interface.expanded {
-  position: fixed;
-  top: 20px;
-  left: 20px;
-  right: 20px;
-  bottom: 20px;
-  z-index: 1000;
-  height: auto;
-  border-radius: 12px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(10px);
+  /* Remove expanded styles since parent handles expansion */
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  min-height: unset;
 }
 
 .chat-interface.expanded::before {
@@ -98,6 +93,7 @@
   overflow-y: auto;
   padding: 15px;
   max-height: none; /* Remove height restrictions */
+  background: transparent;
 }
 
 .chat-interface.expanded .chat-messages {
@@ -509,7 +505,7 @@
 .chat-input {
   display: flex;
   padding: 15px;
-  background-color: #222;
+  background-color: transparent;
   border-top: 1px solid #333;
   gap: 10px;
 }

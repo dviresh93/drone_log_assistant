@@ -6,35 +6,16 @@ from typing import Dict, Any, Optional
 from datetime import datetime
 import logging
 
-from .base_agent import BaseAgent
-from ..templates.template_manager import TemplateManager
+from agents.base_agent import BaseAgent
+from modules.templates.template_manager import TemplateManager
+from modules.llm.utils.output_parser import extract_json_from_mixed_content
+from config.ulg_app_thr.constants import LOG_DIR, LOG_FILE_PATTERN
+from config.llm.llm_settings import (
+    LLM_PROVIDER, DEFAULT_OLLAMA_MODEL, OLLAMA_BASE_URL,
+    DEFAULT_OPENAI_MODEL, DEFAULT_TEMPERATURE
+)
 
-# Try to import the output parser, but provide fallback if not available
-try:
-    from ..llm.utils.output_parser import extract_json_from_mixed_content
-except ImportError:
-    def extract_json_from_mixed_content(content: str) -> Optional[Dict[str, Any]]:
-        """Fallback JSON extraction function"""
-        try:
-            return json.loads(content)
-        except:
-            return None
-
-# Try to import config with fallbacks
-try:
-    from config.ulg_app_thr.constants import LOG_DIR, LOG_FILE_PATTERN
-except ImportError:
-    LOG_DIR = "logs"
-    LOG_FILE_PATTERN = "*.log"
-
-try:
-    from config.llm.llm_settings import LLM_PROVIDER, DEFAULT_OLLAMA_MODEL, OLLAMA_BASE_URL
-except ImportError:
-    LLM_PROVIDER = "mock"
-    DEFAULT_OLLAMA_MODEL = "mock"
-    OLLAMA_BASE_URL = "mock"
-
-# Import LLM clients based on provider - with explicit error handling
+# Import LLM clients based on provider
 OLLAMA_AVAILABLE = False
 OPENAI_AVAILABLE = False
 
@@ -44,7 +25,6 @@ try:
         OLLAMA_AVAILABLE = True
     else:
         from langchain_openai import ChatOpenAI
-        from config.llm.llm_settings import DEFAULT_OPENAI_MODEL, DEFAULT_TEMPERATURE
         OPENAI_AVAILABLE = True
 except ImportError as e:
     logging.error(f"LLM client import failed: {e}")

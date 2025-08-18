@@ -5,7 +5,7 @@ Integration tests for ChatAgent with confidence-based expert system.
 import pytest
 import asyncio
 from unittest.mock import Mock, AsyncMock, patch
-from modules.agents.chat_agent import ChatAgent
+from agents.chat_agent_confidence import ConfidenceChatAgent as ChatAgent
 from modules.experts.confidence_expert import ConfidenceResponse
 from modules.experts.multi_expert_manager import MultiExpertResponse, ExpertConsultationResult
 
