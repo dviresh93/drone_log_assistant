@@ -86,6 +86,7 @@ __pycache__/
 temp/
 tmp/
 logs/
+px4_agent/
 
 # Flight data files (uploaded ULog files)
 backend/data/
