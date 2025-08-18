@@ -92,6 +92,7 @@ px4_agent/
 backend/data/
 backend/data/*.ulg
 backend/data/flight-*
+backend/data/cache/
 
 # Development and test files
 px4_agent
