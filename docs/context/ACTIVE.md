@@ -5,7 +5,7 @@
 **AUDIENCE**: Developers actively working on the project  
 **UPDATE FREQUENCY**: Daily during active development  
 
-*Last Updated: August 2025*
+*Last Updated: September 2025*
 
 ---
 
@@ -66,6 +66,8 @@ Append under relevant sections. Keep entries concise and cite files/functions wi
 - Implemented CLEANUP_PLAN.md - removed legacy import fallbacks, cleaned up confidence system config, removed legacy expert fallback code, and verified all imports work correctly
 
 - Updated cursor rules (.cursorrules and .cursor/CURSOR_RULES.mdc) to reflect new agent architecture in backend/agents/ and context management in docs/context/
+
+- **Docker Socket Conflict Resolution (2025-08-25)**: Resolved major development environment blockage caused by dual Docker installations (system + snap). Key insight: snap Docker's security model creates permission issues and socket conflicts. Solution: complete snap removal (`sudo snap remove docker`) and using only system Docker. Prevention: never mix package managers, validate single Docker installation, use system Docker for development consistency. Total resolution time: 45 minutes, but 2 minutes after identifying root cause.
 <!-- DISCUSS_END -->
 
 <!-- PLAN_START -->
@@ -207,4 +209,8 @@ Append under relevant sections. Keep entries concise and cite files/functions wi
 - Reorganized agents into backend/agents/ directory and cleaned up test files
 
 - Updated cursor rules to reflect new agent architecture and context management
+
+- **Environment Management Learning**: Docker socket conflicts teach us that environment hygiene is critical for containerized development. Always validate single-source installations, never mix package managers (apt + snap), and include environment validation in setup scripts. Clean state recovery often beats troubleshooting - complete removal can be faster than debugging complex conflicts.
+
+- Created comprehensive system_diagram.md documentation with detailed architecture analysis, code flow explanations, and system diagrams covering: 1) High-level system architecture with all components, 2) Data flow pipelines (file upload, AI analysis, chat interaction), 3) Agentic system architecture with confidence-based routing, 4) Health check system with 11+ categories, 5) MCP integration and microservices, 6) WebSocket communication patterns, 7) Code flow analysis with key functions, 8) Technology stack and dependencies, 9) Performance metrics and scalability considerations, 10) Deployment architecture and troubleshooting guide. Documentation provides novice-friendly explanations with appropriate system diagrams and detailed code flow analysis for the agentic system.
 <!-- SUMMARY_END -->

@@ -487,7 +487,15 @@ function App() {
     const firmwareResult = results.find(item => item.key === "Validate FW version");
     if (firmwareResult && firmwareResult.value) {
       const fwData = firmwareResult.value;
-      return fwData.fw_version || "Unknown";
+      
+      // The backend returns: { value_status: true, value: { "v1.4.0, altax": "No action Needed" }, status: true }
+      // We need to access the nested 'value' object
+      if (fwData.value && typeof fwData.value === 'object') {
+        const fwVersionKey = Object.keys(fwData.value)[0];
+        if (fwVersionKey) {
+          return fwVersionKey; // This will be "v1.4.0, altax"
+        }
+      }
     }
     return "";
   };

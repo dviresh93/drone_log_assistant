@@ -10,6 +10,7 @@ import os
 import glob
 import re
 import subprocess
+import asyncio
 
 from pyulog import ULog
 
@@ -704,12 +705,35 @@ class ProcessUlogCallback(threading.Thread):
             # Process analysis modules
             self.module_processor.process_analysis_modules(base_log_parser_module)
             
+            # Integrate with session data manager for log expert
+            self._integrate_with_session_data_manager(base_log_parser_module)
+            
             logger.debug("Log processing complete!")
             return base_log_parser_module
             
         except Exception as e:
             logger.error(f"Critical error during processing: {str(e)}", exc_info=True)
             raise
+    
+    def _integrate_with_session_data_manager(self, base_log_parser_module):
+        """Integrate processed module with session data manager for log expert"""
+        try:
+            # Import session data manager
+            from .session_data_manager import session_data_manager
+            
+            # Generate session ID from filename
+            session_id = f"session_{base_log_parser_module.ulog_filename}_{int(time.time())}"
+            
+            # Store and embed the module asynchronously
+            asyncio.create_task(
+                session_data_manager.store_processed_module(session_id, base_log_parser_module)
+            )
+            
+            logger.info(f"[ULOG_PROCESSING] Integrated module with session data manager: {session_id}")
+            
+        except Exception as e:
+            logger.warning(f"[ULOG_PROCESSING] Failed to integrate with session data manager: {e}")
+            # Don't fail the main processing if session integration fails
 
     # Utility methods
     def _log_ulg_parsing_results(self):

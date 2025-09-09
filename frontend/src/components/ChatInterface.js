@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import ReactMarkdown from 'react-markdown';
 import './ChatInterface.css';
 import modelStatusService from '../services/modelStatusService';
 
@@ -182,6 +183,7 @@ const ChatInterface = ({ flightId, summary, onClose, isExpanded, onExpandToggle 
                   isProcessingStatus = true;
                 } else if (status === 'streaming' || status === 'direct_technical' || status === 'partial_technical') {
                   // This is actual content - accumulate it
+                  accumulatedContent += chunkText;
                   
                   // Update the streaming message with accumulated content
                   setMessages(prev => prev.map(msg => 
@@ -190,14 +192,24 @@ const ChatInterface = ({ flightId, summary, onClose, isExpanded, onExpandToggle 
                       : msg
                   ));
                 } else {
-                  // Default: treat as content
-                  
-                  // Update the streaming message with accumulated content
-                  setMessages(prev => prev.map(msg => 
-                    msg.id === streamingMessage.id 
-                      ? { ...msg, content: accumulatedContent, isStatus: false }
-                      : msg
-                  ));
+                  // Default: treat as content (often final complete response)
+                  // For status 'success' or other final states, use the full chunk as the complete response
+                  if (status === 'success' || data.complete) {
+                    // Final complete message - use chunk directly
+                    setMessages(prev => prev.map(msg => 
+                      msg.id === streamingMessage.id 
+                        ? { ...msg, content: chunkText, isStatus: false }
+                        : msg
+                    ));
+                  } else {
+                    // Incremental content - accumulate it
+                    accumulatedContent += chunkText;
+                    setMessages(prev => prev.map(msg => 
+                      msg.id === streamingMessage.id 
+                        ? { ...msg, content: accumulatedContent, isStatus: false }
+                        : msg
+                    ));
+                  }
                 }
               }
               
@@ -351,7 +363,27 @@ const ChatInterface = ({ flightId, summary, onClose, isExpanded, onExpandToggle 
                     {message.content}
                   </div>
                 ) : (
-                  message.content
+                  message.role === 'user' || message.sender === 'user' ? (
+                    message.content
+                  ) : (
+                    <ReactMarkdown
+                      components={{
+                        p: ({ children }) => <p style={{ margin: '8px 0', lineHeight: '1.6' }}>{children}</p>,
+                        li: ({ children, index, ...props }) => {
+                          // Debug log for list items
+                          console.log('List item:', children, props);
+                          return <li style={{ margin: '6px 0', lineHeight: '1.6', display: 'list-item' }}>{children}</li>;
+                        },
+                        ol: ({ children, ...props }) => {
+                          console.log('Ordered list:', children, props);
+                          return <ol style={{ margin: '12px 0', paddingLeft: '24px', listStyleType: 'decimal', listStylePosition: 'outside' }}>{children}</ol>;
+                        },
+                        ul: ({ children }) => <ul style={{ margin: '12px 0', paddingLeft: '24px', listStyleType: 'disc' }}>{children}</ul>
+                      }}
+                    >
+                      {message.content}
+                    </ReactMarkdown>
+                  )
                 )}
                 {message.isStreaming && !message.isStatus && <span className="streaming-indicator">▋</span>}
               </div>

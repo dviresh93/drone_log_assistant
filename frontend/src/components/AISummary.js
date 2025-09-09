@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import ReactMarkdown from 'react-markdown';
 import './AISummary.css';
 import loggingService from '../services/loggingService';
 import modelStatusService from '../services/modelStatusService';
@@ -754,27 +755,6 @@ const AISummary = ({
       return null;
     }
     
-    // Convert markdown-style text to HTML for better display
-    const formatText = (text, isStreaming = false) => {
-      // For streaming content, use minimal formatting to avoid corruption
-      if (isStreaming) {
-        return text
-          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
-          .replace(/### (.*?)$/gm, '<h3>$1</h3>') // H3 headers
-          .replace(/\n\n/g, '</p><p>') // Paragraphs
-          .replace(/\n/g, '<br/>'); // Line breaks
-      }
-      
-      // For completed content, use full formatting
-      return text
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
-        .replace(/### (.*?)$/gm, '<h3>$1</h3>') // H3 headers
-        .replace(/\* (.*?)$/gm, '<li>$1</li>') // List items
-        .replace(/\n\n/g, '</p><p>') // Paragraphs
-        .replace(/\n/g, '<br/>') // Line breaks
-        .replace(/(<li>.*?<\/li>)/gs, '<ul>$1</ul>'); // Wrap lists
-    };
-    
     return (
       <div className="raw-text-analysis">
         <div className="ai-analysis-card">
@@ -792,15 +772,23 @@ const AISummary = ({
           <div className="analysis-content">
             <div 
               className="raw-text-content"
-              dangerouslySetInnerHTML={{ 
-                __html: `<p>${formatText(rawText, summary.streaming)}</p>` 
-              }}
               style={{
                 lineHeight: '1.6',
                 fontSize: '14px',
                 color: '#e0e0e0'
               }}
-            />
+            >
+              <ReactMarkdown
+                components={{
+                  p: ({ children }) => <p style={{ margin: '8px 0', lineHeight: '1.6' }}>{children}</p>,
+                  li: ({ children }) => <li style={{ margin: '6px 0', lineHeight: '1.6', display: 'list-item' }}>{children}</li>,
+                  ol: ({ children }) => <ol style={{ margin: '12px 0', paddingLeft: '24px', listStyleType: 'decimal', listStylePosition: 'outside' }}>{children}</ol>,
+                  ul: ({ children }) => <ul style={{ margin: '12px 0', paddingLeft: '24px', listStyleType: 'disc' }}>{children}</ul>
+                }}
+              >
+                {rawText}
+              </ReactMarkdown>
+            </div>
           </div>
         </div>
       </div>

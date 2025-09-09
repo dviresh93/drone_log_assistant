@@ -70,16 +70,31 @@ class ConciseSummaryTemplate(BaseTemplate):
         log_content = kwargs["log_content"]
         
         return f"""
-You are an expert drone analyst. Summarize this flight log in 5 short bullet points (max):
+You are an expert drone analyst. Analyze this flight log and provide a meaningful summary in 4-6 bullet points:
 
 {log_content}
 
-Rules:
-- Use ultra-concise bullets (one line each)
-- Highlight only the most important items: critical errors, invalid log indicators, and 1–2 key metrics
-- If timestamps exist, include a single bullet noting hover/motion sections (counts only)
-- Avoid long prose, code blocks, or full value dumps
-- Do not exceed 5 bullets total
+Create a professional analysis focusing on:
+
+**Essential Information:**
+- **Flight Status**: Start with overall assessment (PASS/FAIL/WARNING and primary reason)
+- **Critical Issues**: Any system failures, sensor problems, or safety concerns (be specific with values/thresholds)
+- **Performance Insights**: Key flight metrics like battery performance, altitude reached, flight duration, or unusual patterns
+- **System Health**: Important sensor status, GPS quality, motor performance, or calibration issues
+- **Recommendations**: One actionable insight if significant issues found
+
+**Format Requirements:**
+- Use **bold** for key terms and values
+- Be specific with numbers (e.g., "Battery voltage dropped to **10.2V**" not "battery issues")
+- Focus on actionable insights over generic statements
+- Each bullet should provide clear value to the pilot/operator
+- Maximum 6 bullets, minimum 4
+
+**Example Style:**
+• **Flight Status**: PASS - Successful 8.3-minute flight with minor GPS interference
+• **Battery Performance**: Healthy consumption at **0.63A** average during hover operations  
+• **GPS Signal**: Intermittent degradation detected between **2:15-3:40**, recommend environment check
+• **Altitude Performance**: Stable hovering maintained at **15-20m** with good position control
 """
 
 class QuickSummaryTemplate(BaseTemplate):

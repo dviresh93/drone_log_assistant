@@ -53,6 +53,7 @@ class MCPToolDiscovery:
         if discovery_urls is None:
             self.discovery_urls = [
                 "http://px4-agent:8080",  # PX4 Agent MCP server
+                "http://log-agent:8080",  # Log Expert MCP server
             ]
         else:
             self.discovery_urls = discovery_urls
