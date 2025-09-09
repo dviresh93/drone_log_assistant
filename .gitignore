@@ -86,7 +86,6 @@ __pycache__/
 temp/
 tmp/
 logs/
-px4_agent/
 
 # Flight data files (uploaded ULog files)
 backend/data/
@@ -95,7 +94,6 @@ backend/data/flight-*
 backend/data/cache/
 
 # Development and test files
-px4_agent
 
 setup-nvidia-docker.sh
 
