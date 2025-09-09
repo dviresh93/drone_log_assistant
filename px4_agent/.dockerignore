@@ -1,0 +1,27 @@
+# Include PX4_firmware for local knowledge base (needed for embeddings)
+# PX4_firmware/ - REMOVED from exclude list
+
+# Include px4_embeddings for local vector database 
+# px4_embeddings/ - REMOVED from exclude list
+
+# Still exclude test embeddings to save space
+test_embeddings/
+
+# Exclude logs and cache
+logs/
+**/*.log
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# Exclude virtual environment
+venv/
+
+# Exclude test and demo files
+test_*.py
+demo_*.py
+*_test.py
+
+# Keep essential documentation and setup files
+# *.md files kept for documentation
+# setup scripts kept for deployment

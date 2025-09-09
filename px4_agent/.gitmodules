@@ -1,0 +1,3 @@
+[submodule "PX4_firmware"]
+	path = PX4_firmware
+	url = git@github.com:PX4/PX4-Autopilot.git

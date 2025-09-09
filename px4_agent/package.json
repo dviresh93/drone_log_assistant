@@ -1,0 +1,42 @@
+{
+  "name": "px4-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP Server for PX4 Autopilot expertise and code search",
+  "main": "px4_mcp_server_stdlib.py",
+  "scripts": {
+    "start": "python px4_mcp_server_stdlib.py",
+    "dev": "python px4_mcp_server_stdlib.py --debug",
+    "test": "python -m pytest tests/",
+    "setup": "python setup_mcp_server.py"
+  },
+  "keywords": [
+    "mcp",
+    "px4",
+    "autopilot",
+    "drone",
+    "uav",
+    "flight-control",
+    "model-context-protocol"
+  ],
+  "author": "PX4 Development Team",
+  "license": "MIT",
+  "dependencies": {
+    "mcp": "^1.0.0"
+  },
+  "devDependencies": {
+    "pytest": "^7.0.0",
+    "pytest-asyncio": "^0.21.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "python": ">=3.8"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/px4-mcp-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/px4-mcp-server/issues"
+  },
+  "homepage": "https://github.com/your-org/px4-mcp-server#readme"
+} 

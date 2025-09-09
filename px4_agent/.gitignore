@@ -1,0 +1,368 @@
+# PX4 Agent - Git Ignore File
+
+# =============================================================================
+# Environment & Configuration Files
+# =============================================================================
+
+# Environment files with sensitive data (API keys, etc.)
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+.env.test
+
+# Keep example files
+!.env.example
+
+# =============================================================================
+# Python
+# =============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Translations
+*.mo
+*.pot
+
+# Django stuff:
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Flask stuff:
+instance/
+.webassets-cache
+
+# Scrapy stuff:
+.scrapy
+
+# Sphinx documentation
+docs/_build/
+
+# PyBuilder
+.pybuilder/
+target/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IPython
+profile_default/
+ipython_config.py
+
+# pyenv
+.python-version
+
+# pipenv
+Pipfile.lock
+
+# poetry
+poetry.lock
+
+# pdm
+.pdm.toml
+
+# PEP 582
+__pypackages__/
+
+# Celery stuff
+celerybeat-schedule
+celerybeat.pid
+
+# SageMath parsed files
+*.sage.py
+
+# Environments
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Spyder project settings
+.spyderproject
+.spyproject
+
+# Rope project settings
+.ropeproject
+
+# mkdocs documentation
+/site
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# pytype static type analyzer
+.pytype/
+
+# Cython debug symbols
+cython_debug/
+
+# =============================================================================
+# PX4 Agent Specific
+# =============================================================================
+
+# Vector Database & Embeddings (Large files - regenerate with setup.sh)
+px4_embeddings/
+test_embeddings/
+*.db
+*.sqlite
+*.chroma
+
+# PX4 Firmware Submodule (Managed separately)
+PX4_firmware/
+
+# Generated/Downloaded Models
+models/
+*.bin
+*.model
+*.pkl
+*.pickle
+
+# Logs and temporary files
+*.log
+logs/
+temp/
+tmp/
+.temp/
+
+# Test files and outputs
+test_*.py
+*_test.py
+test_output/
+test_results/
+
+# Configuration files with sensitive data
+config.json
+secrets.json
+.secrets
+api_keys.txt
+
+# Large data files
+*.csv
+*.json.gz
+*.parquet
+*.h5
+*.hdf5
+
+# =============================================================================
+# Development Tools
+# =============================================================================
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# =============================================================================
+# Operating System
+# =============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.tmp
+*.temp
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# =============================================================================
+# Machine Learning / AI
+# =============================================================================
+
+# Model files
+*.pt
+*.pth
+*.onnx
+*.tflite
+*.pb
+
+# Weights and biases
+wandb/
+
+# MLflow
+mlruns/
+
+# Tensorboard
+runs/
+events.out.tfevents.*
+
+# =============================================================================
+# Data & Cache
+# =============================================================================
+
+# Cache directories
+.cache/
+cache/
+__cache__/
+
+# Download directories
+downloads/
+data/raw/
+data/processed/
+
+# Backup files
+*.bak
+*.backup
+*.old
+*backup*
+
+# =============================================================================
+# Security & Keys
+# =============================================================================
+
+# API Keys and secrets
+*.key
+*.pem
+*.p12
+*.pfx
+
+# OpenAI and other API keys
+openai_key.txt
+api_credentials.json
+
+# SSH keys
+id_rsa
+id_rsa.pub
+known_hosts
+
+# =============================================================================
+# Compressed & Archive files
+# =============================================================================
+*.zip
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+*.bz2
+*.xz
+
+# =============================================================================
+# Documentation builds
+# =============================================================================
+doc/_build/
+docs/_build/
+docs/build/
+
+# =============================================================================
+# Custom ignores for this project
+# =============================================================================
+
+# Exclude any personal notes or scratch files
+notes.md
+scratch.py
+playground.py
+experiments/
+
+# Exclude performance profiling outputs
+*.prof
+profile_output/
+
+# Exclude large embeddings exports
+embeddings_export/
+vector_backup/ 
